@@ -1,0 +1,58 @@
+name: Build APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      upstream_ref:
+        description: "elboletaire/manga-downloader tag or branch to embed"
+        required: false
+        default: master
+  push:
+    branches: [main, master, "claude/**"]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          check-latest: true
+          cache: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+
+      - name: Build Go engine (arm64)
+        env:
+          UPSTREAM_REF: ${{ github.event.inputs.upstream_ref || 'master' }}
+        run: ./scripts/build-go-engine.sh
+
+      - name: Unit tests
+        run: gradle --no-daemon :app:testDebugUnitTest
+
+      - name: Assemble debug APK
+        run: gradle --no-daemon :app:assembleDebug
+
+      - name: Rename APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk MangaFold-arm64-debug.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MangaFold-arm64-debug.apk
+          path: MangaFold-arm64-debug.apk
+          if-no-files-found: error

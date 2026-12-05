@@ -1,0 +1,4 @@
+-keepattributes *Annotation*, InnerClasses
+-keep,includedescriptorclasses class app.mangafold.**$$serializer { *; }
+-keepclassmembers class app.mangafold.** { *** Companion; }
+-keepclasseswithmembers class app.mangafold.** { kotlinx.serialization.KSerializer serializer(...); }
