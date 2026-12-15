@@ -1,0 +1,167 @@
+# SANAD — Architecture (Proposed, Phase 0)
+
+> Status: **proposal for approval**. Exact library versions are chosen and verified for compatibility at the start of Phase 1. Nothing here pins an outdated version.
+
+## 1. In plain language
+
+An Android app is easier to maintain when it's split into **layers**. Each layer has one job, and each one only talks to the layer below it:
+
+```
+ ┌──────────────────────────────────────────────┐
+ │  UI (screens)        Jetpack Compose          │  draws things, sends user actions
+ ├──────────────────────────────────────────────┤
+ │  ViewModels          hold screen state        │  survives screen rotation
+ ├──────────────────────────────────────────────┤
+ │  Domain              models + use cases       │  pure Kotlin rules: "what is a strong match?"
+ ├──────────────────────────────────────────────┤
+ │  Data                repositories             │  decides where data comes from
+ ├──────────────────────────────────────────────┤
+ │  Storage             Room/SQLite, DataStore   │  files on the phone
+ └──────────────────────────────────────────────┘
+```
+
+The most important rules (verification categories, Arabic normalization, import validation) live in **pure Kotlin modules with no Android code**. They can be tested in seconds on any computer, including this cloud machine with no emulator.
+
+## 2. Technology stack
+
+| Need | Choice | Notes |
+|---|---|---|
+| Language | Kotlin | |
+| UI | Jetpack Compose + Material 3 | Material 3 colors and typography are replaced by SANAD tokens |
+| Navigation | Navigation Compose (type-safe routes with Kotlin Serialization) | |
+| Database | Room (SQLite) | Two databases, see §4 |
+| Full-text search | SQLite FTS4 via Room `@Fts4` | FTS4 exists on every Android version. FTS5 is not guaranteed on all devices. |
+| Async | Kotlin Coroutines, Flow, StateFlow | |
+| Preferences | Jetpack DataStore (Preferences) | Theme, font size, history toggle |
+| Serialization | kotlinx.serialization | Import files, backup files, nav routes |
+| DI | Manual (`AppContainer`) | See decision D4 |
+| Build | Gradle Kotlin DSL + version catalog (`gradle/libs.versions.toml`) | All versions in one file |
+| Tests | JUnit, kotlinx-coroutines-test, Turbine (Flow testing), Room in-memory tests, Robolectric + Compose UI test | No emulator in the cloud machine |
+| Security | Android Keystore (only if encrypted backups are adopted), Ed25519 verification for signed dataset packages (Phase 5) | Ed25519 verification is available in the platform on API 33+ only. For API 26+, a small, audited pure-Java library (e.g. Tink or BouncyCastle-lite) will be evaluated in Phase 5. |
+
+**Explicitly excluded:** analytics, crash-reporting SDKs, ads, Firebase, login, cloud sync, remote AI APIs. The app requests **no INTERNET permission in the MVP.** That's the strongest guarantee of offline-first behavior and privacy, and Phase 5 only adds the permission if optional updates are approved.
+
+## 3. Module structure
+
+A beginner-friendly compromise: enough separation to keep rules testable, without a dozen Gradle modules.
+
+```
+sanad/
+├── app/                      Android app: MainActivity, navigation, AppContainer,
+│   └── feature/              feature packages (screens + ViewModels):
+│       ├── home/               home, daily Hadith, recents
+│       ├── library/            collections → books/chapters → list
+│       ├── hadithdetails/      reading screen
+│       ├── search/
+│       ├── verification/
+│       ├── bookmarks/
+│       └── settings/
+├── core/
+│   ├── designsystem/         Android library: tokens, theme, typography, components, icons, logo
+│   ├── database/             Android library: Room entities, DAOs, the two databases, migrations
+│   └── arabic/               PURE KOTLIN: normalizer, tokenizer, match/highlight algorithms
+├── domain/                   PURE KOTLIN: models, repository interfaces, use cases,
+│                             verification classifier, ranking
+├── data/                     Android library: repository implementations, backup/restore,
+│                             dataset package reader (Phase 5)
+└── tools/
+    └── dataset-builder/      PURE KOTLIN (JVM command-line tool, never shipped in the app):
+                              reads JSON/CSV source files, validates, writes content.db + report
+```
+
+The features stay as **packages** inside `app` rather than separate modules to reduce Gradle boilerplate. They can be split later if build times grow. `core:arabic` and `domain` reference no Android classes, which is enforced by making them plain Kotlin/JVM modules.
+
+Dependency direction (arrows = "depends on"):
+
+```
+app → data → core:database
+app → domain ← data
+app → core:designsystem
+domain → core:arabic
+tools:dataset-builder → core:arabic, domain   (same normalizer as the app = identical indexes)
+```
+
+Sharing `core:arabic` between the build tool and the app guarantees that the normalized text indexed at build time is processed exactly like a user's query at runtime.
+
+## 4. Data flow and the two databases
+
+```
+ approved source files (JSON/CSV)            ← never edited by hand
+          │
+          ▼
+ tools/dataset-builder  ──► import report (Markdown + JSON), rejects listed
+   1. checksum & identify dataset
+   2. schema + encoding validation (valid UTF-8, Arabic script present, no control chars)
+   3. duplicate & referential checks
+   4. compute normalized_search_text (original kept byte-for-byte)
+   5. compute SHA-256 of each original text
+   6. write into a STAGING db → integrity_check → rename to content.db
+          │
+          ▼
+ app/src/main/assets/content.db (+ manifest.json)   ← shipped read-only
+          │  Room.createFromAsset
+          ▼
+ ContentDatabase (read-only)      UserDatabase (read-write: bookmarks, notes, recents, history)
+```
+
+* **Content DB is read-only in the app.** The app never writes to Hadith tables, so it can't silently change religious data (rule 12).
+* **User DB** holds only what the user creates. Backup and restore covers only this DB plus preferences.
+* **Updates (Phase 5):** a new `content.db` is verified (signature → checksum → schema → integrity), written beside the old one, then swapped by an atomic rename. The previous file is kept for rollback.
+
+## 5. Search and verification design (overview)
+
+Full specifications go in `SEARCH_DESIGN.md` and `VERIFICATION_RULES.md` (Phase 3).
+
+**Arabic normalizer (`core:arabic`), applied to the search index and to user queries, never to displayed text:**
+1. Unicode NFC.
+2. Remove tashkeel (harakat U+064B–U+0652, U+0670 superscript alef, Quranic annotation marks).
+3. Remove tatweel (U+0640).
+4. Unify alef forms أ إ آ ٱ → ا.
+5. ى → ي (alef maqsura) and ة → ه (ta marbuta). These are configurable and documented.
+6. ؤ → و, ئ → ي (hamza seats). Proposed, to be confirmed with tests.
+7. Arabic-Indic digits → ASCII digits. Collapse whitespace and punctuation.
+
+Each rule is a named, unit-tested step. The rules are applied identically by the build tool and the app.
+
+**Search layers:**
+1. *Exact / phrase*: FTS4 phrase query on normalized text. Hits are highlighted by mapping normalized character offsets back to the original text (an offset map is kept during normalization).
+2. *Lexical*: FTS4 token and prefix queries (`word*`), with optional synonym expansion only from a reviewed synonym list (none invented). Topic filters apply only where topics come from the dataset.
+3. *Semantic*: not in MVP. The UI states "Semantic search is not available in this version."
+
+**Verification classifier (domain, pure Kotlin):** normalize the input → retrieve candidates through FTS (rarest tokens first) → score each candidate on token-level coverage (the share of the input found, in order, in the record) and the longest contiguous matched run → assign exactly one category:
+
+| Category | Proposed rule (provisional thresholds, calibrated in Phase 3) |
+|---|---|
+| 1. Strong textual match | ≥ 90% of input tokens matched in order **and** the matched span covers ≥ 80% of the record's text, or of its matn if the source separates it |
+| 2. Partial textual match | A contiguous run of ≥ 5 tokens **and** ≥ 60% of input tokens matched, but strong criteria not met |
+| 3. Semantic similarity | Only possible when a reviewed semantic index is installed. In the MVP this category is never produced. |
+| 4. No result found | Otherwise. Fixed wording from spec §8.E. |
+
+No percentage is ever shown as an "authenticity score". The UI shows the category label, the matched passage, the record and its reference, the collections searched, and any grading **with its attribution** or "No grading recorded in installed data".
+
+## 6. Error handling and security notes
+
+* Repository functions return explicit result types (`Success`/`Failure` with a reason). Nothing fails silently.
+* Imported data is treated as **data only**. No eval, no HTML rendering of source text (Compose `Text` only), no dynamic code loading.
+* Backups are JSON files written via Android's Storage Access Framework (the user chooses where). Encrypted backup is an optional later decision, because a key held in Keystore can't be moved to a new phone, which would make restore impossible. This trade-off will be documented.
+* `android:allowBackup` is configured so that Android's cloud auto-backup doesn't upload user notes without consent (rule 9: no cloud sync).
+
+## 7. Performance
+
+* Lists are paged (Paging 3 with Room) and never load the full database.
+* All DB work runs on `Dispatchers.IO`.
+* FTS index plus B-tree indexes on foreign keys and on `(collection_id, sort_index)`.
+* Content DB is opened read-only, which improves concurrency.
+* Compose: stable UI state classes and `LazyColumn` with stable keys (`hadith.key`).
+
+## 8. Architecture decision log
+
+| ID | Decision | Status |
+|---|---|---|
+| ADR-1 | Layered architecture with pure-Kotlin domain and Arabic modules | Proposed |
+| ADR-2 | Separate content and user databases | Proposed |
+| ADR-3 | Build-time dataset import, prebuilt asset DB | Proposed |
+| ADR-4 | FTS4 instead of FTS5 | Proposed |
+| ADR-5 | Manual DI instead of Hilt | Proposed |
+| ADR-6 | No INTERNET permission in the MVP | Proposed |
+| ADR-7 | Semantic search deferred until a reviewed embedding source exists | Proposed |
