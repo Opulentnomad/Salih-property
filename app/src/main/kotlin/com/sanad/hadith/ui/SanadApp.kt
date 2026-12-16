@@ -1,0 +1,94 @@
+package com.sanad.hadith.ui
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.sanad.hadith.feature.bookmarks.BookmarksScreen
+import com.sanad.hadith.feature.home.HomeScreen
+import com.sanad.hadith.feature.library.LibraryScreen
+import com.sanad.hadith.feature.search.SearchScreen
+import com.sanad.hadith.feature.settings.SettingsScreen
+import com.sanad.hadith.feature.verification.VerificationScreen
+import com.sanad.hadith.navigation.BookmarksRoute
+import com.sanad.hadith.navigation.HomeRoute
+import com.sanad.hadith.navigation.LibraryRoute
+import com.sanad.hadith.navigation.SearchRoute
+import com.sanad.hadith.navigation.SettingsRoute
+import com.sanad.hadith.navigation.TopLevelDestination
+import com.sanad.hadith.navigation.VerificationRoute
+
+/** Root composable: bottom navigation + navigation graph. */
+@Composable
+fun SanadApp(navController: NavHostController = rememberNavController()) {
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val destination = backStackEntry?.destination
+    val showBottomBar = TopLevelDestination.entries.any { top -> destination?.hierarchy?.any { it.hasRoute(top.route::class) } == true }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            if (showBottomBar) {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+                    TopLevelDestination.entries.forEach { top ->
+                        val selected = destination?.hierarchy?.any { it.hasRoute(top.route::class) } == true
+                        NavigationBarItem(
+                            selected = selected,
+                            onClick = { navController.navigateToTopLevel(top) },
+                            icon = { Icon(painterResource(top.icon), contentDescription = null) },
+                            label = { Text(stringResource(top.label), style = MaterialTheme.typography.labelMedium) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                                selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            ),
+                            modifier = Modifier.testTag("nav_${top.name.lowercase()}"),
+                        )
+                    }
+                }
+            }
+        },
+    ) { padding ->
+        NavHost(navController = navController, startDestination = HomeRoute, modifier = Modifier.padding(padding)) {
+            composable<HomeRoute> {
+                HomeScreen(
+                    onOpenSettings = { navController.navigate(SettingsRoute) },
+                    onOpenDestination = { navController.navigateToTopLevel(it) },
+                )
+            }
+            composable<LibraryRoute> { LibraryScreen() }
+            composable<SearchRoute> { SearchScreen() }
+            composable<VerificationRoute> { VerificationScreen() }
+            composable<BookmarksRoute> { BookmarksScreen() }
+            composable<SettingsRoute> { SettingsScreen(onBack = { navController.popBackStack() }) }
+        }
+    }
+}
+
+private fun NavHostController.navigateToTopLevel(top: TopLevelDestination) {
+    navigate(top.route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}

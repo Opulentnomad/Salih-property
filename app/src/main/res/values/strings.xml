@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Default language: Arabic. All user-visible text lives here (never hard-coded), so an
+  English translation can be added later in values-en/strings.xml.
+  Contains NO Hadith text, no religious placeholder content and no scholarly judgments.
+-->
+<resources>
+    <string name="app_name">سند</string>
+    <string name="logo_description">شعار سند</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_library">المكتبة</string>
+    <string name="nav_search">البحث</string>
+    <string name="nav_verification">التحقق</string>
+    <string name="nav_bookmarks">المحفوظات</string>
+    <string name="settings">الإعدادات</string>
+    <string name="cd_open_settings">فتح الإعدادات</string>
+    <string name="cd_back">رجوع</string>
+
+    <!-- Dataset status (shared) -->
+    <string name="dataset_none_title">لا توجد مجموعة أحاديث مثبتة</string>
+    <string name="dataset_none_body">لم تُضَف أي مجموعة أحاديث بعد. لن تُضاف أي مجموعة إلا بعد التحقق من مصدرها وترخيصها.</string>
+
+    <!-- Home -->
+    <string name="home_search_prompt">ابحث في نصوص الأحاديث</string>
+    <string name="home_library_title">المكتبة</string>
+    <string name="home_library_body">تصفّح المجموعات المثبتة حسب الكتاب والباب</string>
+    <string name="home_verification_title">التحقق</string>
+    <string name="home_verification_body">قارِن نصاً بالسجلات المثبتة على جهازك</string>
+    <string name="home_recent_title">آخر ما اطّلعت عليه</string>
+    <string name="home_recent_empty">لم تطّلع على أي حديث بعد.</string>
+    <string name="home_bookmarks_title">محفوظاتك</string>
+    <string name="home_bookmarks_empty">لا توجد محفوظات بعد.</string>
+
+    <!-- Library -->
+    <string name="library_empty_title">المكتبة فارغة حالياً</string>
+    <string name="library_empty_body">ستظهر المجموعات هنا بعد التحقق من مصادرها وتراخيصها وتثبيتها على جهازك.</string>
+
+    <!-- Search -->
+    <string name="search_field_label">اكتب كلمة أو عبارة</string>
+    <string name="search_unavailable_title">البحث غير متاح بعد</string>
+    <string name="search_unavailable_body">يبحث سند في المجموعات المثبتة على جهازك فقط، ولا توجد مجموعة مثبتة حالياً.</string>
+    <string name="search_semantic_title">البحث بالمعنى</string>
+    <string name="search_semantic_body">البحث بالمعنى غير مفعّل في هذا الإصدار، ولن يُفعَّل قبل توفر بيانات محلية مراجَعة وموثّقة.</string>
+
+    <!-- Verification -->
+    <string name="verify_input_label">الصق النص الذي تريد التحقق منه</string>
+    <string name="verify_button">تحقّق</string>
+    <string name="verify_unavailable_title">التحقق غير متاح بعد</string>
+    <string name="verify_unavailable_body">يقارن التحقق النص بالسجلات المثبتة على جهازك فقط، ولا توجد مجموعة مثبتة حالياً.</string>
+    <string name="verify_results_title">أنواع النتائج</string>
+    <string name="verify_result_strong">تطابق نصي قوي</string>
+    <string name="verify_result_partial">تطابق نصي جزئي</string>
+    <string name="verify_result_semantic">تشابه في المعنى دون تطابق نصي (غير متاح في هذا الإصدار)</string>
+    <string name="verify_result_none">لم يُعثر على نتيجة</string>
+    <string name="verify_limitation_title">حدود التحقق</string>
+    <string name="verify_limitation_body">عدم العثور على نتيجة في قاعدة البيانات المثبتة لا يثبت أن النص موضوع أو غير صحيح؛ فقد لا تحتوي قاعدة البيانات على المصدر أو الرواية ذات الصلة. ولا يُصدر سند أحكاماً على صحة الأحاديث، ولا يعرض نسب التشابه بوصفها حكماً بالصحة.</string>
+
+    <!-- Bookmarks -->
+    <string name="bookmarks_empty_title">لا توجد محفوظات بعد</string>
+    <string name="bookmarks_empty_body">يمكنك حفظ الأحاديث هنا بعد تثبيت مجموعة موثّقة. تبقى محفوظاتك على جهازك فقط.</string>
+
+    <!-- Settings -->
+    <string name="settings_appearance">المظهر</string>
+    <string name="theme_system">حسب إعدادات الجهاز</string>
+    <string name="theme_light">فاتح</string>
+    <string name="theme_dark">داكن</string>
+    <string name="settings_data">البيانات</string>
+    <string name="settings_privacy">الخصوصية</string>
+    <string name="settings_privacy_body">يعمل سند دون اتصال بالإنترنت ولا يطلب إذن الوصول إليه، ولا يحتوي على إعلانات أو تتبّع، ولا يتطلب حساباً. تبقى بياناتك على جهازك.</string>
+    <string name="settings_about">عن التطبيق</string>
+    <string name="settings_version">الإصدار &#x2066;%1$s&#x2069;</string>
+    <string name="settings_licenses_title">تراخيص الخطوط والأيقونات</string>
+    <string name="settings_licenses_body">الخطوط IBM Plex Sans Arabic وNoto Naskh Arabic وInter مرخّصة بموجب SIL Open Font License 1.1. أيقونات Material Symbols مرخّصة بموجب Apache License 2.0.</string>
+</resources>

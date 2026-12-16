@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Splash screen (AndroidX SplashScreen; native on Android 12+). Ivory background, symbol only, no tagline. -->
+    <style name="Theme.Sanad.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/sanad_warm_ivory</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_symbol</item>
+        <item name="postSplashScreenTheme">@style/Theme.Sanad</item>
+    </style>
+
+    <style name="Theme.Sanad" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/sanad_warm_ivory</item>
+    </style>
+</resources>

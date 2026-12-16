@@ -9,7 +9,7 @@ Legend: 🧪 = automated test. 👤 = needs you, on your device or for a decisio
 ## Phase 0 — Planning ✅ (awaiting approval)
 Deliverables: `PROJECT_PLAN.md`, `ARCHITECTURE.md`, `DATABASE_SCHEMA.md`, `BRAND_GUIDELINES.md`, `DATA_SOURCES_AND_LICENSES.md`, this file.
 
-## Phase 1 — Android foundation
+## Phase 1 — Android foundation ✅ (implemented 2026-12-16, awaiting approval)
 **Prerequisites:** Phase 0 approved. Answers to Q1 (package name) and Q3 (logo artwork) or acceptance of an SVG master.
 
 Tasks:

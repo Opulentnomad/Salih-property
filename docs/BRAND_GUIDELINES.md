@@ -35,7 +35,10 @@ AA requires 4.5:1 for normal text and 3:1 for large text and icons.
 | Gold on Deep Green | 3.57:1 | ⚠️ Large text and icons only |
 | **Gold on Ivory** | **1.90:1** | ❌ **Never** for text or meaningful icons on light backgrounds. Decorative only (e.g. logo nodes beside the green book, thin dividers). |
 
-### Derived shades (need approval)
+### Derived shades
+
+> Owner decision (Phase 1): `#7A5C24` is **approved** as the accessible gold for text and small meaningful icons on light backgrounds. It never replaces the logo gold `#C5A66B`. The other derived neutrals below are implementation shades documented in Phase 0 and used in `SanadPalette.kt`. Changing any of them requires owner approval.
+
 | Token | HEX | Why | Contrast |
 |---|---|---|---|
 | `accent.onLight` (*derived*) | `#7A5C24` | Dark gold for the rare small gold label on Ivory | 5.07:1 on Ivory ✅ |
@@ -121,3 +124,19 @@ A sparse lattice of small nodes connected by thin lines, inspired by the isnad c
 ## 9. Implementation rule
 
 All colors, fonts, sizes, and shapes come from `core:designsystem` (`SanadTheme`, `SanadColors`, `SanadTypography`, `SanadSpacing`). **No hex value or font reference may appear outside that module.** This is checked in code review and by a lint/grep test in Phase 1.
+
+## 10. Phase 1 implementation (2026-12-16)
+
+| Item | File(s) | Status |
+|---|---|---|
+| Symbol master (single source of truth) | `branding/sanad-symbol-master.svg` | **Implementation master. Pending owner review.** |
+| Generator (derives every variant) | `branding/tools/generate_brand_assets.py` | Done |
+| Logo variants (symbol light/dark/charcoal/mono, horizontal AR light/dark/mono, stacked AR light/dark, horizontal EN light/dark) | `branding/generated/*.svg` | Generated |
+| Previews | `branding/previews/logo-variants-board.png`, `node-arrangement-options.png` | For review |
+| In-app logo + wordmarks | `core/designsystem/src/main/res/drawable/sanad_*.xml` | Generated |
+| Adaptive launcher icon (Forest Green background, Ivory book, Gold nodes, monochrome layer for themed icons) | `app/src/main/res/drawable/ic_launcher_*.xml`, `mipmap-anydpi/ic_launcher*.xml` | Generated |
+| Splash symbol (light/dark) | `app/src/main/res/drawable/splash_symbol*.xml` | Generated |
+| UI icons | Material Symbols Outlined, weight 300 (Apache 2.0) → `ic_*.xml` | Generated |
+| Fonts | `core/designsystem/src/main/res/font/*.ttf` + `licenses/fonts/` (OFL texts, SHA-256 sums) | Bundled |
+
+**Logo geometry chosen for review (option A, "arch of five"):** five Antique Gold nodes joined by straight links in a shallow arch, entirely **above** a two-plane geometric open book (Forest Green on light backgrounds, Ivory on dark ones). There are no page lines, no ornaments, and no tagline. Option B (three nodes) is shown in `node-arrangement-options.png` as an alternative. The wordmarks are outlined from IBM Plex Sans Arabic SemiBold ("سند") and Inter SemiBold ("SANAD").

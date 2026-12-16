@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SANAD (سند) — Symbol implementation master
+  STATUS: IMPLEMENTATION MASTER — PENDING OWNER REVIEW (not yet final artwork)
+
+  Approved concept: "Book of Knowledge" — connected golden Isnad nodes ABOVE a
+  minimalist geometric open book. No page details, no ornament, no tagline.
+
+  This file is the single authoritative vector source. Every other logo/icon
+  asset is generated from it by branding/tools/generate_brand_assets.py.
+  Only <path> elements with the ids below are read by the generator:
+    book          – filled shape (Forest Green on light backgrounds)
+    isnad-links   – stroked line chain (Antique Gold)
+    isnad-nodes   – filled circles drawn as arcs (Antique Gold)
+  Grid: 100 x 100 units. Content bounds ≈ x 14–86, y 16–84.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  <path id="isnad-links" fill="none" stroke="#C5A66B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"
+        d="M20 38 L34 26.5 L50 21 L66 26.5 L80 38"/>
+  <path id="isnad-nodes" fill="#C5A66B"
+        d="M15 38 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0 Z M29 26.5 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0 Z M45 21 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0 Z M61 26.5 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0 Z M75 38 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0 Z"/>
+  <path id="book" fill="#153D32"
+        d="M48.5 56 L14 49 L14 77 L48.5 84 Z M51.5 56 L86 49 L86 77 L51.5 84 Z"/>
+</svg>

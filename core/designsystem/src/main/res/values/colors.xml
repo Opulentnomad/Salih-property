@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Brand colours for XML-only uses (splash screen, launcher icon, window background).
+     Must equal SanadPalette.kt — checked by BrandResourceTest. -->
+<resources>
+    <color name="sanad_forest_green">#153D32</color>
+    <color name="sanad_deep_green">#245747</color>
+    <color name="sanad_warm_ivory">#EDE8DA</color>
+    <color name="sanad_antique_gold">#C5A66B</color>
+    <color name="sanad_charcoal">#252B28</color>
+    <color name="sanad_dark_background">#1E2321</color>
+</resources>

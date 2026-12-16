@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- Renaming mipmap-anydpi-v26 to mipmap-anydpi (as this check suggests) makes AAPT fail to
+         find the adaptive launcher icon with the current toolchain (verified 2026-12-16), so the
+         versioned folder is kept on purpose. -->
+    <issue id="ObsoleteSdkInt">
+        <ignore path="src/main/res/mipmap-anydpi-v26" />
+    </issue>
+</lint>

@@ -1,0 +1,1139 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "f402fcfaebb80a7658b06a4824f27fc9",
+    "entities": [
+      {
+        "tableName": "dataset_metadata",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`dataset_id` TEXT NOT NULL, `dataset_version` TEXT NOT NULL, `source_name` TEXT NOT NULL, `source_reference` TEXT NOT NULL, `source_version` TEXT, `retrieved_at` INTEGER NOT NULL, `license` TEXT NOT NULL, `license_evidence` TEXT NOT NULL, `import_date` INTEGER NOT NULL, `checksum_sha256` TEXT NOT NULL, `record_count` INTEGER NOT NULL, `expected_record_count` INTEGER, `validation_status` TEXT NOT NULL, `builder_version` TEXT NOT NULL, PRIMARY KEY(`dataset_id`))",
+        "fields": [
+          {
+            "fieldPath": "datasetId",
+            "columnName": "dataset_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "datasetVersion",
+            "columnName": "dataset_version",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceName",
+            "columnName": "source_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceReference",
+            "columnName": "source_reference",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceVersion",
+            "columnName": "source_version",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "retrievedAt",
+            "columnName": "retrieved_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "license",
+            "columnName": "license",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "licenseEvidence",
+            "columnName": "license_evidence",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "importDate",
+            "columnName": "import_date",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "checksumSha256",
+            "columnName": "checksum_sha256",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "recordCount",
+            "columnName": "record_count",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "expectedRecordCount",
+            "columnName": "expected_record_count",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "validationStatus",
+            "columnName": "validation_status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "builderVersion",
+            "columnName": "builder_version",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "dataset_id"
+          ]
+        }
+      },
+      {
+        "tableName": "collection",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `dataset_id` TEXT NOT NULL, `name_ar` TEXT NOT NULL, `name_en` TEXT, `author` TEXT NOT NULL, `description` TEXT, `edition` TEXT, `publisher` TEXT, `numbering_scheme` TEXT NOT NULL, `licensing_reference` TEXT NOT NULL, `sort_index` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`dataset_id`) REFERENCES `dataset_metadata`(`dataset_id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "datasetId",
+            "columnName": "dataset_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nameAr",
+            "columnName": "name_ar",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nameEn",
+            "columnName": "name_en",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "author",
+            "columnName": "author",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "description",
+            "columnName": "description",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "edition",
+            "columnName": "edition",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "publisher",
+            "columnName": "publisher",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "numberingScheme",
+            "columnName": "numbering_scheme",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "licensingReference",
+            "columnName": "licensing_reference",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sortIndex",
+            "columnName": "sort_index",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_collection_dataset_id",
+            "unique": false,
+            "columnNames": [
+              "dataset_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_collection_dataset_id` ON `${TABLE_NAME}` (`dataset_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "dataset_metadata",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "dataset_id"
+            ],
+            "referencedColumns": [
+              "dataset_id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "chapter",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `collection_id` TEXT NOT NULL, `parent_id` INTEGER, `level` INTEGER NOT NULL, `source_number` TEXT, `name_ar` TEXT NOT NULL, `name_en` TEXT, `order_index` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`collection_id`) REFERENCES `collection`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`parent_id`) REFERENCES `chapter`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "collectionId",
+            "columnName": "collection_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "parentId",
+            "columnName": "parent_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "level",
+            "columnName": "level",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceNumber",
+            "columnName": "source_number",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "nameAr",
+            "columnName": "name_ar",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nameEn",
+            "columnName": "name_en",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "orderIndex",
+            "columnName": "order_index",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_chapter_collection_id_parent_id_order_index",
+            "unique": false,
+            "columnNames": [
+              "collection_id",
+              "parent_id",
+              "order_index"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_chapter_collection_id_parent_id_order_index` ON `${TABLE_NAME}` (`collection_id`, `parent_id`, `order_index`)"
+          },
+          {
+            "name": "index_chapter_parent_id",
+            "unique": false,
+            "columnNames": [
+              "parent_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_chapter_parent_id` ON `${TABLE_NAME}` (`parent_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "collection",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "collection_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "chapter",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "parent_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "hadith",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `key` TEXT NOT NULL, `collection_id` TEXT NOT NULL, `chapter_id` INTEGER, `hadith_number` TEXT NOT NULL, `sort_index` INTEGER NOT NULL, `canonical_text` TEXT NOT NULL, `canonical_text_sha256` TEXT NOT NULL, `isnad_text` TEXT, `matn_text` TEXT, `normalized_search_text` TEXT NOT NULL, `language` TEXT NOT NULL, `canonical_reference` TEXT NOT NULL, `dataset_version` TEXT NOT NULL, `created_at` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`collection_id`) REFERENCES `collection`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`chapter_id`) REFERENCES `chapter`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "key",
+            "columnName": "key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "collectionId",
+            "columnName": "collection_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "chapterId",
+            "columnName": "chapter_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "hadithNumber",
+            "columnName": "hadith_number",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sortIndex",
+            "columnName": "sort_index",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "canonicalText",
+            "columnName": "canonical_text",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "canonicalTextSha256",
+            "columnName": "canonical_text_sha256",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isnadText",
+            "columnName": "isnad_text",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "matnText",
+            "columnName": "matn_text",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "normalizedSearchText",
+            "columnName": "normalized_search_text",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "language",
+            "columnName": "language",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "canonicalReference",
+            "columnName": "canonical_reference",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "datasetVersion",
+            "columnName": "dataset_version",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_hadith_key",
+            "unique": true,
+            "columnNames": [
+              "key"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_hadith_key` ON `${TABLE_NAME}` (`key`)"
+          },
+          {
+            "name": "index_hadith_collection_id_hadith_number",
+            "unique": true,
+            "columnNames": [
+              "collection_id",
+              "hadith_number"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_hadith_collection_id_hadith_number` ON `${TABLE_NAME}` (`collection_id`, `hadith_number`)"
+          },
+          {
+            "name": "index_hadith_collection_id_sort_index",
+            "unique": false,
+            "columnNames": [
+              "collection_id",
+              "sort_index"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_hadith_collection_id_sort_index` ON `${TABLE_NAME}` (`collection_id`, `sort_index`)"
+          },
+          {
+            "name": "index_hadith_chapter_id_sort_index",
+            "unique": false,
+            "columnNames": [
+              "chapter_id",
+              "sort_index"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_hadith_chapter_id_sort_index` ON `${TABLE_NAME}` (`chapter_id`, `sort_index`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "collection",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "collection_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "chapter",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "chapter_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "hadith_fts",
+        "createSql": "CREATE VIRTUAL TABLE IF NOT EXISTS `${TABLE_NAME}` USING FTS4(`normalized_search_text` TEXT NOT NULL, tokenize=unicode61, content=`hadith`)",
+        "fields": [
+          {
+            "fieldPath": "normalizedSearchText",
+            "columnName": "normalized_search_text",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": []
+        },
+        "ftsVersion": "FTS4",
+        "ftsOptions": {
+          "tokenizer": "unicode61",
+          "tokenizerArgs": [],
+          "contentTable": "hadith",
+          "languageIdColumnName": "",
+          "matchInfo": "FTS4",
+          "notIndexedColumns": [],
+          "prefixSizes": [],
+          "preferredOrder": "ASC"
+        },
+        "contentSyncTriggers": [
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_hadith_fts_BEFORE_UPDATE BEFORE UPDATE ON `hadith` BEGIN DELETE FROM `hadith_fts` WHERE `docid`=OLD.`rowid`; END",
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_hadith_fts_BEFORE_DELETE BEFORE DELETE ON `hadith` BEGIN DELETE FROM `hadith_fts` WHERE `docid`=OLD.`rowid`; END",
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_hadith_fts_AFTER_UPDATE AFTER UPDATE ON `hadith` BEGIN INSERT INTO `hadith_fts`(`docid`, `normalized_search_text`) VALUES (NEW.`rowid`, NEW.`normalized_search_text`); END",
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_hadith_fts_AFTER_INSERT AFTER INSERT ON `hadith` BEGIN INSERT INTO `hadith_fts`(`docid`, `normalized_search_text`) VALUES (NEW.`rowid`, NEW.`normalized_search_text`); END"
+        ]
+      },
+      {
+        "tableName": "narrator",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `name_ar` TEXT NOT NULL, `name_normalized` TEXT NOT NULL, `biographical_reference` TEXT, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nameAr",
+            "columnName": "name_ar",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nameNormalized",
+            "columnName": "name_normalized",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "biographicalReference",
+            "columnName": "biographical_reference",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_narrator_name_normalized",
+            "unique": false,
+            "columnNames": [
+              "name_normalized"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_narrator_name_normalized` ON `${TABLE_NAME}` (`name_normalized`)"
+          }
+        ]
+      },
+      {
+        "tableName": "hadith_narrator",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`hadith_id` INTEGER NOT NULL, `narrator_id` INTEGER NOT NULL, `role` TEXT NOT NULL, `position` INTEGER NOT NULL, PRIMARY KEY(`hadith_id`, `narrator_id`, `role`), FOREIGN KEY(`hadith_id`) REFERENCES `hadith`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`narrator_id`) REFERENCES `narrator`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "hadithId",
+            "columnName": "hadith_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "narratorId",
+            "columnName": "narrator_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "role",
+            "columnName": "role",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "position",
+            "columnName": "position",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "hadith_id",
+            "narrator_id",
+            "role"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_hadith_narrator_narrator_id",
+            "unique": false,
+            "columnNames": [
+              "narrator_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_hadith_narrator_narrator_id` ON `${TABLE_NAME}` (`narrator_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "hadith",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "hadith_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "narrator",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "narrator_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "source_reference",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `hadith_id` INTEGER NOT NULL, `collection_id` TEXT NOT NULL, `volume` TEXT, `page` TEXT, `hadith_number` TEXT, `edition` TEXT, `numbering_scheme` TEXT, `source_identifier` TEXT NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`hadith_id`) REFERENCES `hadith`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`collection_id`) REFERENCES `collection`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hadithId",
+            "columnName": "hadith_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "collectionId",
+            "columnName": "collection_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "volume",
+            "columnName": "volume",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "page",
+            "columnName": "page",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "hadithNumber",
+            "columnName": "hadith_number",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "edition",
+            "columnName": "edition",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "numberingScheme",
+            "columnName": "numbering_scheme",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sourceIdentifier",
+            "columnName": "source_identifier",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_source_reference_hadith_id",
+            "unique": false,
+            "columnNames": [
+              "hadith_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_source_reference_hadith_id` ON `${TABLE_NAME}` (`hadith_id`)"
+          },
+          {
+            "name": "index_source_reference_collection_id",
+            "unique": false,
+            "columnNames": [
+              "collection_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_source_reference_collection_id` ON `${TABLE_NAME}` (`collection_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "hadith",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "hadith_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "collection",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "collection_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "narration",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `hadith_id` INTEGER NOT NULL, `narration_text` TEXT NOT NULL, `narrator_id` INTEGER, `source_reference_id` INTEGER, `variation_notes` TEXT, PRIMARY KEY(`id`), FOREIGN KEY(`hadith_id`) REFERENCES `hadith`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`narrator_id`) REFERENCES `narrator`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`source_reference_id`) REFERENCES `source_reference`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hadithId",
+            "columnName": "hadith_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "narrationText",
+            "columnName": "narration_text",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "narratorId",
+            "columnName": "narrator_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "sourceReferenceId",
+            "columnName": "source_reference_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "variationNotes",
+            "columnName": "variation_notes",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_narration_hadith_id",
+            "unique": false,
+            "columnNames": [
+              "hadith_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_narration_hadith_id` ON `${TABLE_NAME}` (`hadith_id`)"
+          },
+          {
+            "name": "index_narration_narrator_id",
+            "unique": false,
+            "columnNames": [
+              "narrator_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_narration_narrator_id` ON `${TABLE_NAME}` (`narrator_id`)"
+          },
+          {
+            "name": "index_narration_source_reference_id",
+            "unique": false,
+            "columnNames": [
+              "source_reference_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_narration_source_reference_id` ON `${TABLE_NAME}` (`source_reference_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "hadith",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "hadith_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "narrator",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "narrator_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "source_reference",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "source_reference_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "scholarly_grading",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `hadith_id` INTEGER NOT NULL, `scholar_name` TEXT NOT NULL, `grading_text` TEXT NOT NULL, `grading_reference` TEXT NOT NULL, `source_reference_id` INTEGER, `date_or_edition` TEXT, `dataset_id` TEXT NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`hadith_id`) REFERENCES `hadith`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`source_reference_id`) REFERENCES `source_reference`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`dataset_id`) REFERENCES `dataset_metadata`(`dataset_id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hadithId",
+            "columnName": "hadith_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "scholarName",
+            "columnName": "scholar_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "gradingText",
+            "columnName": "grading_text",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "gradingReference",
+            "columnName": "grading_reference",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceReferenceId",
+            "columnName": "source_reference_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "dateOrEdition",
+            "columnName": "date_or_edition",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "datasetId",
+            "columnName": "dataset_id",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_scholarly_grading_hadith_id",
+            "unique": false,
+            "columnNames": [
+              "hadith_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_scholarly_grading_hadith_id` ON `${TABLE_NAME}` (`hadith_id`)"
+          },
+          {
+            "name": "index_scholarly_grading_source_reference_id",
+            "unique": false,
+            "columnNames": [
+              "source_reference_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_scholarly_grading_source_reference_id` ON `${TABLE_NAME}` (`source_reference_id`)"
+          },
+          {
+            "name": "index_scholarly_grading_dataset_id",
+            "unique": false,
+            "columnNames": [
+              "dataset_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_scholarly_grading_dataset_id` ON `${TABLE_NAME}` (`dataset_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "hadith",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "hadith_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "source_reference",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "source_reference_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "dataset_metadata",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "dataset_id"
+            ],
+            "referencedColumns": [
+              "dataset_id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "topic",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `name_ar` TEXT NOT NULL, `name_en` TEXT, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nameAr",
+            "columnName": "name_ar",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nameEn",
+            "columnName": "name_en",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "hadith_topic",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`hadith_id` INTEGER NOT NULL, `topic_id` INTEGER NOT NULL, PRIMARY KEY(`hadith_id`, `topic_id`), FOREIGN KEY(`hadith_id`) REFERENCES `hadith`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`topic_id`) REFERENCES `topic`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "hadithId",
+            "columnName": "hadith_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "topicId",
+            "columnName": "topic_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "hadith_id",
+            "topic_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_hadith_topic_topic_id",
+            "unique": false,
+            "columnNames": [
+              "topic_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_hadith_topic_topic_id` ON `${TABLE_NAME}` (`topic_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "hadith",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "hadith_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "topic",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "topic_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "import_report",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `dataset_id` TEXT NOT NULL, `created_at` INTEGER NOT NULL, `imported` INTEGER NOT NULL, `rejected` INTEGER NOT NULL, `duplicates` INTEGER NOT NULL, `missing_refs` INTEGER NOT NULL, `warnings_json` TEXT NOT NULL, `report_sha256` TEXT NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`dataset_id`) REFERENCES `dataset_metadata`(`dataset_id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "datasetId",
+            "columnName": "dataset_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "imported",
+            "columnName": "imported",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rejected",
+            "columnName": "rejected",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "duplicates",
+            "columnName": "duplicates",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "missingRefs",
+            "columnName": "missing_refs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "warningsJson",
+            "columnName": "warnings_json",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "reportSha256",
+            "columnName": "report_sha256",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_import_report_dataset_id",
+            "unique": false,
+            "columnNames": [
+              "dataset_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_import_report_dataset_id` ON `${TABLE_NAME}` (`dataset_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "dataset_metadata",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "dataset_id"
+            ],
+            "referencedColumns": [
+              "dataset_id"
+            ]
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'f402fcfaebb80a7658b06a4824f27fc9')"
+    ]
+  }
+}

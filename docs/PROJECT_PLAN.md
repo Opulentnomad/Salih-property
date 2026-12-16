@@ -1,6 +1,6 @@
 # SANAD (سند) — Project Plan
 
-**Status:** Phase 0 (planning). Awaiting owner approval. No application code exists yet.
+**Status:** Phase 0 approved (2026-12-16). Phase 1 implemented, **awaiting owner approval**. No Hadith data exists in the project.
 **Spec:** SANAD Master Product, Design & Engineering Specification v2.0.
 **Last updated:** 2026-12-15
 
@@ -78,9 +78,13 @@ The other documents required by spec §16 (SEARCH_DESIGN, VERIFICATION_RULES, DA
 
 - [x] Inspect repository and environment
 - [x] Draft architecture, schema, brand, data-source, and roadmap documents
-- [ ] **Owner review and approval of Phase 0** ← current step
-- [ ] Owner answers Q1–Q7
-- [ ] Phase 1: install Android SDK, scaffold project, design system, navigation, logo/icon
+- [x] Owner approval of Phase 0 and answers to Q1–Q7 (see §8)
+- [x] Phase 1: Android SDK, project, design system, navigation, logo/icon, Room foundation, 32 tests
+- [ ] **Owner review of Phase 1 and of the logo master** ← current step
+- [ ] Owner creates the empty `SANAD` repository (the GitHub App may not create repositories) → move the code there
+- [ ] Owner sends the Sunnah.com permission request (Track A)
+- [ ] OpenITI per-file verification (Track B)
+- [ ] Test the debug APK on a real phone or emulator
 - [ ] Data-source decision and written license evidence (parallel to Phase 1)
 - [ ] Phases 2–6 per `IMPLEMENTATION_ROADMAP.md`
 
@@ -88,5 +92,23 @@ The other documents required by spec §16 (SEARCH_DESIGN, VERIFICATION_RULES, DA
 
 | Phase | Status | Date |
 |---|---|---|
-| 0 — Planning | Complete, awaiting approval | 2026-12-15 |
-| 1–6 | Not started | — |
+| 0 — Planning | Approved | 2026-12-16 |
+| 1 — Android foundation | Implemented and tested, awaiting approval | 2026-12-16 |
+| 2–6 | Not started | — |
+
+## 8. Owner decisions recorded at Phase 0 approval (2026-12-16)
+
+1. Application ID: `com.sanad.hadith`.
+2. Separate repository `SANAD`. `Salih-property` is only a temporary staging location. (Creating the repository from this session was refused by GitHub, HTTP 403, "Resource not accessible by integration", so the owner must create it.)
+3. SANAD is free. Google Play only after testing and data licensing are complete.
+4. Two data tracks: written permission from Sunnah.com, and verification of the exact OpenITI terms. No import before verification.
+5. No scholarly reviewer appointed. No scholarly judgments are invented or attributed.
+6. Logo SVG generated with the Isnad nodes ABOVE the book. **Preview shown. Not final until approved.**
+7. The original palette is preserved.
+8. `#7A5C24` is approved as accessible gold for text and small icons on light backgrounds. The logo gold is unchanged.
+9. Separate local databases for immutable Hadith data and user data.
+10. SHA-256 is verified against trusted values stored independently of the dataset. A checksum is not proof of source authenticity.
+11. No INTERNET permission in the first MVP.
+12. Semantic search stays disabled until a reviewed local embedding dataset exists.
+13. Similarity percentages are never shown as authenticity scores.
+14. No fabricated Hadith or religious placeholder content.

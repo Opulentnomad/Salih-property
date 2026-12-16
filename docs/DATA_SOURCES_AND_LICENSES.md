@@ -81,3 +81,27 @@ Sources: [sunnah.com About](https://sunnah.com/about), [sunnah.com llms.txt](htt
 | Inter | SIL OFL 1.1 | Bundle the `OFL.txt` file |
 | Material Symbols | Apache 2.0 | Include the notice |
 | AndroidX / Kotlin libraries | Apache 2.0 | Generate an "Open-source licenses" screen |
+
+## 7. Owner decisions (2026-12-16) and current status of both tracks
+
+Decisions: SANAD is **free**. Google Play publication is planned **only after** testing and licensing are complete. Two parallel tracks. **No dataset is imported or redistributed until its licensing and provenance are verified.** No scholarly reviewer is appointed yet, so SANAD shows no scholarly judgment unless it is a verbatim, attributed grading present in a verified source.
+
+### Track A — Sunnah.com written permission
+| Step | Status |
+|---|---|
+| Draft request letter | ✅ `docs/outreach/SUNNAH_COM_PERMISSION_REQUEST.md` |
+| Owner sends it from their own email (automated access to sunnah.com is blocked) | ⏳ Waiting for the owner |
+| Reply archived in `licenses/` and recorded here | ⏳ |
+
+### Track B — OpenITI exact licensing terms
+Confirmed so far: the corpus-level license is **CC BY-NC-SA 4.0** (`licenses/openiti-license-evidence.md`). This is compatible with a free app, as long as the database derived from it is shared alike and attributed.
+
+Still to verify **per file**, before any import (Phase 2):
+| Check | Status |
+|---|---|
+| Identify the exact OpenITI text URIs (author / book / version) for Bukhari, Muslim and Nawawi 40 | ⏳ Needs the OpenITI metadata (GitHub `OpenITI/RELEASE` or the corpus metadata file). Reading other GitHub repositories is outside this session's permitted scope, so the owner must allow it or supply the files. |
+| Confirm each file's release version, and that the release record (Zenodo) carries CC BY-NC-SA 4.0 | ⏳ zenodo.org blocks automated access from the build machine. The owner checks it in a browser. |
+| Record each file's source edition (e.g. which Shamela edition / printed edition) and annotation status | ⏳ |
+| Confirm the numbering scheme and record count against the printed edition | ⏳ |
+| Proofread a random sample against the printed edition | ⏳ Needs a qualified reviewer, or the owner with the printed book |
+| Attribution wording for the app's "About this data" screen | ⏳ |

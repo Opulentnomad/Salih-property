@@ -1,6 +1,6 @@
 # SANAD — Architecture (Proposed, Phase 0)
 
-> Status: **proposal for approval**. Exact library versions are chosen and verified for compatibility at the start of Phase 1. Nothing here pins an outdated version.
+> Status: **approved (Phase 0)**. Phase 1 implemented the foundation described in §9. Library versions are listed in `docs/BUILD_AND_RELEASE.md`.
 
 ## 1. In plain language
 
@@ -165,3 +165,24 @@ No percentage is ever shown as an "authenticity score". The UI shows the categor
 | ADR-5 | Manual DI instead of Hilt | Proposed |
 | ADR-6 | No INTERNET permission in the MVP | Proposed |
 | ADR-7 | Semantic search deferred until a reviewed embedding source exists | Proposed |
+
+## 9. Phase 1 implementation notes (2026-12-16)
+
+**Modules actually created:** `app`, `core:designsystem`, `core:database`, `domain`, `data`. `core:arabic` (normalizer) and `tools:dataset-builder` are **not** created yet; they belong to Phase 2.
+
+**Owner decisions applied:**
+- Application ID `com.sanad.hadith`.
+- The app is free. No INTERNET permission: it is explicitly removed in the manifest and checked by a test.
+- Separate databases: `content.db` (immutable Hadith data, empty) and `user.db` (user data).
+- Semantic search stays disabled, and the UI says so.
+- No similarity percentages, and no scholarly judgments are attributed to anyone.
+
+**Trusted checksums (decision 10).** `domain/integrity/` contains `TrustedChecksums` and `DatasetChecksumVerifier`. The expected SHA-256 of a dataset file is **not** read from the dataset or a file shipped next to it. It comes from a separately maintained source: compiled-in values that pass code review, and later Ed25519-signed manifests (Phase 5). An unknown dataset is **rejected** (`NoTrustedChecksum`), never accepted by default. A checksum match proves only that the bytes are identical to the reviewed file. It does **not** prove source authenticity, which rests on documented provenance and licensing plus digital signatures. Phase 1 uses `NoTrustedChecksums`, because no dataset is trusted yet.
+
+**Language.** `MainActivity.attachBaseContext` applies Arabic (`AppLocale`), so the interface is Arabic and RTL even on devices set to another language. Strings are all in `res/values/strings.xml`, ready for an English translation later.
+
+**Theme.** `ThemeMode` (System/Light/Dark) is stored in DataStore. The splash screen stays up until the saved theme is loaded, so the wrong theme never flashes. Dynamic (wallpaper) colour is deliberately disabled to keep the brand palette consistent.
+
+**Content DB in Phase 1.** Room creates an empty file with the full schema. From Phase 2 a validated prebuilt asset will be supplied. The DAO has read queries only.
+
+**Toolchain detail.** AGP 9 has built-in Kotlin support, so Android modules do not apply the `kotlin-android` plugin. Compose 1.13 requires compileSdk 37.2 (`release(37) { minorApiLevel = 2 }`).
