@@ -18,6 +18,8 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }
+    // Exported schemas are test assets, so MigrationTestHelper can create every old version.
+    sourceSets.getByName("test").assets.directories.add("$projectDir/schemas")
 }
 
 ksp {

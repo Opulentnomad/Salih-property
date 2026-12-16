@@ -38,7 +38,7 @@
     <string name="home_daily_title">حديث اليوم</string>
     <string name="home_daily_note">يُختار يومياً من المجموعة المثبتة بترتيب ثابت، دون أي توليد للنصوص.</string>
     <string name="home_recent_title">آخر ما اطّلعت عليه</string>
-    <string name="home_recent_empty">لم تطّلع على أي حديث بعد.</string>
+    <string name="home_recent_empty">لم تطّلع على أي سجل بعد.</string>
     <string name="home_bookmarks_title">محفوظاتك</string>
     <string name="home_bookmarks_empty">لا توجد محفوظات بعد.</string>
 
@@ -115,7 +115,7 @@
 
     <!-- Bookmarks -->
     <string name="bookmarks_empty_title">لا توجد محفوظات بعد</string>
-    <string name="bookmarks_empty_body">يمكنك حفظ الأحاديث هنا بعد تثبيت مجموعة موثّقة. تبقى محفوظاتك على جهازك فقط.</string>
+    <string name="bookmarks_empty_body">احفظ أي سجل من صفحة عرضه بزر الحفظ، وسيظهر هنا. تبقى محفوظاتك على جهازك فقط.</string>
 
     <!-- Settings -->
     <string name="settings_appearance">المظهر</string>
@@ -170,4 +170,94 @@
     <string name="verify_limit_no_percent">لا تُعرض نسب مئوية، فالتطابق النصي ليس حكماً على ثبوت الحديث.</string>
     <string name="verify_limit_truncated">النص طويل، فقورنت أول %1$d كلمة منه فقط.</string>
     <string name="verify_limit_short">النص قصير؛ يحتاج التطابق الجزئي إلى %1$d كلمات متتالية على الأقل.</string>
+
+    <!-- Phase 4: user features. Everything below is stored on the device only. -->
+    <string name="cd_save">حفظ السجل</string>
+    <string name="cd_unsave">إزالة من المحفوظات</string>
+    <string name="cd_share">مشاركة</string>
+    <string name="action_copy">نسخ</string>
+    <string name="action_share">مشاركة</string>
+    <string name="action_groups">المجموعات</string>
+    <string name="action_note">ملاحظة</string>
+    <string name="action_save">حفظ</string>
+    <string name="action_cancel">إلغاء</string>
+    <string name="action_delete">حذف</string>
+    <string name="action_rename_named">إعادة تسمية «%1$s»</string>
+    <string name="action_delete_named">حذف «%1$s»</string>
+    <string name="action_done">تم</string>
+    <string name="action_remove">إزالة</string>
+    <string name="copied">نُسخ النص مع مرجعه</string>
+    <string name="share_chooser_title">مشاركة النص</string>
+    <!-- Shared/copied text: record text, then its reference, then "via SANAD". -->
+    <string name="share_via">عبر تطبيق سند</string>
+
+    <string name="note_title">ملاحظتي</string>
+    <string name="note_add">إضافة ملاحظة</string>
+    <string name="note_edit">تعديل الملاحظة</string>
+    <string name="note_field_label">ملاحظتك (تبقى على جهازك)</string>
+    <string name="note_delete_hint">لحذف الملاحظة امسح نصها واحفظ.</string>
+    <string name="note_private_hint">الملاحظة خاصة بك وتُحفظ على هذا الجهاز فقط، ولا تُضاف إلى نص السجل.</string>
+
+    <string name="groups_choose">اختر مجموعات هذا السجل</string>
+    <string name="groups_new">مجموعة جديدة</string>
+    <string name="groups_name_label">اسم المجموعة</string>
+    <string name="groups_none">لا توجد مجموعات بعد.</string>
+    <string name="groups_manage">إدارة المجموعات</string>
+    <string name="groups_delete_confirm">حذف مجموعة «%1$s»؟ تبقى سجلاتها محفوظة.</string>
+    <string name="groups_delete_hint">حذف مجموعة لا يحذف السجلات المحفوظة فيها.</string>
+    <string name="groups_count">السجلات: %1$d</string>
+    <string name="filter_all_saved">الكل</string>
+
+    <string name="tab_saved">المحفوظات</string>
+    <string name="tab_notes">الملاحظات</string>
+    <string name="tab_recents">آخر ما قرأت</string>
+    <string name="notes_empty_title">لا توجد ملاحظات بعد</string>
+    <string name="notes_empty_body">أضف ملاحظة من صفحة أي سجل، وستظهر هنا.</string>
+    <string name="recents_empty_title">لم تقرأ أي سجل بعد</string>
+    <string name="recents_empty_body">تظهر هنا السجلات التي فتحتها مؤخراً.</string>
+    <string name="recents_clear">مسح القائمة</string>
+    <string name="group_empty">لا توجد سجلات في هذه المجموعة.</string>
+
+    <string name="missing_record_title">هذا السجل غير موجود في البيانات المثبتة حالياً</string>
+    <string name="missing_record_body">احتفظ سند بما حفظته كما هو ولم يحذفه. قد يعود السجل إذا ثُبّتت مجموعة تحتويه.</string>
+    <string name="missing_record_key">المفتاح: %1$s</string>
+
+    <string name="history_title">عمليات البحث الأخيرة</string>
+    <string name="history_clear">مسح السجل</string>
+
+    <string name="settings_reading">القراءة</string>
+    <string name="settings_font_size">حجم خط النص</string>
+    <string name="settings_line_spacing">تباعد الأسطر</string>
+    <string name="font_small">صغير</string>
+    <string name="font_normal">عادي</string>
+    <string name="font_large">كبير</string>
+    <string name="font_larger">أكبر</string>
+    <string name="font_largest">الأكبر</string>
+    <string name="spacing_compact">متقارب</string>
+    <string name="spacing_normal">عادي</string>
+    <string name="spacing_relaxed">متباعد</string>
+    <!-- Neutral preview sentence (not religious text). -->
+    <string name="reading_preview">هذا نصّ مُعايَنة لحجم الخطّ وتباعُد الأسطر، يظهر به نصّ السجلات في التطبيق.</string>
+    <string name="settings_history">سجل البحث</string>
+    <string name="settings_history_toggle">حفظ عمليات البحث على جهازي</string>
+    <string name="settings_history_body">يُحفظ آخر %1$d عملية بحث على جهازك فقط لتسهيل الرجوع إليها. إيقافه يمنع الحفظ من الآن، ولا يحذف ما سبق إلا بزر المسح.</string>
+    <string name="history_cleared">مُسح سجل البحث</string>
+    <string name="recents_cleared">مُسحت قائمة آخر ما قرأت</string>
+
+    <string name="settings_backup">النسخ الاحتياطي</string>
+    <string name="settings_backup_body">تُحفظ محفوظاتك ومجموعاتك وملاحظاتك وسجل قراءتك وبحثك وإعداداتك في ملف JSON تختار مكانه بنفسك. لا يتضمن الملف نصوص الأحاديث، ولا يُرسل إلى أي مكان.</string>
+    <string name="backup_create">إنشاء نسخة احتياطية</string>
+    <string name="backup_restore">استعادة من نسخة</string>
+    <string name="backup_file_name">sanad-backup-%1$s.json</string>
+    <string name="backup_done">حُفظت النسخة الاحتياطية.</string>
+    <string name="backup_failed">تعذّر حفظ النسخة الاحتياطية.</string>
+    <string name="restore_confirm_title">استعادة النسخة؟</string>
+    <string name="restore_confirm_body">ستحلّ بيانات النسخة محلّ كل محفوظاتك وملاحظاتك وسجلاتك وإعداداتك الحالية على هذا الجهاز. لا يمكن التراجع عن ذلك.</string>
+    <string name="restore_done">استُعيدت النسخة. المحفوظات: %1$d، المجموعات: %2$d، الملاحظات: %3$d.</string>
+    <string name="restore_failed">لم تُستعد النسخة، ولم يتغير شيء من بياناتك. السبب: %1$s</string>
+    <string name="restore_too_large">الملف أكبر من الحد المسموح</string>
+    <string name="restore_unreadable">تعذّرت قراءة الملف</string>
+
+    <string name="home_bookmarks_count">عدد السجلات المحفوظة: %1$d</string>
+    <string name="home_continue_reading">تابع القراءة</string>
 </resources>

@@ -1,7 +1,25 @@
 package com.sanad.hadith.feature.hadith
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sanad.hadith.ui.readingStyle
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
@@ -21,6 +39,7 @@ import com.sanad.hadith.domain.model.HadithDetail
 import com.sanad.hadith.feature.library.DetailState
 import com.sanad.hadith.feature.library.HadithDetailViewModel
 import com.sanad.hadith.ui.BackButton
+import com.sanad.hadith.ui.EditorHost
 import com.sanad.hadith.ui.ScreenFrame
 import com.sanad.hadith.ui.ScreenTitle
 import com.sanad.hadith.ui.TestDataBadge
@@ -35,20 +54,80 @@ import com.sanad.hadith.core.designsystem.R as DsR
  */
 @Composable
 fun HadithDetailScreen(key: String, onBack: () -> Unit) {
-    val repo = appContainer().libraryRepository
-    val vm = viewModel(key = "hadith-$key") { HadithDetailViewModel(repo, key) }
-    ScreenFrame(title = { ScreenTitle(stringResource(R.string.hadith_title)) }, navigationIcon = { BackButton(onBack) }) {
+    val container = appContainer()
+    val vm = viewModel(key = "hadith-$key") { HadithDetailViewModel(container.libraryRepository, container.userDataRepository, key) }
+    val ready = vm.state as? DetailState.Ready
+    val saved by vm.saved.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val share = ready?.let { shareTextFor(it.detail) }
+    var noteOpen by rememberSaveable { mutableStateOf(false) }
+    var groupsOpen by rememberSaveable { mutableStateOf(false) }
+    val note by vm.note.collectAsStateWithLifecycle()
+    val groups by vm.groups.collectAsStateWithLifecycle()
+    val readyLabel = ready?.let { stringResource(R.string.record_meta, it.detail.summary.collectionName, it.detail.summary.number) }.orEmpty()
+    val noteEditor: @Composable () -> Unit = {
+        NoteEditor(note?.text.orEmpty(), onDismiss = { noteOpen = false }) { vm.setNote(it); noteOpen = false }
+    }
+    val groupsEditor: @Composable () -> Unit = {
+        GroupsEditor(
+            groups = groups,
+            initial = vm.memberOf,
+            onCreate = { name, done -> vm.createGroup(name, done) },
+            onDismiss = { groupsOpen = false },
+            onSave = { vm.setGroups(readyLabel, it); groupsOpen = false },
+        )
+    }
+    val editor = when {
+        ready == null -> null
+        noteOpen -> noteEditor
+        groupsOpen -> groupsEditor
+        else -> null
+    }
+    EditorHost(editor) {
+    ScreenFrame(
+        title = { ScreenTitle(stringResource(R.string.hadith_title)) },
+        navigationIcon = { BackButton(onBack) },
+        actions = {
+            if (ready != null) {
+                val label = stringResource(R.string.record_meta, ready.detail.summary.collectionName, ready.detail.summary.number)
+                IconToggleButton(checked = saved, onCheckedChange = { vm.toggleSaved(label) }, modifier = Modifier.testTag("save_toggle")) {
+                    Icon(
+                        painterResource(if (saved) DsR.drawable.ic_bookmark_filled else DsR.drawable.ic_nav_bookmarks),
+                        contentDescription = stringResource(if (saved) R.string.cd_unsave else R.string.cd_save),
+                        tint = if (saved) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onBackground,
+                    )
+                }
+                IconButton(onClick = { share?.let { shareText(context, it) } }) {
+                    Icon(painterResource(DsR.drawable.ic_share), contentDescription = stringResource(R.string.cd_share))
+                }
+            }
+        },
+    ) {
         when (val s = vm.state) {
             DetailState.Loading -> Unit
             DetailState.NotFound -> InfoNotice(DsR.drawable.ic_info, stringResource(R.string.hadith_title), stringResource(R.string.hadith_not_found))
-            is DetailState.Ready -> Detail(s.detail)
+            is DetailState.Ready -> Detail(
+                s.detail, note?.text, share.orEmpty(),
+                onGroups = { vm.loadMemberships(); groupsOpen = true },
+                onNote = { noteOpen = true },
+            )
         }
+    }
     }
 }
 
 @Composable
-private fun Detail(d: HadithDetail) {
+private fun shareTextFor(d: HadithDetail) = ShareText.build(
+    recordText = d.summary.text,
+    location = stringResource(R.string.record_meta, d.summary.collectionName, d.summary.number),
+    canonicalReference = d.canonicalReference,
+    via = stringResource(R.string.share_via),
+)
+
+@Composable
+private fun Detail(d: HadithDetail, note: String?, share: String, onGroups: () -> Unit, onNote: () -> Unit) {
     val ext = LocalSanadTypography.current
+    val context = LocalContext.current
     TestDataBadge(d.provenance.datasetId)
     // Location
     Column(verticalArrangement = Arrangement.spacedBy(SanadSpacing.xxs)) {
@@ -60,7 +139,22 @@ private fun Detail(d: HadithDetail) {
     // Text, exactly as stored
     SanadCard(modifier = Modifier.fillMaxWidth()) {
         SelectionContainer {
-            Text(d.summary.text, style = ext.hadithBody, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.testTag("hadith_text"))
+            Text(d.summary.text, style = readingStyle(), color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.testTag("hadith_text"))
+        }
+    }
+    // Actions on the record (all local; sharing goes through the system share sheet).
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(SanadSpacing.xs), verticalArrangement = Arrangement.spacedBy(SanadSpacing.xxs)) {
+        ActionChip(DsR.drawable.ic_copy, stringResource(R.string.action_copy), "action_copy") { copyText(context, share) }
+        ActionChip(DsR.drawable.ic_share, stringResource(R.string.action_share), "action_share") { shareText(context, share) }
+        ActionChip(DsR.drawable.ic_folder, stringResource(R.string.action_groups), "action_groups", onGroups)
+        ActionChip(DsR.drawable.ic_note, stringResource(R.string.action_note), "action_note", onNote)
+    }
+    note?.let { n ->
+        SanadCard(onClick = onNote, modifier = Modifier.fillMaxWidth().testTag("note_card")) {
+            Column(verticalArrangement = Arrangement.spacedBy(SanadSpacing.xxs)) {
+                Text(stringResource(R.string.note_title), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.tertiary)
+                Text(n, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("note_text"))
+            }
         }
     }
     d.isnadText?.let { LabeledText(stringResource(R.string.hadith_isnad), it) }
@@ -124,9 +218,19 @@ private fun Detail(d: HadithDetail) {
 }
 
 @Composable
+private fun ActionChip(icon: Int, label: String, tag: String, onClick: () -> Unit) {
+    AssistChip(
+        onClick = onClick,
+        label = { Text(label) },
+        leadingIcon = { Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
+        modifier = Modifier.heightIn(min = 48.dp).testTag(tag),
+    )
+}
+
+@Composable
 private fun LabeledText(label: String, text: String) {
     SectionHeader(label)
-    SelectionContainer { Text(text, style = LocalSanadTypography.current.hadithBody) }
+    SelectionContainer { Text(text, style = readingStyle()) }
 }
 
 @Composable

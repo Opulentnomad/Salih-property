@@ -1,6 +1,9 @@
 package com.sanad.hadith.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import com.sanad.hadith.domain.model.FontScale
+import com.sanad.hadith.domain.model.LineSpacing
+import com.sanad.hadith.domain.model.ReadingSettings
 import com.sanad.hadith.domain.model.ThemeMode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -22,6 +25,18 @@ class DataStorePreferencesRepositoryTest {
     @Test
     fun defaultsToFollowSystem() = runTest(UnconfinedTestDispatcher()) {
         assertEquals(ThemeMode.SYSTEM, repo(this).themeMode.first())
+    }
+
+    @Test
+    fun readingSettingsAndHistoryToggle() = runTest(UnconfinedTestDispatcher()) {
+        val repo = repo(this)
+        assertEquals(ReadingSettings(), repo.readingSettings.first())
+        assertEquals(true, repo.searchHistoryEnabled.first())
+        repo.setFontScale(FontScale.LARGEST)
+        repo.setLineSpacing(LineSpacing.RELAXED)
+        repo.setSearchHistoryEnabled(false)
+        assertEquals(ReadingSettings(FontScale.LARGEST, LineSpacing.RELAXED), repo.readingSettings.first())
+        assertEquals(false, repo.searchHistoryEnabled.first())
     }
 
     @Test

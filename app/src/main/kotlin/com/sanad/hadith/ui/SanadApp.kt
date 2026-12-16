@@ -38,6 +38,9 @@ import com.sanad.hadith.feature.search.SearchScreen
 import com.sanad.hadith.feature.settings.SettingsScreen
 import com.sanad.hadith.feature.verification.VerificationScreen
 import com.sanad.hadith.navigation.BookmarksRoute
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sanad.hadith.domain.model.ReadingSettings
 import com.sanad.hadith.navigation.HomeRoute
 import com.sanad.hadith.navigation.LibraryRoute
 import com.sanad.hadith.navigation.SearchRoute
@@ -48,6 +51,12 @@ import com.sanad.hadith.navigation.VerificationRoute
 /** Root composable: bottom navigation + navigation graph. */
 @Composable
 fun SanadApp(navController: NavHostController = rememberNavController()) {
+    val reading by appContainer().preferencesRepository.readingSettings.collectAsStateWithLifecycle(ReadingSettings())
+    CompositionLocalProvider(LocalReadingSettings provides reading) { AppShell(navController) }
+}
+
+@Composable
+private fun AppShell(navController: NavHostController) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
     val showBottomBar = TopLevelDestination.entries.any { top -> destination?.hierarchy?.any { it.hasRoute(top.route::class) } == true }
@@ -112,7 +121,7 @@ fun SanadApp(navController: NavHostController = rememberNavController()) {
             composable<HadithRoute> { entry -> HadithDetailScreen(entry.toRoute<HadithRoute>().key, onBack = back) }
             composable<SearchRoute> { SearchScreen(onOpenRecord = openRecord) }
             composable<VerificationRoute> { VerificationScreen(onOpenRecord = openRecord) }
-            composable<BookmarksRoute> { BookmarksScreen() }
+            composable<BookmarksRoute> { BookmarksScreen(onOpenRecord = openRecord) }
             composable<SettingsRoute> { SettingsScreen(onBack = { navController.popBackStack() }) }
         }
     }

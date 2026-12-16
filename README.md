@@ -2,7 +2,7 @@
 
 An offline-first Android app for Hadith reference: a library, intelligent search, and evidence-based verification against trusted, licensed datasets.
 
-**Status:** Phase 3 (ranked search and text verification) is implemented and awaiting owner approval. **No Hadith data is included.** Collections are added only after their licensing and provenance are verified; until then the app shows honest empty states, and features are tested with neutral, non-religious fixtures.
+**Status:** Phase 4 (saved records, groups, notes, recents, search history, reading settings, share/copy, backup and restore) is implemented and awaiting owner approval. **No Hadith data is included.** Collections are added only after their licensing and provenance are verified; until then the app shows honest empty states, and features are tested with neutral, non-religious fixtures.
 
 - Application ID: `com.sanad.hadith`. Free, no ads, no tracking, no account. **Requests no internet permission.**
 - Kotlin, Jetpack Compose, Material 3, Room, DataStore, Navigation Compose. Arabic-first, right-to-left.
@@ -29,7 +29,9 @@ See **[docs/BUILD_AND_RELEASE.md](docs/BUILD_AND_RELEASE.md)** (beginner-friendl
 | [CHANGELOG.md](CHANGELOG.md) | Changes |
 | [docs/SEARCH_DESIGN.md](docs/SEARCH_DESIGN.md) | Normalization v2, ranking groups, synonyms policy |
 | [docs/VERIFICATION_RULES.md](docs/VERIFICATION_RULES.md) | The four categories, exact wording, thresholds, transparency |
-| [docs/screenshots/phase3/](docs/screenshots/phase3/) | Current screen images (light/dark; empty and neutral-fixture) |
+| [docs/BACKUP_FORMAT.md](docs/BACKUP_FORMAT.md) | Backup file format and restore rules |
+| [docs/screenshots/phase4/](docs/screenshots/phase4/) | Current screen images (light/dark; empty and neutral-fixture) |
+| [docs/screenshots/phase3/](docs/screenshots/phase3/) | Phase 3 images |
 | [docs/screenshots/phase2/](docs/screenshots/phase2/) | Phase 2 images |
 | [docs/screenshots/phase1/](docs/screenshots/phase1/) | Phase 1 images (earlier logo) |
 | [branding/](branding/) | Logo master, generator, variants, previews |

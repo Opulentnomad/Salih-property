@@ -81,7 +81,7 @@ fun RecordCard(
             }
             Text(
                 text,
-                style = LocalSanadTypography.current.hadithBody.copy(fontSize = MaterialTheme.typography.bodyLarge.fontSize * 1.1f, lineHeight = MaterialTheme.typography.bodyLarge.lineHeight * 1.4f),
+                style = readingStyle(compact = true),
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = maxLines,
                 overflow = TextOverflow.Ellipsis,

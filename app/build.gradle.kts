@@ -15,8 +15,8 @@ android {
         applicationId = "com.sanad.hadith"
         minSdk = 26
         targetSdk = 37
-        versionCode = 3
-        versionName = "0.3.0-phase3"
+        versionCode = 4
+        versionName = "0.4.0-phase4"
         // Arabic only for now; English localisation is prepared for later.
         androidResources.localeFilters += listOf("ar")
     }

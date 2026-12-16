@@ -31,6 +31,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.ViewModel
+import com.sanad.hadith.domain.model.RecentRecord
+import com.sanad.hadith.domain.repository.UserDataRepository
+import com.sanad.hadith.ui.RecordCard
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sanad.hadith.core.designsystem.component.ArchMotif
@@ -53,6 +60,14 @@ import com.sanad.hadith.ui.datasetStatusViewModel
 import com.sanad.hadith.core.designsystem.R as DsR
 
 /** Loads the record of the day (only when a dataset is installed). */
+/** The latest recently read records and the number of saved records, for Home. */
+class HomeUserViewModel(user: UserDataRepository) : ViewModel() {
+    val recents: StateFlow<List<RecentRecord>> = user.recents(HOME_RECENTS).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val savedCount: StateFlow<Int> = user.saved(null).map { it.size }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    companion object { const val HOME_RECENTS = 3 }
+}
+
 class DailyRecordViewModel(repo: LibraryRepository) : ViewModel() {
     var record by mutableStateOf<HadithSummary?>(null); private set
     init { viewModelScope.launch { record = repo.hadithForDay(LocalDate.now().toEpochDay()) } }
@@ -69,7 +84,11 @@ fun HomeScreen(
     onOpenRecord: (String) -> Unit = {},
 ) {
     val status by datasetStatusViewModel().status.collectAsStateWithLifecycle()
-    val repo = appContainer().libraryRepository
+    val container = appContainer()
+    val repo = container.libraryRepository
+    val userVm = viewModel { HomeUserViewModel(container.userDataRepository) }
+    val recents by userVm.recents.collectAsStateWithLifecycle()
+    val savedCount by userVm.savedCount.collectAsStateWithLifecycle()
     val installed = status is DatasetStatus.Installed
     ScreenFrame(
         title = { SanadLogoHorizontal(symbolSize = 36.dp, accessibilityLabel = stringResource(R.string.logo_description)) },
@@ -118,11 +137,19 @@ fun HomeScreen(
             )
         }
 
-        SectionHeader(stringResource(R.string.home_recent_title), Modifier.padding(top = SanadSpacing.xs))
-        Text(stringResource(R.string.home_recent_empty), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        SectionHeader(stringResource(if (recents.any { it.record != null }) R.string.home_continue_reading else R.string.home_recent_title), Modifier.padding(top = SanadSpacing.xs))
+        val available = recents.mapNotNull { it.record }
+        if (available.isEmpty()) {
+            Text(stringResource(R.string.home_recent_empty), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else available.forEach { r -> RecordCard(r, onClick = { onOpenRecord(r.key) }, maxLines = 2) }
 
         SectionHeader(stringResource(R.string.home_bookmarks_title), Modifier.padding(top = SanadSpacing.xs))
-        Text(stringResource(R.string.home_bookmarks_empty), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            if (savedCount == 0) stringResource(R.string.home_bookmarks_empty) else stringResource(R.string.home_bookmarks_count, savedCount),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.testTag("home_saved_count"),
+        )
     }
 }
 

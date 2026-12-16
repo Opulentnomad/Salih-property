@@ -267,6 +267,18 @@ ICON_MAP = {
     "ic_close": ("close", False),
     "ic_filter": ("filter_list", False),
     "ic_copy": ("content_copy", False),
+    "ic_bookmark_filled": ("bookmark-fill", False),
+    "ic_share": ("share", False),
+    "ic_note": ("edit_note", False),
+    "ic_add": ("add", False),
+    "ic_delete": ("delete", False),
+    "ic_edit": ("edit", False),
+    "ic_history": ("history", False),
+    "ic_folder": ("folder", False),
+    "ic_backup": ("upload_file", False),
+    "ic_restore": ("settings_backup_restore", False),
+    "ic_text_size": ("format_size", False),
+    "ic_line_spacing": ("format_line_spacing", False),
 }
 
 

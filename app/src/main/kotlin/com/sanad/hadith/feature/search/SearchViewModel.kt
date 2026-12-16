@@ -13,11 +13,27 @@ import com.sanad.hadith.domain.model.SearchMode
 import com.sanad.hadith.domain.model.SearchQuery
 import com.sanad.hadith.domain.repository.LibraryRepository
 import com.sanad.hadith.domain.repository.SearchRepository
+import com.sanad.hadith.domain.model.SearchHistoryEntry
+import com.sanad.hadith.domain.repository.PreferencesRepository
+import com.sanad.hadith.domain.repository.UserDataRepository
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-class SearchViewModel(private val search: SearchRepository, private val library: LibraryRepository) : ViewModel() {
+class SearchViewModel(
+    private val search: SearchRepository,
+    private val library: LibraryRepository,
+    private val user: UserDataRepository,
+    private val preferences: PreferencesRepository,
+) : ViewModel() {
+    /** Recent searches (local only). Recorded only while the setting is on. */
+    val history: StateFlow<List<SearchHistoryEntry>> =
+        user.searchHistory().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     var query by mutableStateOf(""); private set
     var mode by mutableStateOf(SearchMode.ALL_WORDS); private set
     var collectionId by mutableStateOf<String?>(null); private set
@@ -39,7 +55,19 @@ class SearchViewModel(private val search: SearchRepository, private val library:
 
     fun onQueryChange(value: String) { query = value; schedule(DEBOUNCE_MS) }
     fun onModeChange(value: SearchMode) { mode = value; schedule(0) }
-    fun submit() = schedule(0)
+    fun submit() { schedule(0); remember() }
+
+    /** Re-runs a search from the history. */
+    fun useHistory(entry: SearchHistoryEntry) { query = entry.text; mode = entry.mode; schedule(0) }
+
+    fun clearHistory() = viewModelScope.launch { user.clearSearchHistory() }
+
+    /** Called when the user submits the search or opens one of its results. */
+    fun remember() {
+        val text = query
+        if (text.isBlank()) return
+        viewModelScope.launch { if (preferences.searchHistoryEnabled.first()) user.addSearch(text, mode) }
+    }
 
     fun onCollectionChange(id: String?) {
         collectionId = id

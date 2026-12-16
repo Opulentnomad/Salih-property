@@ -12,6 +12,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.FlowRow
+import com.sanad.hadith.domain.model.SearchHistoryEntry
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -62,7 +66,10 @@ import com.sanad.hadith.core.designsystem.R as DsR
 fun SearchScreen(onOpenRecord: (String) -> Unit) {
     val status by datasetStatusViewModel().status.collectAsStateWithLifecycle()
     val container = appContainer()
-    val vm = viewModel { SearchViewModel(container.searchRepository, container.libraryRepository) }
+    val vm = viewModel {
+        SearchViewModel(container.searchRepository, container.libraryRepository, container.userDataRepository, container.preferencesRepository)
+    }
+    val history by vm.history.collectAsStateWithLifecycle()
     val installed = status is DatasetStatus.Installed
 
     LazyScreenFrame(title = { ScreenTitle(stringResource(R.string.nav_search)) }) {
@@ -95,6 +102,7 @@ fun SearchScreen(onOpenRecord: (String) -> Unit) {
         item { TestDataBadge((status as DatasetStatus.Installed).datasetId) }
         item { ModeSelector(vm.mode, vm::onModeChange) }
         item { Filters(vm) }
+        if (vm.query.isBlank() && history.isNotEmpty()) item { History(history, vm::useHistory, vm::clearHistory) }
 
         if (vm.query.isNotBlank() && vm.searched) {
             if (vm.total == 0) item {
@@ -106,7 +114,7 @@ fun SearchScreen(onOpenRecord: (String) -> Unit) {
         items(vm.hits, key = { it.hadith.key }) { hit ->
             RecordCard(
                 hit.hadith,
-                onClick = { onOpenRecord(hit.hadith.key) },
+                onClick = { vm.remember(); onOpenRecord(hit.hadith.key) },
                 text = highlighted(hit.snippet, hit.highlights),
                 maxLines = 10,
                 label = stringResource(
@@ -121,6 +129,26 @@ fun SearchScreen(onOpenRecord: (String) -> Unit) {
         if (vm.hits.isNotEmpty()) item { LoadMoreFooter(vm.loading, vm.nextOffset != null, vm::loadMore) }
         item { InfoNotice(DsR.drawable.ic_info, stringResource(R.string.search_how_title), stringResource(R.string.search_how_body)) }
         item { SemanticNotice() }
+    }
+}
+
+@Composable
+private fun History(entries: List<SearchHistoryEntry>, onUse: (SearchHistoryEntry) -> Unit, onClear: () -> Unit) {
+    Column(Modifier.testTag("search_history"), verticalArrangement = Arrangement.spacedBy(SanadSpacing.xxs)) {
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Icon(painterResource(DsR.drawable.ic_history), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                stringResource(R.string.history_title),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.weight(1f).padding(start = SanadSpacing.xs),
+            )
+            TextButton(onClick = onClear, modifier = Modifier.testTag("history_clear")) { Text(stringResource(R.string.history_clear)) }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(SanadSpacing.xs)) {
+            entries.forEach { e ->
+                SuggestionChip(onClick = { onUse(e) }, label = { Text(e.text, maxLines = 1) }, modifier = Modifier.testTag("history_${e.text}"))
+            }
+        }
     }
 }
 

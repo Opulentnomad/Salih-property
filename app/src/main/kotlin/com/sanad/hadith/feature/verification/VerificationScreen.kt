@@ -51,6 +51,7 @@ import com.sanad.hadith.ui.TestDataBadge
 import com.sanad.hadith.ui.appContainer
 import com.sanad.hadith.ui.datasetStatusViewModel
 import com.sanad.hadith.ui.highlighted
+import com.sanad.hadith.ui.readingStyle
 import com.sanad.hadith.core.designsystem.R as DsR
 
 /**
@@ -153,7 +154,7 @@ private fun Caption(text: String, modifier: Modifier = Modifier) =
 @Composable
 private fun EvidenceCard(m: MatchEvidence, onOpenRecord: (String) -> Unit) {
     val ext = LocalSanadTypography.current
-    val bodyStyle = ext.hadithBody.copy(fontSize = MaterialTheme.typography.bodyLarge.fontSize * 1.1f, lineHeight = MaterialTheme.typography.bodyLarge.lineHeight * 1.4f)
+    val bodyStyle = readingStyle(compact = true)
     SanadCard(Modifier.fillMaxWidth().testTag("evidence_${m.hadith.key}")) {
         Column(verticalArrangement = Arrangement.spacedBy(SanadSpacing.sm)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SanadSpacing.xs)) {

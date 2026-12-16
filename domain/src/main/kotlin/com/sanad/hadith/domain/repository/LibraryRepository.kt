@@ -25,6 +25,9 @@ interface LibraryRepository {
 
     suspend fun hadith(key: String): HadithDetail?
 
+    /** The installed records among [keys]. A key that is not installed is simply absent from the map. */
+    suspend fun summaries(keys: Collection<String>): Map<String, HadithSummary>
+
     /** A record chosen deterministically from the day number, or null when nothing is installed. */
     suspend fun hadithForDay(epochDay: Long): HadithSummary?
 }

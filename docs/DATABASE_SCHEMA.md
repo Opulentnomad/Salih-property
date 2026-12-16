@@ -156,19 +156,33 @@ Columns: `id`, `dataset_id`, `created_at`, `imported`, `rejected`, `duplicates`,
 
 ---
 
-## 2. user.db
+## 2. user.db (Room, schema version 2 — Phase 4)
 
 | Table | Columns | Notes |
 |---|---|---|
 | bookmark_group | id PK, name, created_at, sort_index | User-named groups |
-| bookmark | id PK, hadith_key TEXT, group_id FK NULL (ON DELETE SET NULL), created_at | `UNIQUE(hadith_key, group_id)` |
-| note | id PK, hadith_key TEXT, note_text, created_at, updated_at | |
-| recent_view | hadith_key PK, viewed_at | Capped (e.g. 100 rows) |
-| search_history | id PK, query_text, created_at | Disabled or cleared via Settings |
+| bookmark | id PK, hadith_key TEXT **UNIQUE**, label TEXT, created_at | One saved entry per record. `label` is the record's location ("collection · number") saved at the time, so the entry stays readable if the record later disappears from the dataset |
+| bookmark_group_member | bookmark_id FK → bookmark (CASCADE), group_id FK → bookmark_group (CASCADE); PK (bookmark_id, group_id) | A saved record can be in many groups. Deleting a group never deletes saved records |
+| note | id PK, hadith_key TEXT, note_text, created_at, updated_at | The user's own text. Never mixed into the record text. Saving an empty note deletes it |
+| recent_view | hadith_key PK, viewed_at | Kept: last 100. Shown: last 30 |
+| search_history | id PK, query_text, created_at, mode TEXT (default `ALL_WORDS`) | Kept: last 50. Shown: last 10. Off switch and clear button in Settings |
 
-User data uses `hadith_key` (TEXT) instead of a foreign key, because the content DB is a separate file. When a dataset update no longer contains a key, the item is shown as "This record is not in the installed dataset" and is **never silently deleted**.
+User data uses `hadith_key` (TEXT) instead of a foreign key, because the content DB is a separate file. When a dataset update no longer contains a key, the item is shown as «هذا السجل غير موجود في البيانات المثبتة حالياً» with its saved label and key, and is **never silently deleted**. Only the user can remove it (tested: `UserDataRepositoryTest.bookmarksToMissingRecordsAreKeptAndLabelled`, `UserFeaturesUiTest.missingRecordIsKeptAndLabelled`).
 
-Preferences (theme, font size, line spacing, history enabled) are kept in **DataStore**, not in SQL.
+Preferences (theme, font size, line spacing, history on/off) are kept in **DataStore**, not in SQL.
+
+Backup and restore of all of the above: see [BACKUP_FORMAT.md](BACKUP_FORMAT.md).
+
+### Migration 1 → 2 (explicit `UserMigrations.MIGRATION_1_2`)
+
+Version 1 (Phase 1) allowed the same key several times, once per group. Version 2 keeps one entry per key:
+
+1. Remember every (key, group) pair from v1.
+2. Create the new `bookmark` table with one row per key, keeping the **earliest** `created_at`.
+3. Create `bookmark_group_member` and re-attach every remembered group.
+4. Add `search_history.mode` with default `ALL_WORDS`.
+
+Notes, recent views and search history are kept unchanged. Tested with Room's `MigrationTestHelper` against the exported schemas (`UserMigrationTest`).
 
 ---
 

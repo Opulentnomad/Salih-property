@@ -55,6 +55,8 @@ class AppNavigationTest {
         rule.onNodeWithText(text(R.string.verify_limitation_title)).performScrollTo().assertIsDisplayed()
 
         rule.onNodeWithTag("nav_bookmarks").performClick()
+        // The saved list loads from the user database first; the empty state follows.
+        rule.waitUntil(5_000) { rule.onAllNodes(androidx.compose.ui.test.hasText(text(R.string.bookmarks_empty_title))).fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText(text(R.string.bookmarks_empty_title)).assertIsDisplayed()
 
         rule.onNodeWithTag("nav_home").performClick()

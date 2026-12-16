@@ -12,6 +12,22 @@ Manual testing on a real phone or emulator is still required (see the report for
 
 Run everything **in the project folder**: `./gradlew test`.
 
+## Phase 4 results (2026-12-16): 135 tests, 0 failures
+
+New or changed in Phase 4 (earlier tests still pass):
+
+| Module | Test class | Tests | What it proves |
+|---|---|---|---|
+| core:database | `UserDatabaseTest` | 4 (rewritten) | One saved entry per key. A record can be in several groups, and deleting a group keeps the record. Deleting a saved record removes its group links. Notes, recents and history. |
+| core:database | `UserMigrationTest` | 1 | **Migration 1 → 2** on real v1 data (a key in two groups, an ungrouped key, a note, a recent view, a search): everything is preserved, and the result matches the exported v2 schema. |
+| data | `UserDataRepositoryTest` | 5 | Save/unsave and groups. Notes (an empty note deletes). Recents newest first and trimmed. Search history without duplicates, trimmed, cleared. **Saved keys missing from the installed dataset are kept and labelled, not deleted.** |
+| data | `BackupRepositoryTest` | 2 | **Backup → wipe → restore → backup is identical** (apart from the export time). Invalid backups (empty, not JSON, wrong format, empty key, duplicate saved key, unknown group, bad mode, bad setting, negative time) are rejected and **change nothing**. |
+| data | `DataStorePreferencesRepositoryTest` | 3 (+1) | Font size, line spacing and the history switch are stored. |
+| app | `UserFeaturesUiTest` | 7 | On the real screens: save + create a group + write a note, then find them in the Saved, Notes and Recently read tabs. Rename and delete a group: the record stays saved. A missing record shows its label. Copy puts text + reference + «عبر تطبيق سند» on the clipboard. Search history is recorded only when the switch is on, and clears. Reading settings are saved. Share text keeps the record text unchanged. |
+| app | `BackupFileReadTest` | 2 | The backup reader accepts a file exactly at the size limit and refuses one byte more. It uses no API 33 calls. |
+| app | `AppNavigationTest` | 4 (changed) | Waits for the Saved tab to load before checking its empty state. |
+| app | `ScreenshotTest` | 4 | Now writes to `docs/screenshots/phase4/`, adding 11 scenes per theme (saved record with note, note editor, groups editor, Saved/Notes/Recently read tabs, manage groups, search history, reading settings, history and backup settings, largest text). |
+
 ## Phase 3 results (2026-12-16): 116 tests, 0 failures
 
 New or changed in Phase 3 (earlier tests still pass; the search tests were updated for ranking):
@@ -67,13 +83,15 @@ Also checked manually by inspecting the built APK with `aapt2`: the package is `
 
 ## Static analysis
 
-`./gradlew :app:lintDebug` reports **0 issues** (re-checked after Phase 2, 2026-12-16). Two warnings were handled:
+`./gradlew :app:lintDebug` reports **0 issues** (re-checked after Phase 4, 2026-12-16). In Phase 4, lint caught a call that needs Android 13 (`readNBytes`) in backup restore. It was replaced with a reader that works on every version (`BackupFileReadTest`). Two earlier warnings were handled:
 - `AppBundleLocaleChanges`: fixed by disabling language splits in the app bundle.
 - `ObsoleteSdkInt` on `mipmap-anydpi-v26`: renaming the folder as suggested made the build fail (AAPT could no longer find the launcher icon), so the folder is kept and the check is ignored for that path only (`app/lint.xml`).
 
 ## Not yet tested (honest list)
 
 * Running on a real device or emulator (no emulator here) → **you** need to do this (see the report).
+* The Android **file picker** (create/open a backup file) and the **share sheet** are opened by the system. They cannot be driven in these tests. The backup logic itself is tested, but the picker must be tried on a phone.
+* Restoring a backup made on another phone → not tested yet (needs two devices).
 * TalkBack screen-reader walkthrough, large font scaling, and tablets / multiple screen sizes → Phase 6.
 * Airplane-mode test → there is nothing online to break yet (no network permission). A formal test comes in Phase 6.
 * Import of a **real** licensed dataset → not possible yet (no source approved). Performance with a full-size collection (tens of thousands of records) is therefore **not measured**.

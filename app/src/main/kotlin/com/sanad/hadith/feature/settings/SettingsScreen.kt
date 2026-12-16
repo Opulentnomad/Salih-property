@@ -1,6 +1,22 @@
 package com.sanad.hadith.feature.settings
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.platform.LocalContext
+import com.sanad.hadith.domain.model.FontScale
+import com.sanad.hadith.domain.model.LineSpacing
+import com.sanad.hadith.domain.repository.UserDataRepository
+import com.sanad.hadith.ui.readingStyle
+import java.time.LocalDate
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,8 +57,20 @@ import com.sanad.hadith.core.designsystem.R as DsR
 @Composable
 fun SettingsScreen(onBack: () -> Unit) {
     val container = appContainer()
-    val viewModel: SettingsViewModel = viewModel { SettingsViewModel(container.preferencesRepository) }
+    val viewModel: SettingsViewModel = viewModel {
+        SettingsViewModel(container.preferencesRepository, container.userDataRepository, container.backupRepository)
+    }
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val reading by viewModel.reading.collectAsStateWithLifecycle()
+    val historyEnabled by viewModel.historyEnabled.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val fileName = stringResource(R.string.backup_file_name, LocalDate.now().toString())
+    val createDoc = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        uri?.let { viewModel.exportTo(context.contentResolver, it) }
+    }
+    val openDoc = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> viewModel.pendingRestore = uri }
+    val tooLarge = stringResource(R.string.restore_too_large)
+    val unreadable = stringResource(R.string.restore_unreadable)
     val status by datasetStatusViewModel().status.collectAsStateWithLifecycle()
 
     ScreenFrame(
@@ -60,6 +88,91 @@ fun SettingsScreen(onBack: () -> Unit) {
                 ThemeOption(ThemeMode.LIGHT, DsR.drawable.ic_theme_light, R.string.theme_light, themeMode, viewModel::setThemeMode)
                 ThemeOption(ThemeMode.DARK, DsR.drawable.ic_theme_dark, R.string.theme_dark, themeMode, viewModel::setThemeMode)
             }
+        }
+
+        SectionHeader(stringResource(R.string.settings_reading))
+        SanadCard(Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(SanadSpacing.sm)) {
+                LabelRow(DsR.drawable.ic_text_size, stringResource(R.string.settings_font_size))
+                Choice(
+                    FontScale.entries, reading.fontScale, viewModel::setFontScale, "font",
+                    mapOf(FontScale.SMALL to R.string.font_small, FontScale.NORMAL to R.string.font_normal, FontScale.LARGE to R.string.font_large,
+                        FontScale.LARGER to R.string.font_larger, FontScale.LARGEST to R.string.font_largest),
+                )
+                LabelRow(DsR.drawable.ic_line_spacing, stringResource(R.string.settings_line_spacing))
+                Choice(
+                    LineSpacing.entries, reading.lineSpacing, viewModel::setLineSpacing, "spacing",
+                    mapOf(LineSpacing.COMPACT to R.string.spacing_compact, LineSpacing.NORMAL to R.string.spacing_normal, LineSpacing.RELAXED to R.string.spacing_relaxed),
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Text(stringResource(R.string.reading_preview), style = readingStyle(), modifier = Modifier.testTag("reading_preview"))
+            }
+        }
+
+        SectionHeader(stringResource(R.string.settings_history))
+        SanadCard(Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(SanadSpacing.xs)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                        .toggleable(historyEnabled, role = Role.Switch, onValueChange = viewModel::setHistoryEnabled)
+                        .testTag("history_toggle"),
+                ) {
+                    Text(stringResource(R.string.settings_history_toggle), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Switch(checked = historyEnabled, onCheckedChange = null)
+                }
+                Text(
+                    stringResource(R.string.settings_history_body, UserDataRepository.HISTORY_KEPT),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(SanadSpacing.xs)) {
+                    OutlinedButton(onClick = viewModel::clearHistory, modifier = Modifier.testTag("settings_history_clear")) { Text(stringResource(R.string.history_clear)) }
+                    OutlinedButton(onClick = viewModel::clearRecents, modifier = Modifier.testTag("settings_recents_clear")) { Text(stringResource(R.string.recents_clear)) }
+                }
+            }
+        }
+
+        SectionHeader(stringResource(R.string.settings_backup))
+        SanadCard(Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(SanadSpacing.sm)) {
+                Text(stringResource(R.string.settings_backup_body), style = MaterialTheme.typography.bodyMedium)
+                Button(onClick = { createDoc.launch(fileName) }, enabled = !viewModel.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("backup_create")) {
+                    Icon(painterResource(DsR.drawable.ic_backup), contentDescription = null)
+                    Text(stringResource(R.string.backup_create), modifier = Modifier.padding(start = SanadSpacing.xs))
+                }
+                OutlinedButton(
+                    onClick = { openDoc.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
+                    enabled = !viewModel.busy,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("backup_restore"),
+                ) {
+                    Icon(painterResource(DsR.drawable.ic_restore), contentDescription = null)
+                    Text(stringResource(R.string.backup_restore), modifier = Modifier.padding(start = SanadSpacing.xs))
+                }
+                viewModel.message?.let { m ->
+                    val text = when (m) {
+                        BackupMessage.Saved -> stringResource(R.string.backup_done)
+                        BackupMessage.SaveFailed -> stringResource(R.string.backup_failed)
+                        is BackupMessage.Restored -> stringResource(R.string.restore_done, m.summary.bookmarks, m.summary.groups, m.summary.notes)
+                        is BackupMessage.RestoreFailed -> stringResource(R.string.restore_failed, m.reason ?: unreadable)
+                        BackupMessage.HistoryCleared -> stringResource(R.string.history_cleared)
+                        BackupMessage.RecentsCleared -> stringResource(R.string.recents_cleared)
+                    }
+                    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.testTag("settings_message"))
+                }
+            }
+        }
+        viewModel.pendingRestore?.let { uri ->
+            AlertDialog(
+                onDismissRequest = { viewModel.pendingRestore = null },
+                title = { Text(stringResource(R.string.restore_confirm_title)) },
+                text = { Text(stringResource(R.string.restore_confirm_body)) },
+                confirmButton = {
+                    TextButton(onClick = { viewModel.restoreFrom(context.contentResolver, uri, tooLarge, unreadable) }, modifier = Modifier.testTag("restore_confirm")) {
+                        Text(stringResource(R.string.backup_restore))
+                    }
+                },
+                dismissButton = { TextButton(onClick = { viewModel.pendingRestore = null }) { Text(stringResource(R.string.action_cancel)) } },
+            )
         }
 
         SectionHeader(stringResource(R.string.settings_data))
@@ -85,6 +198,29 @@ fun SettingsScreen(onBack: () -> Unit) {
                 stringResource(R.string.settings_licenses_body),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun LabelRow(icon: Int, text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SanadSpacing.xs)) {
+        Icon(painterResource(icon), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(text, style = MaterialTheme.typography.titleSmall)
+    }
+}
+
+/** A row of options; the chosen one is marked by a check and by colour (never colour alone). */
+@Composable
+private fun <E : Enum<E>> Choice(options: List<E>, current: E, onSelect: (E) -> Unit, tag: String, labels: Map<E, Int>) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(SanadSpacing.xs)) {
+        options.forEach { o ->
+            FilterChip(
+                selected = o == current,
+                onClick = { onSelect(o) },
+                label = { Text(stringResource(labels.getValue(o))) },
+                modifier = Modifier.testTag("${tag}_${o.name.lowercase()}"),
             )
         }
     }

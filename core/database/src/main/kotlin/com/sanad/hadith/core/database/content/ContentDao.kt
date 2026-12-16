@@ -116,6 +116,13 @@ interface ContentDao {
     @Query("SELECT * FROM hadith WHERE key = :key")
     suspend fun hadithByKey(key: String): HadithEntity?
 
+    /** At most a few hundred keys per call (the repository splits longer lists). */
+    @Query(
+        """SELECT h.key, h.collection_id, c.name_ar AS collection_name, h.hadith_number, h.sort_index, h.canonical_text
+           FROM hadith h JOIN collection c ON c.id = h.collection_id WHERE h.key IN (:keys)""",
+    )
+    suspend fun hadithsByKeys(keys: List<String>): List<HadithRow>
+
     @Query("SELECT * FROM source_reference WHERE hadith_id = :hadithId ORDER BY id")
     suspend fun references(hadithId: Long): List<SourceReferenceEntity>
 

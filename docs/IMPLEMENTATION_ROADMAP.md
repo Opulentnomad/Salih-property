@@ -51,7 +51,7 @@ Acceptance:
 - 🧪 No record exists without `dataset_id` provenance. No test fixtures appear in the shipped asset.
 - 🧪 Search works with the device offline (the app has no network permission).
 
-## Phase 3 — Intelligent search and verification ✅ (implemented 2026-12-16, awaiting approval)
+## Phase 3 — Intelligent search and verification ✅ (approved 2026-12-16)
 
 Status:
 - Normalization v2, spelling forms and prefix matching are done.
@@ -69,7 +69,16 @@ Acceptance:
 - 🧪 No UI string contains a verdict word (موضوع / ضعيف / صحيح قطعاً) except inside attributed grading text.
 - 🧪 Search quality metrics (Precision@3, Recall@10, etc.) are reported **only** if a reviewed query set exists (👤 reviewer needed). Otherwise the report says "not measured".
 
-## Phase 4 — User features
+## Phase 4 — User features ✅ (implemented 2026-12-16, awaiting approval)
+
+Status:
+- Saving, groups (many per record), notes, recents and search history (on/off switch, clear) are done.
+- Font size (5 steps) and line spacing (3 steps) are done, with a live preview.
+- Share and copy (record text as stored + location + reference + «عبر تطبيق سند») are done.
+- JSON backup and restore through the system file picker are done. See `BACKUP_FORMAT.md`.
+- user.db is at schema version 2, with an explicit, tested migration from version 1.
+- Not yet tried on a real device: the system file picker, the share sheet, and TalkBack.
+
 Bookmarks and groups, notes, recents, search history (with a toggle and clear option), font size and line spacing, share (text + reference + "via SANAD"), copy, and JSON backup and restore via the system file picker.
 
 Acceptance:

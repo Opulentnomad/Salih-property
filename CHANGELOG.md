@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.4.0-phase4] — 2026-12-16 (not released)
+### Added
+- **Saved records**: one tap on the record screen. A saved record can belong to several user-named
+  **groups**. Groups can be created, renamed and deleted; deleting a group keeps its records.
+- **Notes**: a private note per record, shown under the record and in the Notes tab. Notes are never
+  mixed into the record text.
+- **Recently read**: the last records opened (30 shown, 100 kept), with a clear button. The home
+  screen shows the last three ("continue reading").
+- **Search history**: the last searches (10 shown, 50 kept), shown under the empty search field.
+  Settings has an on/off switch and a clear button.
+- **Reading settings**: font size (5 steps) and line spacing (3 steps), with a live preview. They
+  apply to record text everywhere.
+- **Share and copy**: the record text exactly as stored, then its location and reference, then
+  «عبر تطبيق سند». Sharing uses the Android share sheet.
+- **Backup and restore**: a JSON file through the Android file picker. The whole file is validated
+  first, and data is replaced in one transaction. No Hadith text is written to a backup. See
+  `docs/BACKUP_FORMAT.md`.
+- Saved records whose key is not in the installed dataset are **kept and labelled**, never deleted.
+- 12 new icons in the approved style (bookmark filled, share, note, add, delete, edit, history,
+  folder, backup, restore, text size, line spacing).
+- 19 new tests (135 total).
+### Changed
+- user.db schema version 2: one saved entry per record, a group-membership table, and a search mode
+  stored with each search. Explicit migration from version 1, tested.
+- Note and group editors open as full-screen panels inside the screen, not as separate dialog
+  windows.
+- Bookmarks screen has three tabs: Saved, Notes, Recently read.
+
 ## [0.3.0-phase3] — 2026-12-16 (not released)
 ### Added
 - **Verification** (spec §8.E):

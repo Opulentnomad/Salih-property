@@ -12,6 +12,10 @@ import com.sanad.hadith.data.RoomDatasetRepository
 import com.sanad.hadith.data.RoomLibraryRepository
 import com.sanad.hadith.data.RoomSearchRepository
 import com.sanad.hadith.data.RoomVerificationRepository
+import com.sanad.hadith.data.RoomUserDataRepository
+import com.sanad.hadith.data.JsonBackupRepository
+import com.sanad.hadith.domain.repository.UserDataRepository
+import com.sanad.hadith.domain.repository.BackupRepository
 import com.sanad.hadith.domain.verification.VerificationRepository
 import com.sanad.hadith.dataset.AppTrustedChecksums
 import com.sanad.hadith.dataset.BundledDatasets
@@ -76,4 +80,6 @@ class AppContainer(
     val libraryRepository: LibraryRepository by lazy { RoomLibraryRepository(contentDaoProvider) }
     val searchRepository: SearchRepository by lazy { RoomSearchRepository(contentDaoProvider) }
     val verificationRepository: VerificationRepository by lazy { RoomVerificationRepository(contentDaoProvider) }
+    val userDataRepository: UserDataRepository by lazy { RoomUserDataRepository(userDatabase, libraryRepository) }
+    val backupRepository: BackupRepository by lazy { JsonBackupRepository(userDatabase, preferencesRepository) }
 }

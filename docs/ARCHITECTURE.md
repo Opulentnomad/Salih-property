@@ -229,3 +229,28 @@ No percentage is ever shown as an "authenticity score". The UI shows the categor
   The thresholds are those of §5 and are still provisional. See `VERIFICATION_RULES.md`.
 - DAO: the per-page search SQL was replaced by `matchDocids`, `matchCount`,
   `recordsInSourceOrder` and `recordsByIds`. The schema is unchanged (version 1).
+
+## 12. Phase 4 implementation notes (2026-12-16)
+
+- **user.db v2** (`core:database/user`). It has one bookmark per key, a `bookmark_group_member`
+  table (both foreign keys CASCADE), and `search_history.mode`. The migration is explicit
+  (`UserMigrations.MIGRATION_1_2`), and schemas are exported to `core/database/schemas` and used
+  by `MigrationTestHelper`.
+- **Repositories** (`data`):
+  - `RoomUserDataRepository` joins user rows with record summaries from content.db by key,
+    500 keys per query. Missing keys come back with `record = null` and are shown as missing.
+  - `JsonBackupRepository` handles export and restore. See `BACKUP_FORMAT.md`.
+  - `DataStorePreferencesRepository` now also stores font scale, line spacing and the
+    search-history switch.
+- **Reading settings** reach the UI through the `LocalReadingSettings` CompositionLocal,
+  provided once in `SanadApp`. `readingStyle()` scales the Hadith body text and its line height.
+- **Editors with text fields** (note, groups, manage groups) are drawn by `EditorHost` /
+  `EditorPanel` in the screen's own window, not as `AlertDialog` windows. The screen underneath
+  keeps its scroll position and is hidden from TalkBack while an editor is open. The system Back
+  button closes the editor. The reason: a text field inside a separate dialog window never
+  became idle in the Robolectric test environment, so those flows could not be tested
+  automatically. Confirmations without text fields (delete a group, restore a backup) are still
+  ordinary dialogs.
+- **Files**: backup and restore use the Storage Access Framework (`CreateDocument` /
+  `OpenDocument`). No storage permission is requested. The restore file is read with a 20 MB
+  limit that works on every API level.

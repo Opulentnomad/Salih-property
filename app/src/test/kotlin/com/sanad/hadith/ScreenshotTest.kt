@@ -24,6 +24,8 @@ import com.sanad.hadith.navigation.SettingsRoute
 import com.sanad.hadith.navigation.VerificationRoute
 import com.sanad.hadith.ui.SanadApp
 import org.junit.Rule
+import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -40,7 +42,7 @@ import org.robolectric.annotation.GraphicsMode
  *    content), clearly badged as test data, to show how browsing and search look.
  *
  * Run with:  ./gradlew :app:recordRoborazziDebug --tests "com.sanad.hadith.ScreenshotTest"
- * Output:    docs/screenshots/phase3/
+ * Output:    docs/screenshots/phase4/
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -49,7 +51,7 @@ class ScreenshotTest {
     @get:Rule
     val rule = createComposeRule()
 
-    private val dir = "../docs/screenshots/phase3"
+    private val dir = "../docs/screenshots/phase4"
 
     private fun settle() {
         repeat(3) {
@@ -118,9 +120,50 @@ class ScreenshotTest {
             rule.onNodeWithTag("evidence_fx-a:2").performScrollTo(); settle(); shot("24-verify-partial-fixture-$s")
             verify("قطة صغيرة تلعب في الحديقة الخضراء قرب النافذة"); rule.awaitNode(hasTestTag("verify_result_no_result"))
             rule.onNodeWithTag("verify_result_no_result").performScrollTo(); settle(); shot("25-verify-none-fixture-$s")
+            userFeatures(nav, s)
         } finally {
             db.close()
             FixtureApp.reset()
+        }
+    }
+
+    /** Phase 4: saved records, groups, notes, recents, search history, reading settings, backup. */
+    private fun userFeatures(nav: NavHostController, s: String) {
+        val c = ApplicationProvider.getApplicationContext<SanadApplication>().container
+        runBlocking {
+            val user = c.userDataRepository
+            user.save("fx-a:1", "مجموعة اختبار (أ) · رقم 1")
+            val group = user.createGroup("للمراجعة")
+            user.setGroups("fx-a:1", "مجموعة اختبار (أ) · رقم 1", setOf(group))
+            user.setNote("fx-a:1", "ملاحظة تجريبية محايدة: أراجع هذا السجل لاحقًا.")
+            user.save("fx-b:2", "مجموعة اختبار (ب) · رقم 2")
+            // A saved key that is not in the installed dataset: kept and labelled, never deleted.
+            user.save("gone:42", "مجموعة غير مثبتة · رقم 42")
+            user.addSearch("كتب", com.sanad.hadith.domain.model.SearchMode.ALL_WORDS)
+            user.addSearch("الكتاب الجديد", com.sanad.hadith.domain.model.SearchMode.EXACT_PHRASE)
+        }
+        rule.runOnIdle { nav.navigate(HadithRoute("fx-a:1")) }; rule.awaitNode(hasTestTag("note_card")); settle(); shot("31-record-saved-note-fixture-$s")
+        rule.onNodeWithTag("action_note").performClick(); rule.awaitNode(hasTestTag("note_field")); settle(); shot("32-note-editor-fixture-$s")
+        rule.onNodeWithTag("note_save").performClick(); rule.awaitNode(hasTestTag("action_groups"))
+        rule.onNodeWithTag("action_groups").performClick(); rule.awaitNode(hasTestTag("group_option_1")); settle(); shot("33-groups-editor-fixture-$s")
+        rule.onNodeWithTag("groups_save").performClick(); rule.awaitNode(hasTestTag("action_groups"))
+        nav.top(BookmarksRoute); rule.awaitNode(hasTestTag("missing_gone:42")); settle(); shot("34-saved-fixture-$s")
+        rule.onNodeWithTag("tab_notes").performClick(); rule.awaitNode(hasTestTag("note_fx-a:1")); settle(); shot("35-notes-fixture-$s")
+        rule.onNodeWithTag("tab_recents").performClick(); rule.awaitNode(hasTestTag("recents_clear")); settle(); shot("36-recents-fixture-$s")
+        rule.onNodeWithTag("tab_saved").performClick(); rule.awaitNode(hasTestTag("groups_manage"))
+        rule.onNodeWithTag("groups_manage").performClick(); rule.awaitNode(hasTestTag("group_rename_1")); settle(); shot("37-manage-groups-fixture-$s")
+        rule.onNodeWithTag("manage_done").performClick()
+        nav.top(SearchRoute); rule.awaitNode(hasTestTag("search_field"))
+        rule.onNodeWithTag("search_field").performTextClearance(); rule.awaitNode(hasTestTag("search_history")); settle(); shot("38-search-history-fixture-$s")
+        rule.runOnIdle { nav.navigate(SettingsRoute) }; rule.awaitNode(hasTestTag("font_largest"))
+        rule.onNodeWithTag("font_largest").performScrollTo().performClick()
+        rule.onNodeWithTag("spacing_relaxed").performScrollTo().performClick()
+        rule.onNodeWithTag("reading_preview").performScrollTo(); settle(); shot("39-settings-reading-fixture-$s")
+        rule.onNodeWithTag("backup_restore").performScrollTo(); settle(); shot("40-settings-history-backup-fixture-$s")
+        rule.runOnIdle { nav.navigate(HadithRoute("fx-a:2")) }; rule.awaitNode(hasTestTag("hadith_text")); settle(); shot("41-record-largest-text-fixture-$s")
+        runBlocking {
+            c.preferencesRepository.setFontScale(com.sanad.hadith.domain.model.FontScale.NORMAL)
+            c.preferencesRepository.setLineSpacing(com.sanad.hadith.domain.model.LineSpacing.NORMAL)
         }
     }
 

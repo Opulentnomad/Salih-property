@@ -10,6 +10,12 @@ import com.sanad.hadith.domain.model.HadithCollection
 import com.sanad.hadith.domain.model.HadithDetail
 import com.sanad.hadith.domain.model.HadithSummary
 import com.sanad.hadith.domain.repository.LibraryRepository
+import com.sanad.hadith.domain.model.BookmarkGroup
+import com.sanad.hadith.domain.model.UserNote
+import com.sanad.hadith.domain.repository.UserDataRepository
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** Loads records page by page (keyset paging on the source order). */
@@ -84,7 +90,28 @@ sealed interface DetailState {
     data class Ready(val detail: HadithDetail) : DetailState
 }
 
-class HadithDetailViewModel(repo: LibraryRepository, key: String) : ViewModel() {
+class HadithDetailViewModel(repo: LibraryRepository, private val user: UserDataRepository, private val key: String) : ViewModel() {
     var state by mutableStateOf<DetailState>(DetailState.Loading); private set
-    init { viewModelScope.launch { state = repo.hadith(key)?.let(DetailState::Ready) ?: DetailState.NotFound } }
+
+    val saved: StateFlow<Boolean> = user.isSaved(key).stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    val note: StateFlow<UserNote?> = user.note(key).stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val groups: StateFlow<List<BookmarkGroup>> = user.groups().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Groups of this record, loaded when the groups dialog opens. */
+    var memberOf by mutableStateOf<Set<Long>>(emptySet()); private set
+
+    init {
+        viewModelScope.launch {
+            state = repo.hadith(key)?.let(DetailState::Ready) ?: DetailState.NotFound
+            if (state is DetailState.Ready) user.recordView(key)
+        }
+    }
+
+    fun toggleSaved(label: String) = viewModelScope.launch { if (saved.value) user.unsave(key) else user.save(key, label) }
+    fun loadMemberships() = viewModelScope.launch { memberOf = user.groupsOf(key) }
+    fun setGroups(label: String, ids: Set<Long>) = viewModelScope.launch { user.setGroups(key, label, ids); memberOf = ids }
+    fun createGroup(name: String, onCreated: (Long) -> Unit) = viewModelScope.launch {
+        if (name.isNotBlank()) onCreated(user.createGroup(name))
+    }
+    fun setNote(text: String) = viewModelScope.launch { user.setNote(key, text) }
 }

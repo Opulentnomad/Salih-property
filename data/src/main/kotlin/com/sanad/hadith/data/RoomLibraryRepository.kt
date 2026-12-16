@@ -63,6 +63,12 @@ class RoomLibraryRepository(private val provider: ContentDaoProvider) : LibraryR
         )
     }
 
+    override suspend fun summaries(keys: Collection<String>): Map<String, HadithSummary> {
+        if (keys.isEmpty()) return emptyMap()
+        val dao = provider.dao()
+        return keys.distinct().chunked(500).flatMap { dao.hadithsByKeys(it) }.associate { it.key to it.toModel() }
+    }
+
     override suspend fun hadithForDay(epochDay: Long): HadithSummary? {
         val dao = provider.dao()
         val count = dao.hadithCount()
