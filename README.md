@@ -2,7 +2,7 @@
 
 An offline-first Android app for Hadith reference: a library, intelligent search, and evidence-based verification against trusted, licensed datasets.
 
-**Status:** Phase 6 (release build, signing setup, licences screen, screen-size and accessibility audit, performance, reports) is implemented and awaiting owner approval. The app trusts no signing key yet, so it installs no package. Device checks remain for the owner (`docs/MANUAL_TEST_CHECKLIST.md`). **No Hadith data is included.** Collections are added only after their licensing and provenance are verified; until then the app shows honest empty states, and features are tested with neutral, non-religious fixtures.
+**Status:** Phase 6 (release build, signing setup, licences screen, screen-size and accessibility audit, performance, reports) is implemented and approved; all six planned phases are complete. The app trusts no signing key yet, so it installs no package. Device checks remain for the owner (`docs/MANUAL_TEST_CHECKLIST.md`). **No Hadith data is included.** Collections are added only after their licensing and provenance are verified; until then the app shows honest empty states, and features are tested with neutral, non-religious fixtures.
 
 - Application ID: `com.sanad.hadith`. Free, no ads, no tracking, no account. **Requests no internet permission.**
 - Kotlin, Jetpack Compose, Material 3, Room, DataStore, Navigation Compose. Arabic-first, right-to-left.

@@ -89,7 +89,8 @@ The other documents required by spec §16 (SEARCH_DESIGN, VERIFICATION_RULES, DA
 - [x] Phase 5: signed dataset packages, ordered checks, atomic switch, rollback, data screen, 159 tests
 - [x] Owner review of Phase 5 — approved
 - [x] Phase 6: release build (R8, AAB, signing setup), licences screen, screen-size and accessibility audit, performance, reports, 173 tests
-- [ ] **Owner review of Phase 6** ← current step
+- [x] Owner review of Phase 6 — approved (all six planned phases complete)
+- [ ] **Track B: pick the exact OpenITI files** ← current step (see `DATA_SOURCES_AND_LICENSES.md` §7)
 - [ ] Owner creates the release key (`BUILD_AND_RELEASE.md` §5.2) and keeps two backups
 - [ ] Owner runs `MANUAL_TEST_CHECKLIST.md` on a real phone
 - [ ] Owner creates the dataset signing key (`keygen`, `DATASET_PACKAGE.md` §4) and keeps the private key offline
@@ -110,7 +111,7 @@ The other documents required by spec §16 (SEARCH_DESIGN, VERIFICATION_RULES, DA
 | 3 — Intelligent search and verification | Approved | 2026-12-16 |
 | 4 — User features | Approved | 2026-12-16 |
 | 5 — Dataset management and security | Approved | 2026-12-16 |
-| 6 — Testing and release | Implemented and tested (no device, no real key, no dataset), awaiting approval | 2026-12-16 |
+| 6 — Testing and release | Approved (device checks, release key and dataset still pending with the owner) | 2026-12-16 |
 
 ## 8. Owner decisions recorded at Phase 0 approval (2026-12-16)
 

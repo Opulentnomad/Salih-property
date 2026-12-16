@@ -104,7 +104,7 @@ Acceptance:
 - 🧪 Tampered, unsigned, wrong-key, truncated, and wrong-schema packages are all rejected, and the existing DB is unchanged.
 - 🧪 A crash simulated mid-install leaves the old DB intact.
 
-## Phase 6 — Testing and release ✅ (implemented 2026-12-16, awaiting approval)
+## Phase 6 — Testing and release ✅ (approved 2026-12-16)
 
 Status:
 - 173 automated tests, 0 failures; lint 0 issues.

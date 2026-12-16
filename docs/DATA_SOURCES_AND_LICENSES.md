@@ -99,10 +99,24 @@ Decisions: SANAD is **free**. Google Play publication is planned **only after** 
 ### Track B — OpenITI exact licensing terms
 Confirmed so far: the corpus-level license is **CC BY-NC-SA 4.0** (`licenses/openiti-license-evidence.md`). This is compatible with a free app, as long as the database derived from it is shared alike and attributed.
 
-Still to verify **per file**, before any import (Phase 2):
+**Update 2026-12-16 (after Phase 6):** the latest corpus release is **OpenITI 2025.1.9**, announced by KITAB on 2026-02-12 (kitab-project.org/OpenITI-Release-version-2025-1-9). It has 13,320 Arabic text files and is published on Zenodo (record 17767721). Each file's edition and annotation status is only in the corpus metadata, which is in the `OpenITI/RELEASE` GitHub repository and the KITAB metadata application. Neither is reachable from the build machine: attaching the repository was refused, and the metadata server is not on the allowed list. **No file names are guessed here.**
+
+**How the owner can find the files (in a normal browser, about 15 minutes):**
+1. Open **kitab-project.org/metadata** (the corpus metadata search).
+2. Search, in Latin letters, for `Bukhari`, then `Muslim`, then `Nawawi`.
+3. For each book, copy into the table below: the full **version URI** (it looks like `0256Bukhari.Sahih.<source>-ara1`), the **source** (for example Shamela with its number), the **annotation status** and the **word count**. If a book has several versions, copy every one; the version marked as primary is usually the better choice.
+4. Open zenodo.org/records/17767721 and confirm that its licence field says **CC BY-NC-SA 4.0**. Take a screenshot.
+
+| Book | Version URI | Source edition | Annotation status | Words |
+|---|---|---|---|---|
+| Sahih al-Bukhari | ⏳ | ⏳ | ⏳ | ⏳ |
+| Sahih Muslim | ⏳ | ⏳ | ⏳ | ⏳ |
+| al-Nawawi's Forty | ⏳ | ⏳ | ⏳ | ⏳ |
+
+Still to verify **per file**, before any import:
 | Check | Status |
 |---|---|
-| Identify the exact OpenITI text URIs (author / book / version) for Bukhari, Muslim and Nawawi 40 | ⏳ Needs the OpenITI metadata (GitHub `OpenITI/RELEASE` or the corpus metadata file). Reading other GitHub repositories is outside this session's permitted scope, so the owner must allow it or supply the files. |
+| Identify the exact OpenITI text URIs (author / book / version) for Bukhari, Muslim and Nawawi 40 | ⏳ The owner fills in the table above, or allows the session to read `OpenITI/RELEASE`. |
 | Confirm each file's release version, and that the release record (Zenodo) carries CC BY-NC-SA 4.0 | ⏳ zenodo.org blocks automated access from the build machine. The owner checks it in a browser. |
 | Record each file's source edition (e.g. which Shamela edition / printed edition) and annotation status | ⏳ |
 | Confirm the numbering scheme and record count against the printed edition | ⏳ |
