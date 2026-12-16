@@ -12,6 +12,10 @@ import com.sanad.hadith.core.designsystem.R as DsR
 @Serializable data object VerificationRoute
 @Serializable data object BookmarksRoute
 @Serializable data object SettingsRoute
+@Serializable data class CollectionRoute(val collectionId: String)
+@Serializable data class ChapterRoute(val chapterId: Long)
+@Serializable data class RecordListRoute(val collectionId: String)
+@Serializable data class HadithRoute(val key: String)
 
 /** The five primary destinations shown in the bottom navigation bar, in order. */
 enum class TopLevelDestination(

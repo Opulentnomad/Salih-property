@@ -80,21 +80,25 @@ The other documents required by spec §16 (SEARCH_DESIGN, VERIFICATION_RULES, DA
 - [x] Draft architecture, schema, brand, data-source, and roadmap documents
 - [x] Owner approval of Phase 0 and answers to Q1–Q7 (see §8)
 - [x] Phase 1: Android SDK, project, design system, navigation, logo/icon, Room foundation, 32 tests
-- [ ] **Owner review of Phase 1 and of the logo master** ← current step
+- [x] Owner review of Phase 1 — approved; owner supplied the final identity board (adopted in Phase 2)
+- [x] Phase 2: Arabic normalizer, dataset builder, library, details, lexical search (neutral fixtures only), 75 tests
+- [ ] **Owner review of Phase 2** ← current step
 - [ ] Owner creates the empty `SANAD` repository (the GitHub App may not create repositories) → move the code there
 - [ ] Owner sends the Sunnah.com permission request (Track A)
 - [ ] OpenITI per-file verification (Track B)
 - [ ] Test the debug APK on a real phone or emulator
 - [ ] Data-source decision and written license evidence (parallel to Phase 1)
-- [ ] Phases 2–6 per `IMPLEMENTATION_ROADMAP.md`
+- [ ] Import the first licensed dataset (blocked until Track A or B is verified)
+- [ ] Phases 3–6 per `IMPLEMENTATION_ROADMAP.md`
 
 ## 7. Phase record
 
 | Phase | Status | Date |
 |---|---|---|
 | 0 — Planning | Approved | 2026-12-16 |
-| 1 — Android foundation | Implemented and tested, awaiting approval | 2026-12-16 |
-| 2–6 | Not started | — |
+| 1 — Android foundation | Approved | 2026-12-16 |
+| 2 — Library and basic search | Implemented and tested (fixtures only), awaiting approval | 2026-12-16 |
+| 3–6 | Not started | — |
 
 ## 8. Owner decisions recorded at Phase 0 approval (2026-12-16)
 

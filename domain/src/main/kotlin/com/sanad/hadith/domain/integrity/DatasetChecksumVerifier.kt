@@ -16,9 +16,15 @@ sealed interface ChecksumResult {
 class DatasetChecksumVerifier(private val trusted: TrustedChecksums) {
 
     fun verify(datasetId: String, datasetVersion: String, file: InputStream): ChecksumResult {
+        if (trusted.expectedSha256(datasetId, datasetVersion) == null) return ChecksumResult.NoTrustedChecksum
+        return verifyHash(datasetId, datasetVersion, Sha256.of(file))
+    }
+
+    /** Compares an already computed lower-case hex SHA-256 with the trusted value. */
+    fun verifyHash(datasetId: String, datasetVersion: String, actualSha256: String): ChecksumResult {
         val expected = trusted.expectedSha256(datasetId, datasetVersion)?.lowercase()
             ?: return ChecksumResult.NoTrustedChecksum
-        val actual = Sha256.of(file)
+        val actual = actualSha256.lowercase()
         return if (constantTimeEquals(expected, actual)) ChecksumResult.Verified
         else ChecksumResult.Mismatch(expected = expected, actual = actual)
     }

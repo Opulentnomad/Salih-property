@@ -6,10 +6,10 @@ Legend: 🧪 = automated test. 👤 = needs you, on your device or for a decisio
 
 ---
 
-## Phase 0 — Planning ✅ (awaiting approval)
+## Phase 0 — Planning ✅ (approved 2026-12-16)
 Deliverables: `PROJECT_PLAN.md`, `ARCHITECTURE.md`, `DATABASE_SCHEMA.md`, `BRAND_GUIDELINES.md`, `DATA_SOURCES_AND_LICENSES.md`, this file.
 
-## Phase 1 — Android foundation ✅ (implemented 2026-12-16, awaiting approval)
+## Phase 1 — Android foundation ✅ (approved 2026-12-16)
 **Prerequisites:** Phase 0 approved. Answers to Q1 (package name) and Q3 (logo artwork) or acceptance of an SVG master.
 
 Tasks:
@@ -29,7 +29,11 @@ Acceptance:
 - 🧪 Robolectric UI tests: RTL layout direction, light and dark themes render, nav switching, content descriptions present.
 - 👤 You install the APK on a phone or emulator. It launches, shows Arabic RTL, and both themes work.
 
-## Phase 2 — Library and basic search
+## Phase 2 — Library and basic search ✅ (implemented 2026-12-16, awaiting approval)
+**Status:** tasks 1–3, 5 and 6 are implemented and tested with **neutral fixtures only**. Task 4 (import a licensed
+dataset) was **not done**: no source has completed licensing/provenance verification, so nothing was imported.
+The approved brand identity (owner board, 2026-12-16) was also applied in this phase.
+
 **Prerequisites:** Phase 1 approved. Data-source decision (Q2) for real content. Otherwise the pipeline is built and tested with neutral fixtures only.
 
 Tasks:

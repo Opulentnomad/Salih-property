@@ -2,7 +2,7 @@
 
 An offline-first Android app for Hadith reference: a library, intelligent search, and evidence-based verification against trusted, licensed datasets.
 
-**Status:** Phase 1 (Android foundation) is implemented and awaiting owner approval. **No Hadith data is included.** Collections are added only after their licensing and provenance are verified.
+**Status:** Phase 2 (library, record details, lexical search, dataset builder) is implemented and awaiting owner approval. **No Hadith data is included.** Collections are added only after their licensing and provenance are verified; until then the app shows honest empty states, and features are tested with neutral, non-religious fixtures.
 
 - Application ID: `com.sanad.hadith`. Free, no ads, no tracking, no account. **Requests no internet permission.**
 - Kotlin, Jetpack Compose, Material 3, Room, DataStore, Navigation Compose. Arabic-first, right-to-left.
@@ -25,6 +25,8 @@ See **[docs/BUILD_AND_RELEASE.md](docs/BUILD_AND_RELEASE.md)** (beginner-friendl
 | [docs/IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md) | Phases 1–6 |
 | [docs/BUILD_AND_RELEASE.md](docs/BUILD_AND_RELEASE.md) | Build instructions |
 | [docs/TESTING.md](docs/TESTING.md) | Tests and results |
+| [docs/DATA_IMPORT_GUIDE.md](docs/DATA_IMPORT_GUIDE.md) | Dataset builder: format, checks, how to ship an approved dataset |
 | [CHANGELOG.md](CHANGELOG.md) | Changes |
-| [docs/screenshots/phase1/](docs/screenshots/phase1/) | Screen images (light/dark) |
+| [docs/screenshots/phase2/](docs/screenshots/phase2/) | Current screen images (light/dark; empty and neutral-fixture) |
+| [docs/screenshots/phase1/](docs/screenshots/phase1/) | Phase 1 images (earlier logo) |
 | [branding/](branding/) | Logo master, generator, variants, previews |

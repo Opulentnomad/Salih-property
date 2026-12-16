@@ -22,6 +22,7 @@ android {
 dependencies {
     api(project(":domain"))
     implementation(project(":core:database"))
+    implementation(project(":core:arabic"))
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.core)
 
@@ -30,4 +31,7 @@ dependencies {
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
+    // Builds a NEUTRAL fixture database (never shipped) to test queries end-to-end.
+    testImplementation(project(":tools:dataset-builder"))
+    testImplementation(testFixtures(project(":tools:dataset-builder")))
 }

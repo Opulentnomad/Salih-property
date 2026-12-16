@@ -23,11 +23,14 @@ abstract class ContentDatabase : RoomDatabase() {
         const val FILE_NAME = "content.db"
 
         /**
-         * Phase 1: no dataset asset exists, so Room creates an EMPTY database with the
-         * schema. From Phase 2 a validated, prebuilt file will be supplied instead.
+         * Opens content.db. If a verified dataset was installed (BundledDatasetInstaller), Room
+         * opens that prebuilt file; otherwise it creates an EMPTY database with the schema.
+         * TRUNCATE journal mode (not WAL) so opening never rewrites the file header.
          * No fallbackToDestructiveMigration(): content is replaced as a whole file.
          */
-        fun create(context: Context): ContentDatabase =
-            Room.databaseBuilder(context, ContentDatabase::class.java, FILE_NAME).build()
+        fun create(context: Context, name: String = FILE_NAME): ContentDatabase =
+            Room.databaseBuilder(context, ContentDatabase::class.java, name)
+                .setJournalMode(JournalMode.TRUNCATE)
+                .build()
     }
 }

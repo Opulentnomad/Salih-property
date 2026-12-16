@@ -3,6 +3,7 @@
   Default language: Arabic. All user-visible text lives here (never hard-coded), so an
   English translation can be added later in values-en/strings.xml.
   Contains NO Hadith text, no religious placeholder content and no scholarly judgments.
+  Every record, reference and grading shown in the app comes from the installed dataset.
 -->
 <resources>
     <string name="app_name">سند</string>
@@ -17,6 +18,12 @@
     <string name="settings">الإعدادات</string>
     <string name="cd_open_settings">فتح الإعدادات</string>
     <string name="cd_back">رجوع</string>
+    <string name="cd_open_bookmarks">فتح المحفوظات</string>
+    <string name="cd_clear">مسح</string>
+    <string name="loading">جارٍ التحميل…</string>
+    <string name="load_more">عرض المزيد</string>
+    <string name="record_meta">%1$s · رقم&#160;%2$s</string>
+    <string name="record_count">عدد السجلات: %1$d</string>
 
     <!-- Dataset status (shared) -->
     <string name="dataset_none_title">لا توجد مجموعة أحاديث مثبتة</string>
@@ -28,6 +35,8 @@
     <string name="home_library_body">تصفّح المجموعات المثبتة حسب الكتاب والباب</string>
     <string name="home_verification_title">التحقق</string>
     <string name="home_verification_body">قارِن نصاً بالسجلات المثبتة على جهازك</string>
+    <string name="home_daily_title">حديث اليوم</string>
+    <string name="home_daily_note">يُختار يومياً من المجموعة المثبتة بترتيب ثابت، دون أي توليد للنصوص.</string>
     <string name="home_recent_title">آخر ما اطّلعت عليه</string>
     <string name="home_recent_empty">لم تطّلع على أي حديث بعد.</string>
     <string name="home_bookmarks_title">محفوظاتك</string>
@@ -37,7 +46,54 @@
     <string name="library_empty_title">المكتبة فارغة حالياً</string>
     <string name="library_empty_body">ستظهر المجموعات هنا بعد التحقق من مصادرها وتراخيصها وتثبيتها على جهازك.</string>
 
+    <string name="library_author">المؤلف: %1$s</string>
+    <string name="library_chapters">الكتب والأبواب</string>
+    <string name="library_all_records">كل السجلات بترتيب المصدر</string>
+    <string name="library_records_here">السجلات في هذا الباب</string>
+    <string name="library_subchapters">أبواب فرعية: %1$d</string>
+    <string name="library_no_records_here">لا توجد سجلات مباشرة في هذا الباب؛ افتح أحد الأبواب الفرعية.</string>
+    <string name="library_test_data_badge">بيانات اختبار محايدة</string>
+
+    <!-- Record details -->
+    <string name="hadith_title">السجل</string>
+    <string name="hadith_isnad">الإسناد (كما فصله المصدر)</string>
+    <string name="hadith_matn">المتن (كما فصله المصدر)</string>
+    <string name="hadith_references">المراجع</string>
+    <string name="hadith_reference_canonical">المرجع كما في المصدر</string>
+    <string name="hadith_ref_volume">الجزء %1$s</string>
+    <string name="hadith_ref_page">الصفحة %1$s</string>
+    <string name="hadith_ref_number">الرقم %1$s</string>
+    <string name="hadith_ref_edition">الطبعة: %1$s</string>
+    <string name="hadith_ref_source">مصدر المرجع: %1$s</string>
+    <string name="hadith_narrators">الرواة (كما وردوا في المصدر)</string>
+    <string name="hadith_gradings">الأحكام المنسوبة</string>
+    <string name="hadith_gradings_none">لا تتضمن مجموعة البيانات المثبتة حكماً منسوباً لهذا السجل. ولا يُصدر سند أحكاماً من عنده.</string>
+    <string name="hadith_grading_by">منسوب إلى: %1$s</string>
+    <string name="hadith_grading_ref">المرجع: %1$s</string>
+    <string name="hadith_about">عن هذا السجل</string>
+    <string name="about_key">المعرّف الثابت</string>
+    <string name="about_dataset">مجموعة البيانات</string>
+    <string name="about_source">المصدر</string>
+    <string name="about_source_ref">مرجع المصدر</string>
+    <string name="about_license">الترخيص</string>
+    <string name="about_license_evidence">إثبات الترخيص</string>
+    <string name="about_sha">بصمة النص (SHA-256)</string>
+    <string name="about_imported">تاريخ الاستيراد</string>
+    <string name="about_note">تثبت البصمة أن النص لم يتغير منذ استيراده، ولا تثبت بمفردها صحة الحديث ولا مصدره.</string>
+    <string name="hadith_not_found">لم يُعثر على هذا السجل في مجموعة البيانات المثبتة.</string>
+
     <!-- Search -->
+    <string name="search_mode_phrase">عبارة مطابقة</string>
+    <string name="search_mode_prefix">كل الكلمات</string>
+    <string name="search_mode_help_phrase">يبحث عن الكلمات متجاورة وبالترتيب نفسه.</string>
+    <string name="search_mode_help_prefix">يبحث عن السجلات التي تحتوي كل الكلمات، ولو كانت الكلمة بداية كلمة أطول.</string>
+    <string name="search_filter_all_collections">كل المجموعات</string>
+    <string name="search_filter_all_chapters">كل الأبواب</string>
+    <string name="search_results_count">عدد النتائج: %1$d</string>
+    <string name="search_no_results_title">لم يُعثر على نتائج</string>
+    <string name="search_no_results_body">لم يُعثر على نص مطابق في المجموعات المثبتة على جهازك. وعدم وجود نتيجة لا يعني أن النص غير موجود أو غير صحيح؛ فقد يختلف اللفظ، أو يكون في مصدر غير مثبت.</string>
+    <string name="search_how_title">كيف يعمل البحث</string>
+    <string name="search_how_body">يتجاهل البحث التشكيل واختلاف أشكال الهمزة والألف المقصورة والتاء المربوطة، ويعرض النتائج بترتيب المصادر دون أي ترتيب حسب الأهمية أو نسب تشابه.</string>
     <string name="search_field_label">اكتب كلمة أو عبارة</string>
     <string name="search_unavailable_title">البحث غير متاح بعد</string>
     <string name="search_unavailable_body">يبحث سند في المجموعات المثبتة على جهازك فقط، ولا توجد مجموعة مثبتة حالياً.</string>

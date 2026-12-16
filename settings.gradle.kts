@@ -18,5 +18,7 @@ rootProject.name = "SANAD"
 include(":app")
 include(":core:designsystem")
 include(":core:database")
+include(":core:arabic")
+include(":tools:dataset-builder")
 include(":domain")
 include(":data")

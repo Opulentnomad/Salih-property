@@ -1,24 +1,27 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   SANAD (سند) — Symbol implementation master
-  STATUS: IMPLEMENTATION MASTER — PENDING OWNER REVIEW (not yet final artwork)
+  STATUS: APPROVED IDENTITY (owner-supplied reference board, 2026-12-16), redrawn as clean vector geometry.
 
-  Approved concept: "Book of Knowledge" — connected golden Isnad nodes ABOVE a
-  minimalist geometric open book. No page details, no ornament, no tagline.
+  Concept: an open book of three stacked, curved pages, with a connected
+  golden Isnad network above it: a top node, two side nodes, a central ring
+  node and a small node resting on the book's spine.
 
   This file is the single authoritative vector source. Every other logo/icon
   asset is generated from it by branding/tools/generate_brand_assets.py.
   Only <path> elements with the ids below are read by the generator:
     book          – filled shape (Forest Green on light backgrounds)
-    isnad-links   – stroked line chain (Antique Gold)
-    isnad-nodes   – filled circles drawn as arcs (Antique Gold)
-  Grid: 100 x 100 units. Content bounds ≈ x 14–86, y 16–84.
+    isnad-links   – stroked lines (Antique Gold)
+    isnad-nodes   – filled circles, even-odd fill so the central node is a ring (Antique Gold)
+  Grid: 100 x 100 units. Content bounds ≈ x 6–94, y 8–92.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
-  <path id="isnad-links" fill="none" stroke="#C5A66B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"
-        d="M20 38 L34 26.5 L50 21 L66 26.5 L80 38"/>
-  <path id="isnad-nodes" fill="#C5A66B"
-        d="M15 38 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0 Z M29 26.5 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0 Z M45 21 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0 Z M61 26.5 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0 Z M75 38 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0 Z"/>
+  <path id="isnad-links" fill="none" stroke="#C5A66B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
+        d="M50 14 L32 29 M50 14 L68 29 M32 29 L45.08 35.54 M68 29 L54.92 35.54 M50 43.5 L50 54 M32 29 L24 33 M68 29 L76 33"/>
+  <path id="isnad-nodes" fill="#C5A66B" fill-rule="evenodd"
+        d="M44 14 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0 Z M28 29 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 Z M64 29 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 Z M44.5 38 a5.5 5.5 0 1 0 11 0 a5.5 5.5 0 1 0 -11 0 Z M47.6 38 a2.4 2.4 0 1 0 4.8 0 a2.4 2.4 0 1 0 -4.8 0 Z M47.4 54 a2.6 2.6 0 1 0 5.2 0 a2.6 2.6 0 1 0 -5.2 0 Z"/>
   <path id="book" fill="#153D32"
-        d="M48.5 56 L14 49 L14 77 L48.5 84 Z M51.5 56 L86 49 L86 77 L51.5 84 Z"/>
+        d="M50 61 Q63 45 85 41 L85 49 Q65 53 50 69 Q35 53 15 49 L15 41 Q37 45 50 61 Z
+           M50 72 Q65 56 92 53 L92 62 Q68 64 50 81 Q32 64 8 62 L8 53 Q35 56 50 72 Z
+           M50 84 Q66 68 94 66 L94 75 Q70 77 50 93 Q30 77 6 75 L6 66 Q34 68 50 84 Z"/>
 </svg>

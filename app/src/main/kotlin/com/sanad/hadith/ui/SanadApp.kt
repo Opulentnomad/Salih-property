@@ -24,7 +24,16 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.sanad.hadith.feature.bookmarks.BookmarksScreen
 import com.sanad.hadith.feature.home.HomeScreen
+import androidx.navigation.toRoute
+import com.sanad.hadith.feature.hadith.HadithDetailScreen
+import com.sanad.hadith.feature.library.ChapterScreen
+import com.sanad.hadith.feature.library.CollectionScreen
 import com.sanad.hadith.feature.library.LibraryScreen
+import com.sanad.hadith.feature.library.RecordListScreen
+import com.sanad.hadith.navigation.ChapterRoute
+import com.sanad.hadith.navigation.CollectionRoute
+import com.sanad.hadith.navigation.HadithRoute
+import com.sanad.hadith.navigation.RecordListRoute
 import com.sanad.hadith.feature.search.SearchScreen
 import com.sanad.hadith.feature.settings.SettingsScreen
 import com.sanad.hadith.feature.verification.VerificationScreen
@@ -70,14 +79,38 @@ fun SanadApp(navController: NavHostController = rememberNavController()) {
         },
     ) { padding ->
         NavHost(navController = navController, startDestination = HomeRoute, modifier = Modifier.padding(padding)) {
+            val openRecord: (String) -> Unit = { navController.navigate(HadithRoute(it)) }
+            val back: () -> Unit = { navController.popBackStack() }
             composable<HomeRoute> {
                 HomeScreen(
                     onOpenSettings = { navController.navigate(SettingsRoute) },
                     onOpenDestination = { navController.navigateToTopLevel(it) },
+                    onOpenRecord = openRecord,
                 )
             }
-            composable<LibraryRoute> { LibraryScreen() }
-            composable<SearchRoute> { SearchScreen() }
+            composable<LibraryRoute> { LibraryScreen(onOpenCollection = { navController.navigate(CollectionRoute(it)) }) }
+            composable<CollectionRoute> { entry ->
+                val id = entry.toRoute<CollectionRoute>().collectionId
+                CollectionScreen(
+                    collectionId = id,
+                    onBack = back,
+                    onOpenChapter = { navController.navigate(ChapterRoute(it)) },
+                    onOpenAllRecords = { navController.navigate(RecordListRoute(id)) },
+                )
+            }
+            composable<ChapterRoute> { entry ->
+                ChapterScreen(
+                    chapterId = entry.toRoute<ChapterRoute>().chapterId,
+                    onBack = back,
+                    onOpenChapter = { navController.navigate(ChapterRoute(it)) },
+                    onOpenRecord = openRecord,
+                )
+            }
+            composable<RecordListRoute> { entry ->
+                RecordListScreen(entry.toRoute<RecordListRoute>().collectionId, onBack = back, onOpenRecord = openRecord)
+            }
+            composable<HadithRoute> { entry -> HadithDetailScreen(entry.toRoute<HadithRoute>().key, onBack = back) }
+            composable<SearchRoute> { SearchScreen(onOpenRecord = openRecord) }
             composable<VerificationRoute> { VerificationScreen() }
             composable<BookmarksRoute> { BookmarksScreen() }
             composable<SettingsRoute> { SettingsScreen(onBack = { navController.popBackStack() }) }

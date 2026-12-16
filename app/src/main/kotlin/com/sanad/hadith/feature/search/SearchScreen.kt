@@ -1,53 +1,183 @@
 package com.sanad.hadith.feature.search
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sanad.hadith.R
 import com.sanad.hadith.core.designsystem.component.InfoNotice
+import com.sanad.hadith.core.designsystem.theme.LocalSanadTypography
+import com.sanad.hadith.core.designsystem.theme.SanadSpacing
 import com.sanad.hadith.domain.model.DatasetStatus
-import com.sanad.hadith.ui.ScreenFrame
+import com.sanad.hadith.domain.model.SearchMode
+import com.sanad.hadith.ui.LazyScreenFrame
+import com.sanad.hadith.ui.LoadMoreFooter
+import com.sanad.hadith.ui.RecordCard
 import com.sanad.hadith.ui.ScreenTitle
+import com.sanad.hadith.ui.TestDataBadge
+import com.sanad.hadith.ui.appContainer
 import com.sanad.hadith.ui.datasetStatusViewModel
+import com.sanad.hadith.ui.highlighted
 import com.sanad.hadith.core.designsystem.R as DsR
 
 /**
- * Phase 1: the search field is shown but disabled, because there is nothing installed
- * to search. It is NOT presented as a working feature.
+ * Lexical search over the installed dataset, fully offline: exact phrase or all words
+ * (word beginnings), optionally limited to a collection or a chapter. Matches are highlighted.
+ * Semantic search stays disabled until a reviewed local embedding dataset exists.
  */
 @Composable
-fun SearchScreen() {
+fun SearchScreen(onOpenRecord: (String) -> Unit) {
     val status by datasetStatusViewModel().status.collectAsStateWithLifecycle()
-    ScreenFrame(title = { ScreenTitle(stringResource(R.string.nav_search)) }) {
-        OutlinedTextField(
-            value = "",
-            onValueChange = {},
-            enabled = status is DatasetStatus.Installed,
-            label = { Text(stringResource(R.string.search_field_label)) },
-            leadingIcon = { Icon(painterResource(DsR.drawable.ic_nav_search), contentDescription = null) },
-            shape = MaterialTheme.shapes.extraLarge,
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        if (status == DatasetStatus.NotInstalled) {
-            InfoNotice(
-                icon = DsR.drawable.ic_info,
-                title = stringResource(R.string.search_unavailable_title),
-                body = stringResource(R.string.search_unavailable_body),
+    val container = appContainer()
+    val vm = viewModel { SearchViewModel(container.searchRepository, container.libraryRepository) }
+    val installed = status is DatasetStatus.Installed
+
+    LazyScreenFrame(title = { ScreenTitle(stringResource(R.string.nav_search)) }) {
+        item {
+            OutlinedTextField(
+                value = vm.query,
+                onValueChange = vm::onQueryChange,
+                enabled = installed,
+                label = { Text(stringResource(R.string.search_field_label)) },
+                leadingIcon = { Icon(painterResource(DsR.drawable.ic_nav_search), contentDescription = null) },
+                trailingIcon = {
+                    if (vm.query.isNotEmpty()) IconButton(onClick = { vm.onQueryChange("") }) {
+                        Icon(painterResource(DsR.drawable.ic_close), contentDescription = stringResource(R.string.cd_clear))
+                    }
+                },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { vm.submit() }),
+                shape = MaterialTheme.shapes.extraLarge,
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().testTag("search_field"),
             )
         }
-        InfoNotice(
-            icon = DsR.drawable.ic_info,
-            title = stringResource(R.string.search_semantic_title),
-            body = stringResource(R.string.search_semantic_body),
+        if (!installed) {
+            if (status == DatasetStatus.NotInstalled) item {
+                InfoNotice(DsR.drawable.ic_info, stringResource(R.string.search_unavailable_title), stringResource(R.string.search_unavailable_body))
+            }
+            item { SemanticNotice() }
+            return@LazyScreenFrame
+        }
+        item { TestDataBadge((status as DatasetStatus.Installed).datasetId) }
+        item { ModeSelector(vm.mode, vm::onModeChange) }
+        item { Filters(vm) }
+
+        if (vm.query.isNotBlank() && vm.searched) {
+            if (vm.total == 0) item {
+                InfoNotice(DsR.drawable.ic_info, stringResource(R.string.search_no_results_title), stringResource(R.string.search_no_results_body), modifier = Modifier.testTag("no_results"))
+            } else item {
+                Text(stringResource(R.string.search_results_count, vm.total), style = LocalSanadTypography.current.reference, color = MaterialTheme.colorScheme.tertiary, modifier = Modifier.testTag("results_count"))
+            }
+        }
+        items(vm.hits, key = { it.hadith.key }) { hit ->
+            RecordCard(hit.hadith, onClick = { onOpenRecord(hit.hadith.key) }, text = highlighted(hit.snippet, hit.highlights), maxLines = 10)
+        }
+        if (vm.hits.isNotEmpty()) item { LoadMoreFooter(vm.loading, vm.nextOffset != null, vm::loadMore) }
+        item { InfoNotice(DsR.drawable.ic_info, stringResource(R.string.search_how_title), stringResource(R.string.search_how_body)) }
+        item { SemanticNotice() }
+    }
+}
+
+@Composable
+private fun SemanticNotice() =
+    InfoNotice(DsR.drawable.ic_info, stringResource(R.string.search_semantic_title), stringResource(R.string.search_semantic_body))
+
+@Composable
+private fun ModeSelector(mode: SearchMode, onChange: (SearchMode) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(SanadSpacing.xxs)) {
+        val modes = listOf(
+            SearchMode.ALL_WORDS_PREFIX to R.string.search_mode_prefix,
+            SearchMode.EXACT_PHRASE to R.string.search_mode_phrase,
         )
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            modes.forEachIndexed { i, (m, label) ->
+                SegmentedButton(
+                    selected = mode == m,
+                    onClick = { onChange(m) },
+                    shape = SegmentedButtonDefaults.itemShape(i, modes.size),
+                    modifier = Modifier.testTag("mode_${m.name.lowercase()}"),
+                ) { Text(stringResource(label)) }
+            }
+        }
+        Text(
+            stringResource(if (mode == SearchMode.EXACT_PHRASE) R.string.search_mode_help_phrase else R.string.search_mode_help_prefix),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun Filters(vm: SearchViewModel) {
+    Column(verticalArrangement = Arrangement.spacedBy(SanadSpacing.xxs)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(SanadSpacing.xs)) {
+            FilterChip(
+                selected = vm.collectionId == null,
+                onClick = { vm.onCollectionChange(null) },
+                label = { Text(stringResource(R.string.search_filter_all_collections)) },
+            )
+            vm.collections.forEach { c ->
+                FilterChip(
+                    selected = vm.collectionId == c.id,
+                    onClick = { vm.onCollectionChange(c.id) },
+                    label = { Text(c.nameAr) },
+                    modifier = Modifier.testTag("filter_${c.id}"),
+                )
+            }
+        }
+        if (vm.collectionId != null && vm.chapterOutline.isNotEmpty()) {
+            var open by remember { mutableStateOf(false) }
+            Box {
+                FilterChip(
+                    selected = vm.chapter != null,
+                    onClick = { open = true },
+                    label = { Text(vm.chapter?.nameAr ?: stringResource(R.string.search_filter_all_chapters)) },
+                    leadingIcon = { Icon(painterResource(DsR.drawable.ic_filter), contentDescription = null) },
+                    modifier = Modifier.testTag("chapter_filter"),
+                )
+                DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                    DropdownMenuItem(text = { Text(stringResource(R.string.search_filter_all_chapters)) }, onClick = { vm.onChapterChange(null); open = false })
+                    vm.chapterOutline.forEach { c ->
+                        DropdownMenuItem(
+                            text = { Text(c.nameAr, modifier = Modifier.padding(start = (12 * (c.level - 1)).dp)) },
+                            onClick = { vm.onChapterChange(c); open = false },
+                            modifier = Modifier.testTag("chapter_option_${c.id}"),
+                        )
+                    }
+                }
+            }
+        }
     }
 }

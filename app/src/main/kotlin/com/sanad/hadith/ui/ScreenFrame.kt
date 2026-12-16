@@ -1,6 +1,17 @@
 package com.sanad.hadith.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import com.sanad.hadith.R
+import com.sanad.hadith.core.designsystem.R as DsR
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -34,20 +45,18 @@ fun ScreenFrame(
     modifier: Modifier = Modifier,
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
+    centerTitle: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier.fillMaxSize()) {
-        TopAppBar(
-            title = title,
-            navigationIcon = navigationIcon,
-            actions = actions,
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.background,
-                titleContentColor = MaterialTheme.colorScheme.onBackground,
-                navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
-                actionIconContentColor = MaterialTheme.colorScheme.onBackground,
-            ),
+        val colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.background,
+            titleContentColor = MaterialTheme.colorScheme.onBackground,
+            navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+            actionIconContentColor = MaterialTheme.colorScheme.onBackground,
         )
+        if (centerTitle) CenterAlignedTopAppBar(title = title, navigationIcon = navigationIcon, actions = actions, colors = colors)
+        else TopAppBar(title = title, navigationIcon = navigationIcon, actions = actions, colors = colors)
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             Column(
                 modifier = Modifier
@@ -65,4 +74,42 @@ fun ScreenFrame(
 @Composable
 fun ScreenTitle(text: String) {
     Text(text, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+}
+
+/** Like [ScreenFrame], but for long lists that load page by page. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun LazyScreenFrame(
+    title: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    navigationIcon: @Composable () -> Unit = {},
+    actions: @Composable RowScope.() -> Unit = {},
+    centerTitle: Boolean = false,
+    content: LazyListScope.() -> Unit,
+) {
+    Column(modifier.fillMaxSize()) {
+        val colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.background,
+            titleContentColor = MaterialTheme.colorScheme.onBackground,
+            navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+            actionIconContentColor = MaterialTheme.colorScheme.onBackground,
+        )
+        if (centerTitle) CenterAlignedTopAppBar(title = title, navigationIcon = navigationIcon, actions = actions, colors = colors)
+        else TopAppBar(title = title, navigationIcon = navigationIcon, actions = actions, colors = colors)
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            LazyColumn(
+                modifier = Modifier.widthIn(max = SanadSpacing.maxContentWidth).fillMaxWidth().testTag("screen_list"),
+                contentPadding = PaddingValues(horizontal = SanadSpacing.readingMargin, vertical = SanadSpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(SanadSpacing.md),
+                content = content,
+            )
+        }
+    }
+}
+
+@Composable
+fun BackButton(onBack: () -> Unit) {
+    IconButton(onClick = onBack) {
+        Icon(painterResource(DsR.drawable.ic_arrow_back), contentDescription = stringResource(R.string.cd_back))
+    }
 }

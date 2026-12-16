@@ -186,3 +186,23 @@ No percentage is ever shown as an "authenticity score". The UI shows the categor
 **Content DB in Phase 1.** Room creates an empty file with the full schema. From Phase 2 a validated prebuilt asset will be supplied. The DAO has read queries only.
 
 **Toolchain detail.** AGP 9 has built-in Kotlin support, so Android modules do not apply the `kotlin-android` plugin. Compose 1.13 requires compileSdk 37.2 (`release(37) { minorApiLevel = 2 }`).
+
+## 10. Phase 2 implementation notes (2026-12-16)
+
+* **New modules:** `core:arabic` (pure Kotlin: `ArabicNormalizer` v1 with an offset map, `MatchHighlighter`, `FtsQuery`)
+  and `tools:dataset-builder` (JVM command-line tool, `sqlite-jdbc`; never shipped). Both the builder and the app use
+  `core:arabic`, so index and query are normalized identically. `domain` stays independent of `core:arabic`; the
+  `data` module maps between them.
+* **Schema unchanged** (content DB version 1), so no migration. The builder creates tables from Room's exported schema JSON,
+  including Room's FTS sync triggers and identity hash.
+* **Opening content.db:** `AppContainer.contentDatabase()` (suspend, IO thread, mutex). First it runs
+  `BundledDatasetInstaller` for each dataset registered in `BundledDatasets` (none today): copy while hashing → compare with
+  `AppTrustedChecksums` (in code, separate from the file) → atomic move. Then Room opens the file in TRUNCATE journal mode
+  (WAL would rewrite the file header). With nothing installed Room creates the empty schema, as in Phase 1.
+* **Library:** collections → top-level chapters (books) → sub-chapters → records, keyset-paged by `sort_index`; all-records
+  view per collection; details screen with exact text, references, narrators/gradings only if present, and "About this record".
+* **Search (lexical, Phase 2):** FTS4 `MATCH` on `normalized_search_text`; modes = exact phrase / all words as word
+  beginnings; filters = collection, or chapter including its sub-chapters; results in source order (no ranking, no scores);
+  highlights mapped back to the original text and also bold+underlined (not colour alone).
+* **Record of the day:** `epochDay mod count` over the installed records in source order — deterministic, never generated;
+  hidden when nothing is installed.

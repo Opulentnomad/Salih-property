@@ -45,6 +45,9 @@ Sources: [sunnah.com About](https://sunnah.com/about), [sunnah.com llms.txt](htt
 
 ## 4. Dataset register (to be filled per approved source)
 
+> Status 2026-12-16 (Phase 2): the import pipeline exists (`docs/DATA_IMPORT_GUIDE.md`) but **no dataset has been imported
+> or bundled**, because neither Track A nor Track B (§7) is complete. The register stays empty until then.
+
 | Field | Bukhari | Muslim | Nawawi 40 |
 |---|---|---|---|
 | Source / publisher | — | — | — |

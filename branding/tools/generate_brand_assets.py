@@ -37,6 +37,8 @@ FONT_DIR = os.path.join(ROOT, "core", "designsystem", "src", "main", "res", "fon
 GEN = os.path.join(ROOT, "branding", "generated")
 DS_DRAWABLE = os.path.join(ROOT, "core", "designsystem", "src", "main", "res", "drawable")
 APP_DRAWABLE = os.path.join(ROOT, "app", "src", "main", "res", "drawable")
+# Build-time only (not shipped in the app): bold weight used for the logo wordmark outlines.
+BOLD_AR = os.path.join(ROOT, "branding", "fonts", "IBMPlexSansArabic_700Bold.ttf")
 
 # Approved palette — must match core/designsystem SanadPalette.
 FOREST = "#153D32"
@@ -67,7 +69,7 @@ def read_master():
 # --------------------------------------------------------------------------- wordmarks
 def outline_text(text, font_file, size_units, tracking=0.0):
     """Shape `text` with HarfBuzz and return (svg path d, width, ascent) in font units scaled to size_units/em."""
-    path = os.path.join(FONT_DIR, font_file)
+    path = font_file if os.path.isabs(font_file) else os.path.join(FONT_DIR, font_file)
     blob = hb.Blob.from_file_path(path)
     face = hb.Face(blob)
     font = hb.Font(face)
@@ -102,7 +104,7 @@ def symbol_group(m, book_color, gold_color, transform=""):
         f'<g{t}>'
         f'<path d="{m["isnad-links"]["d"]}" fill="none" stroke="{gold_color}" '
         f'stroke-width="{m["isnad-links"]["stroke_width"]}" stroke-linecap="round" stroke-linejoin="round"/>'
-        f'<path d="{m["isnad-nodes"]["d"]}" fill="{gold_color}"/>'
+        f'<path d="{m["isnad-nodes"]["d"]}" fill="{gold_color}" fill-rule="evenodd"/>'
         f'<path d="{m["book"]["d"]}" fill="{book_color}"/>'
         f"</g>"
     )
@@ -123,9 +125,21 @@ def write(path, text):
 
 
 def generate_svgs(m):
-    ar_d, (ax0, ay0, ax1, ay1) = outline_text("سند", "ibm_plex_sans_arabic_semibold.ttf", 62)
-    en_d, (ex0, ey0, ex1, ey1) = outline_text("SANAD", "inter_semibold.ttf", 40, tracking=0.12)
+    # Arabic wordmark in IBM Plex Sans Arabic Bold; Latin "SANAD" letter-spaced in gold below it
+    ar_d, (ax0, ay0, ax1, ay1) = outline_text("سند", BOLD_AR, 70)
+    en_d, (ex0, ey0, ex1, ey1) = outline_text("SANAD", "inter_semibold.ttf", 15, tracking=0.55)
+    aw, ah = ax1 - ax0, ay1 - ay0
+    ew, eh = ex1 - ex0, ey1 - ey0
+    gap = 9  # between "سند" and "SANAD"
 
+    def lockup_word(word_color, latin_color, cx, top):
+        """Arabic word + Latin line, horizontally centred on cx, starting at y=top. Returns (svg, height)."""
+        svg = (f'<path transform="translate({cx - aw / 2 - ax0:.2f} {top - ay0:.2f})" d="{ar_d}" fill="{word_color}"/>'
+               f'<path transform="translate({cx - ew / 2 - ex0:.2f} {top + ah + gap - ey0:.2f})" d="{en_d}" fill="{latin_color}"/>')
+        return svg, ah + gap + eh
+
+    word_w = max(aw, ew)
+    _, word_h = lockup_word("", "", 0, 0)
     variants = {}
     # symbol only
     variants["sanad-symbol-light"] = svg_doc(100, 100, symbol_group(m, FOREST, GOLD), IVORY)
@@ -134,38 +148,34 @@ def generate_svgs(m):
     variants["sanad-symbol-mono"] = svg_doc(100, 100, symbol_group(m, CHARCOAL, CHARCOAL))
     variants["sanad-symbol-transparent"] = svg_doc(100, 100, symbol_group(m, FOREST, GOLD))
 
-    def ar_word(color, dx, dy):
-        return f'<path transform="translate({dx - ax0:.2f} {dy - ay0:.2f})" d="{ar_d}" fill="{color}"/>'
-
-    def en_word(color, dx, dy):
-        return f'<path transform="translate({dx - ex0:.2f} {dy - ey0:.2f})" d="{en_d}" fill="{color}"/>'
-
-    aw, ah = ax1 - ax0, ay1 - ay0
-    ew, eh = ex1 - ex0, ey1 - ey0
-    pad = 12
-    # Horizontal Arabic (RTL reading: symbol on the right, word on the left)
-    w = pad + aw + 14 + 100 + pad
+    pad = 14
+    # Horizontal Arabic — as on the approved brand board: symbol on the left, thin divider,
+    # then the word block ("سند" over "SANAD") on the right.
+    w = pad + 100 + 16 + 1.2 + 16 + word_w + pad
     h = 100 + 2 * pad
-    for name, book, word, bg in (("light", FOREST, FOREST, IVORY), ("dark", IVORY, IVORY, FOREST)):
-        body = ar_word(word, pad, pad + 50 - ah / 2) + symbol_group(m, book, GOLD, f"translate({pad + aw + 14:.2f} {pad})")
+    for name, book, word, latin, rule, bg in (
+            ("light", FOREST, FOREST, GOLD, FOREST, IVORY),
+            ("dark", IVORY, IVORY, GOLD, IVORY, FOREST),
+            ("mono", CHARCOAL, CHARCOAL, CHARCOAL, CHARCOAL, None)):
+        divider_x = pad + 100 + 16
+        words, _ = lockup_word(word, latin, divider_x + 17.2 + word_w / 2, pad + 50 - word_h / 2)
+        body = (symbol_group(m, book, GOLD if name != "mono" else CHARCOAL, f"translate({pad} {pad})")
+                + f'<rect x="{divider_x:.2f}" y="{pad + 12}" width="1.2" height="76" fill="{rule}" fill-opacity="0.35"/>'
+                + words)
         variants[f"sanad-logo-horizontal-ar-{name}"] = svg_doc(w, h, body, bg)
-    # Stacked Arabic (smaller word so the symbol stays dominant)
-    sd, (sx0, sy0, sx1, sy1) = outline_text("سند", "ibm_plex_sans_arabic_semibold.ttf", 46)
-    sw, sh = sx1 - sx0, sy1 - sy0
-    w2 = max(100, sw) + 2 * pad
-    h2 = pad + 100 + 4 + sh + pad + 4
+    # Stacked Arabic
+    w2 = max(100, word_w) + 2 * pad
+    h2 = pad + 100 + 6 + word_h + pad
     for name, book, word, bg in (("light", FOREST, FOREST, IVORY), ("dark", IVORY, IVORY, FOREST)):
-        body = (symbol_group(m, book, GOLD, f"translate({(w2 - 100) / 2:.2f} {pad})")
-                + f'<path transform="translate({(w2 - sw) / 2 - sx0:.2f} {pad + 104 - sy0:.2f})" d="{sd}" fill="{word}"/>')
+        words, _ = lockup_word(word, GOLD, w2 / 2, pad + 106)
+        body = symbol_group(m, book, GOLD, f"translate({(w2 - 100) / 2:.2f} {pad})") + words
         variants[f"sanad-logo-stacked-ar-{name}"] = svg_doc(w2, h2, body, bg)
-    # Horizontal English (LTR: symbol left, SANAD right)
-    w3 = pad + 100 + 12 + ew + pad
+    # Horizontal English (LTR: symbol left, word block right)
+    w3 = pad + 100 + 16 + word_w + pad
     for name, book, word, bg in (("light", FOREST, FOREST, IVORY), ("dark", IVORY, IVORY, FOREST)):
-        body = symbol_group(m, book, GOLD, f"translate({pad} {pad})") + en_word(word, pad + 112, pad + 50 - eh / 2)
+        words, _ = lockup_word(word, GOLD, pad + 116 + word_w / 2, pad + 50 - word_h / 2)
+        body = symbol_group(m, book, GOLD, f"translate({pad} {pad})") + words
         variants[f"sanad-logo-horizontal-en-{name}"] = svg_doc(w3, h, body, bg)
-    # Monochrome horizontal Arabic
-    body = ar_word(CHARCOAL, pad, pad + 50 - ah / 2) + symbol_group(m, CHARCOAL, CHARCOAL, f"translate({pad + aw + 14:.2f} {pad})")
-    variants["sanad-logo-horizontal-ar-mono"] = svg_doc(w, h, body)
 
     for k, v in variants.items():
         write(os.path.join(GEN, k + ".svg"), v)
@@ -187,7 +197,7 @@ def vec_symbol_paths(m, book, gold, indent="    "):
     return (
         f'{indent}<path android:pathData="{m["isnad-links"]["d"]}" android:strokeColor="{gold}" '
         f'android:strokeWidth="{m["isnad-links"]["stroke_width"]}" android:strokeLineCap="round" android:strokeLineJoin="round"/>\n'
-        f'{indent}<path android:pathData="{m["isnad-nodes"]["d"]}" android:fillColor="{gold}"/>\n'
+        f'{indent}<path android:pathData="{m["isnad-nodes"]["d"]}" android:fillColor="{gold}" android:fillType="evenOdd"/>\n'
         f'{indent}<path android:pathData="{m["book"]["d"]}" android:fillColor="{book}"/>\n'
     )
 
@@ -209,8 +219,9 @@ def generate_android(m, ar, en):
         f'        <path android:pathData="{en_d}" android:fillColor="#FF000000"/>\n    </group>\n'))
 
     # Adaptive launcher icon (108 x 108 canvas, 66-unit safe zone in the centre).
-    # Symbol content spans ~72 x 68 master units; scale 0.70 keeps it inside the safe zone.
-    s = 0.70
+    # Farthest content point (book's outer bottom corner) is ~51 master units from the centre;
+    # scale 0.62 keeps it inside the 33-unit safe-zone radius.
+    s = 0.62
     tx = 54 - 50 * s
     ty = 54 - 50 * s
     grp = f'    <group android:scaleX="{s}" android:scaleY="{s}" android:translateX="{tx:.2f}" android:translateY="{ty:.2f}">\n'
@@ -221,7 +232,7 @@ def generate_android(m, ar, en):
     write(os.path.join(APP_DRAWABLE, "ic_launcher_background.xml"),
           vector(108, 108, 108, 108, f'    <path android:pathData="M0,0h108v108h-108z" android:fillColor="{FOREST}"/>\n'))
     # Splash-screen icon (Android 12+: icon drawn inside a 160dp circle mask, 2/3 visible)
-    s2 = 0.62
+    s2 = 0.60
     t2 = 54 - 50 * s2
     write(os.path.join(APP_DRAWABLE, "splash_symbol.xml"), vector(
         108, 108, 108, 108,
@@ -244,7 +255,7 @@ ICON_MAP = {
     "ic_nav_home": ("home", False),
     "ic_nav_library": ("menu_book", False),
     "ic_nav_search": ("search", False),
-    "ic_nav_verification": ("find_in_page", False),
+    "ic_nav_verification": ("verified_user", False),
     "ic_nav_bookmarks": ("bookmark", False),
     "ic_settings": ("settings", False),
     "ic_arrow_back": ("arrow_back", True),
@@ -252,6 +263,10 @@ ICON_MAP = {
     "ic_theme_light": ("light_mode", False),
     "ic_theme_dark": ("dark_mode", False),
     "ic_theme_system": ("brightness_auto", False),
+    "ic_chevron_forward": ("chevron_right", True),
+    "ic_close": ("close", False),
+    "ic_filter": ("filter_list", False),
+    "ic_copy": ("content_copy", False),
 }
 
 

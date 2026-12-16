@@ -15,8 +15,8 @@ android {
         applicationId = "com.sanad.hadith"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0-phase1"
+        versionCode = 2
+        versionName = "0.2.0-phase2"
         // Arabic only for now; English localisation is prepared for later.
         androidResources.localeFilters += listOf("ar")
     }
@@ -78,4 +78,7 @@ dependencies {
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.compose)
     testImplementation(libs.roborazzi.junit.rule)
+    // Neutral fixture database built by the real dataset builder (tests only, never shipped).
+    testImplementation(project(":tools:dataset-builder"))
+    testImplementation(testFixtures(project(":tools:dataset-builder")))
 }

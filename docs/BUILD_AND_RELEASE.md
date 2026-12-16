@@ -44,7 +44,12 @@ This runs all automated tests (no phone needed). It should end with `BUILD SUCCE
 ```bash
 ./gradlew :app:recordRoborazziDebug --tests "com.sanad.hadith.ScreenshotTest"
 ```
-This regenerates the screen images in `docs/screenshots/phase1/`.
+This regenerates the screen images in `docs/screenshots/phase2/`.
+
+```bash
+./gradlew :tools:dataset-builder:run --args="--input <source-package-folder> --output build/datasets/content.db"
+```
+This runs the dataset builder (see `docs/DATA_IMPORT_GUIDE.md`). Use it only for sources whose licensing is verified.
 
 To install the APK on a phone connected by USB (with USB debugging on):
 ```bash
@@ -56,7 +61,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 All logo and icon files are generated from **one** master file: `branding/sanad-symbol-master.svg`.
 Run this **in the project folder** after changing the master (Python 3 required):
 ```bash
-pip install fonttools uharfbuzz
+pip install fonttools uharfbuzz   # the bold Arabic font it needs is in branding/fonts/
 npm pack @material-symbols/svg-300 && tar -xzf material-symbols-svg-300-*.tgz
 python3 branding/tools/generate_brand_assets.py --icons package/outlined
 ```

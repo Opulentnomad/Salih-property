@@ -100,6 +100,8 @@ All three fonts are distributed under the **SIL Open Font License 1.1**. This wi
 
 ## 6. Logo: geometry specification for the SVG implementation master
 
+> **Superseded on 2026-12-16** by the owner-approved identity board — see §11. The text below is kept as the original Phase 0 brief.
+
 There is no vector artwork in the repository yet (see question Q3). If none is supplied, Phase 1 creates `branding/sanad-symbol-master.svg`, marked **"Implementation master — pending owner review"**, following exactly:
 
 * **Book:** a minimalist geometric open book seen from the front. Two symmetric page planes meet at a central spine and are drawn as solid or outlined Forest Green shapes. The outer page edges are slightly raised (a shallow "V"). **No page lines, no text, no ornament.**
@@ -129,10 +131,10 @@ All colors, fonts, sizes, and shapes come from `core:designsystem` (`SanadTheme`
 
 | Item | File(s) | Status |
 |---|---|---|
-| Symbol master (single source of truth) | `branding/sanad-symbol-master.svg` | **Implementation master. Pending owner review.** |
+| Symbol master (single source of truth) | `branding/sanad-symbol-master.svg` | Replaced in Phase 2 by the approved identity (§11) |
 | Generator (derives every variant) | `branding/tools/generate_brand_assets.py` | Done |
 | Logo variants (symbol light/dark/charcoal/mono, horizontal AR light/dark/mono, stacked AR light/dark, horizontal EN light/dark) | `branding/generated/*.svg` | Generated |
-| Previews | `branding/previews/logo-variants-board.png`, `node-arrangement-options.png` | For review |
+| Previews | `branding/previews/logo-variants-board.png` | Regenerated in Phase 2 |
 | In-app logo + wordmarks | `core/designsystem/src/main/res/drawable/sanad_*.xml` | Generated |
 | Adaptive launcher icon (Forest Green background, Ivory book, Gold nodes, monochrome layer for themed icons) | `app/src/main/res/drawable/ic_launcher_*.xml`, `mipmap-anydpi/ic_launcher*.xml` | Generated |
 | Splash symbol (light/dark) | `app/src/main/res/drawable/splash_symbol*.xml` | Generated |
@@ -140,3 +142,26 @@ All colors, fonts, sizes, and shapes come from `core:designsystem` (`SanadTheme`
 | Fonts | `core/designsystem/src/main/res/font/*.ttf` + `licenses/fonts/` (OFL texts, SHA-256 sums) | Bundled |
 
 **Logo geometry chosen for review (option A, "arch of five"):** five Antique Gold nodes joined by straight links in a shallow arch, entirely **above** a two-plane geometric open book (Forest Green on light backgrounds, Ivory on dark ones). There are no page lines, no ornaments, and no tagline. Option B (three nodes) is shown in `node-arrangement-options.png` as an alternative. The wordmarks are outlined from IBM Plex Sans Arabic SemiBold ("سند") and Inter SemiBold ("SANAD").
+
+## 11. Approved identity (owner board, 2026-12-16) — implemented in Phase 2
+
+The owner approved a complete identity board and asked for it to be adopted. It was redrawn as clean vector geometry in
+`branding/sanad-symbol-master.svg` (status: **approved identity**) and every asset was regenerated from it.
+
+* **Symbol:** an open book of **three stacked, curved pages** (a deep "V" at the spine, flat outer edges), in Forest Green
+  (Ivory on dark backgrounds). Above it, a **golden Isnad network**: a large top node, two side nodes with short outward
+  stubs, a central **ring** node, and a small node resting on the spine, joined by straight gold lines.
+* **Wordmark:** "سند" in IBM Plex Sans Arabic **Bold** (outlined), with **"SANAD"** below it in Inter SemiBold, widely
+  letter-spaced, in Antique Gold. The bold font is used only by the generator (`branding/fonts/`, OFL) and is not shipped.
+* **Lockups (as on the board):** horizontal = symbol on the **left**, thin divider, word block on the right; stacked =
+  symbol above word block; English = symbol + word block; monochrome and reversed (Ivory on Forest Green) versions.
+  The in-app logo keeps the symbol on the left in every layout direction (it is artwork, not text).
+* **App icon:** Forest Green tile, Ivory pages, Gold nodes; monochrome layer for Android themed icons.
+* **Palette and fonts:** unchanged — exactly the approved five colours (+ #7A5C24 for small gold text on light backgrounds),
+  IBM Plex Sans Arabic / Noto Naskh Arabic / Inter.
+* **Supporting elements from the board now in the app:** the pointed **mihrab arch** (`ArchMotif`, deep green with gold
+  outline, node lattice and symbol) on the record-of-the-day card; the node lattice pattern; shield-with-check icon for
+  Verification; Home top bar laid out as on the board (settings, centred logo, bookmarks) with a rounded search field.
+* **Not adopted (by rule):** the board's "حديث اليوم" mock-up text placeholders — the card only ever shows a real record
+  from an installed dataset, and is hidden otherwise.
+* Minimum size: the symbol stays legible at 32px (checked on the preview board).
