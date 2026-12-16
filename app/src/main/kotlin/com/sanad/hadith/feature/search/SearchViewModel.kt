@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 
 class SearchViewModel(private val search: SearchRepository, private val library: LibraryRepository) : ViewModel() {
     var query by mutableStateOf(""); private set
-    var mode by mutableStateOf(SearchMode.ALL_WORDS_PREFIX); private set
+    var mode by mutableStateOf(SearchMode.ALL_WORDS); private set
     var collectionId by mutableStateOf<String?>(null); private set
     var chapter by mutableStateOf<Chapter?>(null); private set
     var collections by mutableStateOf<List<HadithCollection>>(emptyList()); private set

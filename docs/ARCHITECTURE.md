@@ -206,3 +206,26 @@ No percentage is ever shown as an "authenticity score". The UI shows the categor
   highlights mapped back to the original text and also bold+underlined (not colour alone).
 * **Record of the day:** `epochDay mod count` over the installed records in source order — deterministic, never generated;
   hidden when nothing is installed.
+
+## 11. Phase 3 implementation notes (2026-12-16)
+
+- **Normalizer v2** (`core:arabic`) differs from the §5 plan in two ways:
+  - Unicode NFC is not applied as a separate step. Instead, presentation forms are decomposed
+    with NFKC one character at a time, which keeps the offset map exact.
+  - Invisible format characters are removed, and Persian-keyboard letters are unified.
+
+  The builder and the app share the same code.
+- **Ranking** is rule-based: three labelled groups, source order within a group, and no numeric
+  scores. Each group is queried with its own FTS expression, and approximate words are
+  intersected one word at a time. Source order and paging are computed in
+  `RoomSearchRepository` (the record scope is cached per database). See `SEARCH_DESIGN.md`.
+- **Verification** works in three parts:
+  - `domain/verification`: the pure classifier (integer thresholds), categories and the verbatim
+    §8.E wording;
+  - `core:arabic/TokenAlignment`: LCS plus the longest run, and the highlight ranges;
+  - `data/RoomVerificationRepository`: candidate retrieval, rarest words first, run off the
+    main thread.
+
+  The thresholds are those of §5 and are still provisional. See `VERIFICATION_RULES.md`.
+- DAO: the per-page search SQL was replaced by `matchDocids`, `matchCount`,
+  `recordsInSourceOrder` and `recordsByIds`. The schema is unchanged (version 1).

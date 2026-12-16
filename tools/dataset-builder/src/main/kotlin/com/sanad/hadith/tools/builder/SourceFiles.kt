@@ -34,7 +34,7 @@ object SourceFiles {
         } catch (e: CharacterCodingException) {
             throw BuildFailure("$name: not valid UTF-8 (${e.javaClass.simpleName})")
         }
-        val body = text.removePrefix("﻿")
+        val body = text.removePrefix("\uFEFF")
         val bad = body.indexOfFirst { it == '�' || (it < ' ' && it != '\n' && it != '\r' && it != '\t') }
         if (bad >= 0) throw BuildFailure("$name: contains a replacement or control character at offset $bad (U+%04X)".format(body[bad].code))
         return body

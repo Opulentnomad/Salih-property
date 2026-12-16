@@ -5,7 +5,10 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import com.sanad.hadith.tools.builder.fixtures.NeutralFixture
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
@@ -37,7 +40,7 @@ import org.robolectric.annotation.GraphicsMode
  *    content), clearly badged as test data, to show how browsing and search look.
  *
  * Run with:  ./gradlew :app:recordRoborazziDebug --tests "com.sanad.hadith.ScreenshotTest"
- * Output:    docs/screenshots/phase2/
+ * Output:    docs/screenshots/phase3/
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -46,7 +49,7 @@ class ScreenshotTest {
     @get:Rule
     val rule = createComposeRule()
 
-    private val dir = "../docs/screenshots/phase2"
+    private val dir = "../docs/screenshots/phase3"
 
     private fun settle() {
         repeat(3) {
@@ -102,10 +105,30 @@ class ScreenshotTest {
             rule.onNodeWithTag("mode_exact_phrase").performClick()
             rule.onNodeWithTag("search_field").performTextInput("الكتاب الجديد")
             rule.awaitNode(hasTestTag("results_count")); settle(); shot("16-search-results-fixture-$s")
+            rule.onNodeWithTag("mode_all_words").performClick()
+            rule.onNodeWithTag("search_field").performTextClearance()
+            rule.onNodeWithTag("search_field").performTextInput("كتب")
+            rule.awaitNode(hasTestTag("record_fx-b:2")); settle(); shot("17-search-ranked-fixture-$s")
+            nav.top(VerificationRoute); rule.awaitNode(hasTestTag("verify_input"))
+            verify(NeutralFixture.texts[0]); rule.awaitNode(hasTestTag("verify_result_strong_textual_match"))
+            settle(); shot("21-verify-strong-fixture-$s")
+            rule.onNodeWithTag("evidence_fx-a:1").performScrollTo(); settle(); shot("22-verify-strong-evidence-fixture-$s")
+            rule.onNodeWithTag("verify_transparency").performScrollTo(); settle(); shot("23-verify-transparency-fixture-$s")
+            verify("تفتح المكتبة العامة أبوابها في الصباح"); rule.awaitNode(hasTestTag("verify_result_partial_textual_match"))
+            rule.onNodeWithTag("evidence_fx-a:2").performScrollTo(); settle(); shot("24-verify-partial-fixture-$s")
+            verify("قطة صغيرة تلعب في الحديقة الخضراء قرب النافذة"); rule.awaitNode(hasTestTag("verify_result_no_result"))
+            rule.onNodeWithTag("verify_result_no_result").performScrollTo(); settle(); shot("25-verify-none-fixture-$s")
         } finally {
             db.close()
             FixtureApp.reset()
         }
+    }
+
+    private fun verify(text: String) {
+        rule.onNodeWithTag("verify_input").performScrollTo()
+        rule.onNodeWithTag("verify_input").performTextClearance()
+        rule.onNodeWithTag("verify_input").performTextInput(text)
+        rule.onNodeWithTag("verify_button").performClick()
     }
 
     @Test fun emptyLight() = emptyApp(dark = false)

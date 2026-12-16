@@ -29,7 +29,7 @@ Acceptance:
 - 🧪 Robolectric UI tests: RTL layout direction, light and dark themes render, nav switching, content descriptions present.
 - 👤 You install the APK on a phone or emulator. It launches, shows Arabic RTL, and both themes work.
 
-## Phase 2 — Library and basic search ✅ (implemented 2026-12-16, awaiting approval)
+## Phase 2 — Library and basic search ✅ (approved 2026-12-16)
 **Status:** tasks 1–3, 5 and 6 are implemented and tested with **neutral fixtures only**. Task 4 (import a licensed
 dataset) was **not done**: no source has completed licensing/provenance verification, so nothing was imported.
 The approved brand identity (owner board, 2026-12-16) was also applied in this phase.
@@ -51,7 +51,16 @@ Acceptance:
 - 🧪 No record exists without `dataset_id` provenance. No test fixtures appear in the shipped asset.
 - 🧪 Search works with the device offline (the app has no network permission).
 
-## Phase 3 — Intelligent search and verification
+## Phase 3 — Intelligent search and verification ✅ (implemented 2026-12-16, awaiting approval)
+
+Status:
+- Normalization v2, spelling forms and prefix matching are done.
+- Ranking in three labelled groups is done.
+- The verification classifier (4 categories, category 3 inactive), highlighting, evidence and transparency are done.
+- `SEARCH_DESIGN.md` and `VERIFICATION_RULES.md` are written.
+- Synonyms: the mechanism exists but is **off**. No reviewed list exists.
+- Quality metrics: **not measured**. There is no reviewed query set.
+
 Tasks: lexical normalization v2 (variations, prefix matching), optional reviewed synonyms, ranking, the verification classifier with the four categories (category 3 is inactive without a semantic index), match highlighting, evidence display, `SEARCH_DESIGN.md`, `VERIFICATION_RULES.md`.
 
 Acceptance:

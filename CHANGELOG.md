@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.3.0-phase3] — 2026-12-16 (not released)
+### Added
+- **Verification** (spec §8.E):
+  - four categories, the 3rd (semantic) inactive;
+  - provisional, documented thresholds;
+  - candidates found through the FTS index, rarest words first;
+  - full-text or matn comparison;
+  - highlighted matching passage, original record, explanation as word counts (no percentages);
+  - references, gradings only as attributed;
+  - "what was checked" transparency card;
+  - the exact no-result wording.
+
+  See `docs/VERIFICATION_RULES.md`.
+- **Ranked search:**
+  - exact phrase → all words → approximate (spelling forms with ال and attached prefixes);
+  - every result carries a text label;
+  - no scores.
+
+  See `docs/SEARCH_DESIGN.md`.
+- Reviewed-synonyms hook: empty and off. No list has been reviewed.
+- 41 new tests (116 total), including a scan that keeps verdict words out of every UI string.
+### Changed
+- Arabic normalizer **v2**:
+  - invisible format characters removed;
+  - Persian-keyboard letters and presentation forms unified.
+
+  Datasets must be rebuilt with builder normalizer v2. None exists yet.
+- Search modes are now "all words (ranked)" and "exact phrase".
+- The Arabic limitation text uses «مختلَق» instead of the verdict term «موضوع».
+
+
 ## [0.2.0-phase2] — 2026-12-16 (not released)
 ### Added
 - `core:arabic`: Arabic search normalizer v1 with offset map, match highlighter, safe FTS query builder.

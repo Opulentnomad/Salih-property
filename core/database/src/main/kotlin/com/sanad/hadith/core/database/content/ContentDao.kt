@@ -27,6 +27,19 @@ data class HadithRow(
     @ColumnInfo(name = "canonical_text") val canonicalText: String,
 )
 
+data class RecordScope(
+    val id: Long,
+    @ColumnInfo(name = "collection_id") val collectionId: String,
+    @ColumnInfo(name = "chapter_id") val chapterId: Long?,
+)
+
+data class RecordById(
+    val id: Long,
+    @Embedded val row: HadithRow,
+    @ColumnInfo(name = "matn_text") val matnText: String?,
+    @ColumnInfo(name = "canonical_reference") val canonicalReference: String,
+)
+
 data class NarratorRow(
     @ColumnInfo(name = "name_ar") val nameAr: String,
     val role: String,
@@ -116,35 +129,28 @@ interface ContentDao {
     suspend fun gradings(hadithId: Long): List<ScholarlyGradingEntity>
 
     // ---------------------------------------------------------------- search (FTS4)
-    // :match must come from FtsQuery.build (letters/digits only). Results keep source order;
-    // relevance ranking is Phase 3.
-    @Query(
-        """SELECT h.key, h.collection_id, c.name_ar AS collection_name, h.hadith_number, h.sort_index, h.canonical_text
-           FROM hadith_fts JOIN hadith h ON h.id = hadith_fts.docid JOIN collection c ON c.id = h.collection_id
-           WHERE hadith_fts MATCH :match AND (:collectionId IS NULL OR h.collection_id = :collectionId)
-           ORDER BY c.sort_index, h.sort_index LIMIT :limit OFFSET :offset""",
-    )
-    suspend fun search(match: String, collectionId: String?, limit: Int, offset: Int): List<HadithRow>
+    // :match must come from FtsQuery (letters/digits plus our own quotes, * and OR).
+    // Ranking and filtering happen in RoomSearchRepository (docs/SEARCH_DESIGN.md).
+    @Query("SELECT docid FROM hadith_fts WHERE hadith_fts MATCH :match")
+    suspend fun matchDocids(match: String): List<Long>
 
-    @Query(
-        """SELECT COUNT(*) FROM hadith_fts JOIN hadith h ON h.id = hadith_fts.docid
-           WHERE hadith_fts MATCH :match AND (:collectionId IS NULL OR h.collection_id = :collectionId)""",
-    )
-    suspend fun searchCount(match: String, collectionId: String?): Int
+    @Query("SELECT COUNT(*) FROM hadith_fts WHERE hadith_fts MATCH :match")
+    suspend fun matchCount(match: String): Int
 
+    /** Every record id with its collection and chapter, in source order (collection, then position). */
     @Query(
-        """SELECT h.key, h.collection_id, c.name_ar AS collection_name, h.hadith_number, h.sort_index, h.canonical_text
-           FROM hadith_fts JOIN hadith h ON h.id = hadith_fts.docid JOIN collection c ON c.id = h.collection_id
-           WHERE hadith_fts MATCH :match AND h.chapter_id IN (:chapterIds)
-           ORDER BY c.sort_index, h.sort_index LIMIT :limit OFFSET :offset""",
+        """SELECT h.id, h.collection_id, h.chapter_id FROM hadith h JOIN collection c ON c.id = h.collection_id
+           ORDER BY c.sort_index, h.sort_index""",
     )
-    suspend fun searchInChapters(match: String, chapterIds: List<Long>, limit: Int, offset: Int): List<HadithRow>
+    suspend fun recordsInSourceOrder(): List<RecordScope>
 
+    /** At most a few dozen ids per call (one page, or verification candidates). */
     @Query(
-        """SELECT COUNT(*) FROM hadith_fts JOIN hadith h ON h.id = hadith_fts.docid
-           WHERE hadith_fts MATCH :match AND h.chapter_id IN (:chapterIds)""",
+        """SELECT h.id, h.key, h.collection_id, c.name_ar AS collection_name, h.hadith_number, h.sort_index,
+                  h.canonical_text, h.matn_text, h.canonical_reference
+           FROM hadith h JOIN collection c ON c.id = h.collection_id WHERE h.id IN (:ids)""",
     )
-    suspend fun searchInChaptersCount(match: String, chapterIds: List<Long>): Int
+    suspend fun recordsByIds(ids: List<Long>): List<RecordById>
 }
 
 data class ChapterLink(val id: Long, @ColumnInfo(name = "parent_id") val parentId: Long?)

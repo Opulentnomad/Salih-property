@@ -111,7 +111,7 @@ fun SanadApp(navController: NavHostController = rememberNavController()) {
             }
             composable<HadithRoute> { entry -> HadithDetailScreen(entry.toRoute<HadithRoute>().key, onBack = back) }
             composable<SearchRoute> { SearchScreen(onOpenRecord = openRecord) }
-            composable<VerificationRoute> { VerificationScreen() }
+            composable<VerificationRoute> { VerificationScreen(onOpenRecord = openRecord) }
             composable<BookmarksRoute> { BookmarksScreen() }
             composable<SettingsRoute> { SettingsScreen(onBack = { navController.popBackStack() }) }
         }

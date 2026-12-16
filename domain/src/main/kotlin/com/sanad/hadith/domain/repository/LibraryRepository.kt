@@ -29,7 +29,7 @@ interface LibraryRepository {
     suspend fun hadithForDay(epochDay: Long): HadithSummary?
 }
 
-/** Phase 2 lexical search over the installed dataset (works fully offline). */
+/** Lexical search over the installed dataset (works fully offline). Ranking: docs/SEARCH_DESIGN.md. */
 interface SearchRepository {
     suspend fun search(query: SearchQuery, offset: Int, limit: Int): SearchPage
 }

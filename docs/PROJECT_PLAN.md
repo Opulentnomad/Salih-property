@@ -97,8 +97,9 @@ The other documents required by spec §16 (SEARCH_DESIGN, VERIFICATION_RULES, DA
 |---|---|---|
 | 0 — Planning | Approved | 2026-12-16 |
 | 1 — Android foundation | Approved | 2026-12-16 |
-| 2 — Library and basic search | Implemented and tested (fixtures only), awaiting approval | 2026-12-16 |
-| 3–6 | Not started | — |
+| 2 — Library and basic search | Approved | 2026-12-16 |
+| 3 — Intelligent search and verification | Implemented and tested (fixtures only), awaiting approval | 2026-12-16 |
+| 4–6 | Not started | — |
 
 ## 8. Owner decisions recorded at Phase 0 approval (2026-12-16)
 

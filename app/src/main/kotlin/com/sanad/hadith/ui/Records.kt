@@ -1,5 +1,6 @@
 package com.sanad.hadith.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -61,9 +62,11 @@ fun RecordCard(
     modifier: Modifier = Modifier,
     text: AnnotatedString = AnnotatedString(record.text),
     maxLines: Int = 6,
+    label: String? = null,
 ) {
     SanadCard(onClick = onClick, modifier = modifier.fillMaxWidth().testTag("record_${record.key}")) {
         Column(verticalArrangement = Arrangement.spacedBy(SanadSpacing.xs)) {
+            if (label != null) MatchLabel(label)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(R.string.record_meta, record.collectionName, record.number),
@@ -85,6 +88,19 @@ fun RecordCard(
             )
         }
     }
+}
+
+/** A small text label (never colour alone) describing how a record matched. */
+@Composable
+fun MatchLabel(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = modifier
+            .background(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.shapes.small)
+            .padding(horizontal = SanadSpacing.xs, vertical = 2.dp),
+    )
 }
 
 @Composable

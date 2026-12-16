@@ -7,8 +7,14 @@ enum class MatchMode {
     /** All words, in this order, next to each other (the whole phrase). */
     EXACT_PHRASE,
 
-    /** Every word must appear; each query word may be the beginning of a longer word. */
-    ALL_WORDS_PREFIX,
+    /** Every word must appear as a whole word, in any order. */
+    ALL_WORDS,
+
+    /**
+     * Every word must appear in one of its spelling forms ([ArabicVariants.forms]: with or without
+     * ال and attached prefixes), and may be the beginning of a longer word. Approximate.
+     */
+    APPROXIMATE,
 }
 
 /**
@@ -33,10 +39,16 @@ object MatchHighlighter {
                     }
                 }
             }
-            MatchMode.ALL_WORDS_PREFIX -> for ((s, e) in words) {
-                val word = norm.text.substring(s, e)
-                val token = q.filter { word.startsWith(it) }.maxByOrNull { it.length } ?: continue
-                hits += s to s + token.length
+            MatchMode.ALL_WORDS -> for ((s, e) in words) {
+                if (norm.text.substring(s, e) in q) hits += s to e
+            }
+            MatchMode.APPROXIMATE -> {
+                val forms = q.flatMap { ArabicVariants.forms(it) }.distinct()
+                for ((s, e) in words) {
+                    val word = norm.text.substring(s, e)
+                    val form = forms.filter { word.startsWith(it) }.maxByOrNull { it.length } ?: continue
+                    hits += s to s + form.length
+                }
             }
         }
         return hits.map { (s, e) -> toOriginal(original, norm, s, e) }

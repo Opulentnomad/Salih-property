@@ -84,16 +84,16 @@
 
     <!-- Search -->
     <string name="search_mode_phrase">عبارة مطابقة</string>
-    <string name="search_mode_prefix">كل الكلمات</string>
-    <string name="search_mode_help_phrase">يبحث عن الكلمات متجاورة وبالترتيب نفسه.</string>
-    <string name="search_mode_help_prefix">يبحث عن السجلات التي تحتوي كل الكلمات، ولو كانت الكلمة بداية كلمة أطول.</string>
+    <string name="search_mode_all_words">كل الكلمات</string>
+    <string name="search_mode_help_phrase">يعرض فقط السجلات التي ترد فيها الكلمات متجاورة وبالترتيب نفسه.</string>
+    <string name="search_mode_help_all_words">يعرض السجلات التي تحتوي كل الكلمات: العبارة المطابقة أولاً، ثم كل الكلمات كاملة، ثم المطابقة التقريبية (مع «ال» أو حروف متصلة مثل و ف ب ل، أو بداية كلمة أطول).</string>
     <string name="search_filter_all_collections">كل المجموعات</string>
     <string name="search_filter_all_chapters">كل الأبواب</string>
     <string name="search_results_count">عدد النتائج: %1$d</string>
     <string name="search_no_results_title">لم يُعثر على نتائج</string>
     <string name="search_no_results_body">لم يُعثر على نص مطابق في المجموعات المثبتة على جهازك. وعدم وجود نتيجة لا يعني أن النص غير موجود أو غير صحيح؛ فقد يختلف اللفظ، أو يكون في مصدر غير مثبت.</string>
     <string name="search_how_title">كيف يعمل البحث</string>
-    <string name="search_how_body">يتجاهل البحث التشكيل واختلاف أشكال الهمزة والألف المقصورة والتاء المربوطة، ويعرض النتائج بترتيب المصادر دون أي ترتيب حسب الأهمية أو نسب تشابه.</string>
+    <string name="search_how_body">يتجاهل البحث التشكيل واختلاف أشكال الهمزة والألف المقصورة والتاء المربوطة. تُرتَّب النتائج في مجموعات واضحة: عبارة مطابقة، ثم كل الكلمات، ثم مطابقة تقريبية، وداخل كل مجموعة بترتيب المصادر. لا تُستعمل أرقام أو نسب تشابه، ولا مرادفات (لا توجد قائمة مرادفات مراجَعة بعد).</string>
     <string name="search_field_label">اكتب كلمة أو عبارة</string>
     <string name="search_unavailable_title">البحث غير متاح بعد</string>
     <string name="search_unavailable_body">يبحث سند في المجموعات المثبتة على جهازك فقط، ولا توجد مجموعة مثبتة حالياً.</string>
@@ -108,10 +108,10 @@
     <string name="verify_results_title">أنواع النتائج</string>
     <string name="verify_result_strong">تطابق نصي قوي</string>
     <string name="verify_result_partial">تطابق نصي جزئي</string>
-    <string name="verify_result_semantic">تشابه في المعنى دون تطابق نصي (غير متاح في هذا الإصدار)</string>
+    <string name="verify_result_semantic">تشابه في المعنى دون تطابق نصي (غير مفعّل في هذا الإصدار)</string>
     <string name="verify_result_none">لم يُعثر على نتيجة</string>
     <string name="verify_limitation_title">حدود التحقق</string>
-    <string name="verify_limitation_body">عدم العثور على نتيجة في قاعدة البيانات المثبتة لا يثبت أن النص موضوع أو غير صحيح؛ فقد لا تحتوي قاعدة البيانات على المصدر أو الرواية ذات الصلة. ولا يُصدر سند أحكاماً على صحة الأحاديث، ولا يعرض نسب التشابه بوصفها حكماً بالصحة.</string>
+    <string name="verify_limitation_body">عدم العثور على نتيجة في قاعدة البيانات المثبتة لا يُثبت أن النص مختلَق أو غير ثابت؛ فقد لا تحتوي قاعدة البيانات على المصدر أو الرواية ذات الصلة. ولا يُصدر سند أحكاماً على الأحاديث، ولا يعرض نسب تشابه، فالتطابق النصي ليس حكماً على ثبوت الحديث.</string>
 
     <!-- Bookmarks -->
     <string name="bookmarks_empty_title">لا توجد محفوظات بعد</string>
@@ -129,4 +129,45 @@
     <string name="settings_version">الإصدار &#x2066;%1$s&#x2069;</string>
     <string name="settings_licenses_title">تراخيص الخطوط والأيقونات</string>
     <string name="settings_licenses_body">الخطوط IBM Plex Sans Arabic وNoto Naskh Arabic وInter مرخّصة بموجب SIL Open Font License 1.1. أيقونات Material Symbols مرخّصة بموجب Apache License 2.0.</string>
+
+    <!-- Search match labels (spec §8.D: exact and approximate matches are always told apart) -->
+    <string name="search_kind_exact">عبارة مطابقة</string>
+    <string name="search_kind_all_words">كل الكلمات</string>
+    <string name="search_kind_approximate">مطابقة تقريبية</string>
+
+    <!-- Verification (spec §8.E). Arabic translations of the exact specification wording. -->
+    <string name="verify_running">جارٍ المقارنة بالسجلات المثبتة…</string>
+    <string name="verify_result_heading">نتيجة التحقق</string>
+    <string name="verify_strong_body">النص المُدخل يطابق إلى حدٍّ كبير سجلَّ حديثٍ معروفاً.</string>
+    <string name="verify_partial_body">النص المُدخل يطابق جزءاً من حديثٍ معروف.</string>
+    <string name="verify_semantic_body">هذه النتيجة تشابهٌ في المعنى، وليست تأكيداً أن الصيغة المُدخلة حديثٌ ثابت.</string>
+    <string name="verify_none_title">لم يُعثر على حديثٍ مطابق في قاعدة البيانات المثبتة حالياً.</string>
+    <string name="verify_none_body">وهذا لا يُثبت أن النص مختلَق أو غير ثابت؛ فقد لا تحتوي قاعدة البيانات على المصدر أو الرواية ذات الصلة.</string>
+    <string name="verify_matches_heading">السجلات المطابقة</string>
+    <string name="verify_matching_passage">المقطع المطابق</string>
+    <string name="verify_original_record">نص السجل الأصلي</string>
+    <string name="verify_compared_full">قورن النص بنص السجل كاملاً، لأن المصدر لا يفصل الإسناد عن المتن.</string>
+    <string name="verify_compared_matn">قورن النص بالمتن كما يفصله المصدر.</string>
+    <string name="verify_explain_title">ما الذي تطابق</string>
+    <string name="verify_explain_in_order">كلمات نصك الموجودة في السجل بالترتيب نفسه: %1$d من %2$d</string>
+    <string name="verify_explain_run">أطول مقطع متصل متطابق (عدد الكلمات): %1$d</string>
+    <string name="verify_explain_coverage">ما يغطيه التطابق من كلمات السجل: %1$d من %2$d</string>
+    <string name="verify_grading_title">الحكم المتوفر</string>
+    <string name="verify_open_record">فتح السجل كاملاً</string>
+    <string name="verify_show_full">عرض النص كاملاً</string>
+    <string name="verify_show_less">عرض أقل</string>
+    <string name="verify_transparency_title">ما الذي جرى فحصه</string>
+    <string name="verify_t_collections">المجموعات التي بُحث فيها</string>
+    <string name="verify_t_match_type">نوع المطابقة</string>
+    <string name="verify_t_supporting">السجل الداعم</string>
+    <string name="verify_t_supporting_none">لا يوجد</string>
+    <string name="verify_t_grading">هل يوجد حكم منسوب؟</string>
+    <string name="verify_t_grading_yes">نعم، ويُعرض كما ورد في البيانات مع نسبته</string>
+    <string name="verify_t_grading_no">لا يوجد حكم منسوب في البيانات المثبتة</string>
+    <string name="verify_t_limits">حدود هذه النتيجة</string>
+    <string name="verify_limit_installed_only">قورن النص بالسجلات المثبتة على جهازك فقط.</string>
+    <string name="verify_limit_semantic_off">المقارنة بالمعنى غير مفعّلة، فإذا اختلف لفظ النص كثيراً عن لفظ السجل فلن يظهر.</string>
+    <string name="verify_limit_no_percent">لا تُعرض نسب مئوية، فالتطابق النصي ليس حكماً على ثبوت الحديث.</string>
+    <string name="verify_limit_truncated">النص طويل، فقورنت أول %1$d كلمة منه فقط.</string>
+    <string name="verify_limit_short">النص قصير؛ يحتاج التطابق الجزئي إلى %1$d كلمات متتالية على الأقل.</string>
 </resources>

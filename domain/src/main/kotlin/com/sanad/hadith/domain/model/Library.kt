@@ -80,13 +80,31 @@ data class HadithDetail(
     val provenance: Provenance,
 )
 
-/** How the words of a search are matched (Phase 2: lexical only, no ranking, no semantics). */
+/** What the user asked for. */
 enum class SearchMode {
-    /** The exact phrase: these words, in this order, next to each other. */
+    /** Only the exact phrase: these words, in this order, next to each other. */
     EXACT_PHRASE,
 
-    /** Every word must appear; each word may be the beginning of a longer word. */
-    ALL_WORDS_PREFIX,
+    /**
+     * Every word must appear. Results are grouped (spec §8.D ranking): exact phrase first,
+     * then all words as whole words, then approximate spelling forms (see [MatchKind]).
+     */
+    ALL_WORDS,
+}
+
+/**
+ * How a result matched, so exact and approximate matches are always told apart (spec §8.D).
+ * This is a description of the TEXT match only — never a score and never a judgement on the record.
+ */
+enum class MatchKind {
+    /** The words appear next to each other, in the same order. */
+    EXACT_PHRASE,
+
+    /** Every word appears as a whole word, not necessarily together. */
+    ALL_WORDS,
+
+    /** Every word appears in a spelling form: with or without ال or an attached prefix, or as the start of a longer word. */
+    APPROXIMATE,
 }
 
 data class SearchQuery(
@@ -100,6 +118,11 @@ data class SearchQuery(
 /** A highlighted span [start, end) inside [SearchHit.snippet]. */
 data class Highlight(val start: Int, val end: Int)
 
-data class SearchHit(val hadith: HadithSummary, val snippet: String, val highlights: List<Highlight>)
+data class SearchHit(
+    val hadith: HadithSummary,
+    val snippet: String,
+    val highlights: List<Highlight>,
+    val matchKind: MatchKind,
+)
 
 data class SearchPage(val hits: List<SearchHit>, val total: Int, val nextOffset: Int?)

@@ -12,6 +12,22 @@ Manual testing on a real phone or emulator is still required (see the report for
 
 Run everything **in the project folder**: `./gradlew test`.
 
+## Phase 3 results (2026-12-16): 116 tests, 0 failures
+
+New or changed in Phase 3 (earlier tests still pass; the search tests were updated for ranking):
+
+| Module | Test class | Tests | What it proves |
+|---|---|---|---|
+| core:arabic | `ArabicV2Test` | 14 | **Normalizer v2:** invisible characters do not split words; Persian-keyboard letters and presentation forms unified; the offset map stays valid. Token ranges point at the original words. Spelling forms add ال and prefixes. A one-word OR expression contains no injectable syntax. Synonyms are empty and off. All-words and approximate highlighting. **Word alignment:** identical texts, in-order count, longest run, reversed order, strict equality, joined highlight ranges, empty input. |
+| domain | `VerificationClassifierTest` | 9 | Exact boundaries for **strong** (90 % in order / 80 % record coverage) and **partial** (run ≥ 5 / ≥ 60 %), just-below cases, short inputs, empty inputs; **category 3 is never produced** (exhaustive grid); category order; **verbatim §8.E wording**. |
+| data | `VerificationRepositoryTest` | 8 | Whole record → strong, with an empty grading list (none in the data) and the source reference. Diacritics and punctuation differences → still strong. Part of a record → partial, with the exact highlighted passage. Unrelated text → no result. A short phrase → no result, flagged as too short. Reordered words → not strong. Long input is truncated and says so. A separated matn is compared on its own. **Every supporting record is re-read from the installed DB by key.** |
+| data | `LibraryAndSearchRepositoryTest` | 11 (+3) | Ranking puts an exact match before an approximate one, against source order, and labels every hit. The all-words group. Spelling forms ("كتاب جديد" finds "الكتاب الجديد" as approximate). FTS operators typed by the user are inert. |
+| app | `VerificationUiTest` | 4 | The verification screen shows strong evidence with "no grading in dataset" and the transparency card, the partial passage highlighted, and the **exact Arabic no-result wording**. Search shows the exact and approximate labels. |
+| app | `VerdictWordsTest` | 3 | **No UI string contains a verdict word** (موضوع، ضعيف، صحيح قطعاً، مكذوب، …), checked after normalization. No percentages in verification strings. `VERIFICATION_RULES.md` contains the verbatim specification wording. |
+| app | `ScreenshotTest` | 4 | Now writes to `docs/screenshots/phase3/` and adds the ranked search and the verification screens (strong, evidence, transparency, partial, no result). |
+
+Search-quality metrics: **not measured.** No reviewed query set exists, and none is claimed.
+
 ## Phase 2 results (2026-12-16): 75 tests, 0 failures
 
 New or changed in Phase 2 (the Phase 1 tests below still pass):
@@ -61,5 +77,5 @@ Also checked manually by inspecting the built APK with `aapt2`: the package is `
 * TalkBack screen-reader walkthrough, large font scaling, and tablets / multiple screen sizes → Phase 6.
 * Airplane-mode test → there is nothing online to break yet (no network permission). A formal test comes in Phase 6.
 * Import of a **real** licensed dataset → not possible yet (no source approved). Performance with a full-size collection (tens of thousands of records) is therefore **not measured**.
-* Verification feature tests → Phase 3.
+* Verification has been tested only on neutral fixture text. Its behaviour on real Hadith data, including the thresholds, is **not measured**.
 * Search quality metrics → only with a reviewed test corpus. **Not measured. No numbers are claimed.**

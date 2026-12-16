@@ -46,7 +46,7 @@ class ArabicNormalizerTest {
 
     @Test fun highlightPrefixWords() {
         val text = "المكتبات والكتب كثيرة"
-        val r = MatchHighlighter.ranges(text, "المكت كثير", MatchMode.ALL_WORDS_PREFIX)
+        val r = MatchHighlighter.ranges(text, "المكت كثير", MatchMode.APPROXIMATE)
         assertEquals(listOf("المكت", "كثير"), r.map { text.substring(it.start, it.end) })
     }
 
@@ -56,13 +56,13 @@ class ArabicNormalizerTest {
 
     @Test fun ftsQueryIsSafe() {
         assertEquals("\"الكتاب الجديد\"", FtsQuery.build("الكِتَابُ \"الجديد\"", MatchMode.EXACT_PHRASE))
-        assertEquals("كتب* or* near*", FtsQuery.build("كتب* OR NEAR -", MatchMode.ALL_WORDS_PREFIX))
-        assertNull(FtsQuery.build(" ،.!؟ \"*", MatchMode.ALL_WORDS_PREFIX))
+        assertEquals("كتب* or* near*", FtsQuery.build("كتب* OR NEAR -", MatchMode.APPROXIMATE))
+        assertNull(FtsQuery.build(" ،.!؟ \"*", MatchMode.APPROXIMATE))
     }
 
     @Test fun snippetKeepsRangesAligned() {
         val text = "كلمة ".repeat(80) + "هدف" + " نهاية".repeat(80)
-        val ranges = MatchHighlighter.ranges(text, "هدف", MatchMode.ALL_WORDS_PREFIX)
+        val ranges = MatchHighlighter.ranges(text, "هدف", MatchMode.APPROXIMATE)
         val (snip, shifted) = MatchHighlighter.snippet(text, ranges)
         assertTrue(snip.startsWith("… ") && snip.endsWith(" …"))
         assertEquals("هدف", snip.substring(shifted[0].start, shifted[0].end))

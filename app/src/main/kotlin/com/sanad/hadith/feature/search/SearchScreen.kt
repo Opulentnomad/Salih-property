@@ -40,6 +40,7 @@ import com.sanad.hadith.core.designsystem.component.InfoNotice
 import com.sanad.hadith.core.designsystem.theme.LocalSanadTypography
 import com.sanad.hadith.core.designsystem.theme.SanadSpacing
 import com.sanad.hadith.domain.model.DatasetStatus
+import com.sanad.hadith.domain.model.MatchKind
 import com.sanad.hadith.domain.model.SearchMode
 import com.sanad.hadith.ui.LazyScreenFrame
 import com.sanad.hadith.ui.LoadMoreFooter
@@ -52,8 +53,9 @@ import com.sanad.hadith.ui.highlighted
 import com.sanad.hadith.core.designsystem.R as DsR
 
 /**
- * Lexical search over the installed dataset, fully offline: exact phrase or all words
- * (word beginnings), optionally limited to a collection or a chapter. Matches are highlighted.
+ * Lexical search over the installed dataset, fully offline: exact phrase, or all words ranked in
+ * labelled groups (exact phrase → all words → approximate), optionally limited to a collection or a
+ * chapter. Matches are highlighted and every result says how it matched.
  * Semantic search stays disabled until a reviewed local embedding dataset exists.
  */
 @Composable
@@ -102,7 +104,19 @@ fun SearchScreen(onOpenRecord: (String) -> Unit) {
             }
         }
         items(vm.hits, key = { it.hadith.key }) { hit ->
-            RecordCard(hit.hadith, onClick = { onOpenRecord(hit.hadith.key) }, text = highlighted(hit.snippet, hit.highlights), maxLines = 10)
+            RecordCard(
+                hit.hadith,
+                onClick = { onOpenRecord(hit.hadith.key) },
+                text = highlighted(hit.snippet, hit.highlights),
+                maxLines = 10,
+                label = stringResource(
+                    when (hit.matchKind) {
+                        MatchKind.EXACT_PHRASE -> R.string.search_kind_exact
+                        MatchKind.ALL_WORDS -> R.string.search_kind_all_words
+                        MatchKind.APPROXIMATE -> R.string.search_kind_approximate
+                    },
+                ),
+            )
         }
         if (vm.hits.isNotEmpty()) item { LoadMoreFooter(vm.loading, vm.nextOffset != null, vm::loadMore) }
         item { InfoNotice(DsR.drawable.ic_info, stringResource(R.string.search_how_title), stringResource(R.string.search_how_body)) }
@@ -118,7 +132,7 @@ private fun SemanticNotice() =
 private fun ModeSelector(mode: SearchMode, onChange: (SearchMode) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(SanadSpacing.xxs)) {
         val modes = listOf(
-            SearchMode.ALL_WORDS_PREFIX to R.string.search_mode_prefix,
+            SearchMode.ALL_WORDS to R.string.search_mode_all_words,
             SearchMode.EXACT_PHRASE to R.string.search_mode_phrase,
         )
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
@@ -132,7 +146,7 @@ private fun ModeSelector(mode: SearchMode, onChange: (SearchMode) -> Unit) {
             }
         }
         Text(
-            stringResource(if (mode == SearchMode.EXACT_PHRASE) R.string.search_mode_help_phrase else R.string.search_mode_help_prefix),
+            stringResource(if (mode == SearchMode.EXACT_PHRASE) R.string.search_mode_help_phrase else R.string.search_mode_help_all_words),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
