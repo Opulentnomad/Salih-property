@@ -101,24 +101,35 @@ Confirmed so far: the corpus-level license is **CC BY-NC-SA 4.0** (`licenses/ope
 
 **Update 2026-12-16 (after Phase 6):** the latest corpus release is **OpenITI 2025.1.9**, announced by KITAB on 2026-02-12 (kitab-project.org/OpenITI-Release-version-2025-1-9). It has 13,320 Arabic text files and is published on Zenodo (record 17767721). Each file's edition and annotation status is only in the corpus metadata, which is in the `OpenITI/RELEASE` GitHub repository and the KITAB metadata application. Neither is reachable from the build machine: attaching the repository was refused, and the metadata server is not on the allowed list. **No file names are guessed here.**
 
-**How the owner can find the files (in a normal browser, about 15 minutes):**
-1. Open **kitab-project.org/metadata** (the corpus metadata search).
-2. Search, in Latin letters, for `Bukhari`, then `Muslim`, then `Nawawi`.
-3. For each book, copy into the table below: the full **version URI** (it looks like `0256Bukhari.Sahih.<source>-ara1`), the **source** (for example Shamela with its number), the **annotation status** and the **word count**. If a book has several versions, copy every one; the version marked as primary is usually the better choice.
-4. Open zenodo.org/records/17767721 and confirm that its licence field says **CC BY-NC-SA 4.0**. Take a screenshot.
+**Update (same day): metadata read.** The owner allowed read access to `OpenITI/RELEASE`. Only the metadata was read: `metadata/OpenITI_metadata_2025-1-9.tsv` and each version's `.yml` file, at commit `cfc4157a3cf2054c0888f133970a4eaa3e22e58c` (2026-02-09). **No Hadith text was downloaded or added to this repository.**
 
-| Book | Version URI | Source edition | Annotation status | Words |
-|---|---|---|---|---|
-| Sahih al-Bukhari | ⏳ | ⏳ | ⏳ | ⏳ |
-| Sahih Muslim | ⏳ | ⏳ | ⏳ | ⏳ |
-| al-Nawawi's Forty | ⏳ | ⏳ | ⏳ | ⏳ |
+"Primary" (`pri`) is the version OpenITI itself chose as the best for each book. "Annotated" means a person checked the file against a printed copy (status `completed` or `mARkdown`).
+
+| Book | Version URI | Printed edition (from metadata) | OpenITI status | Annotated? | Words | Annotator's notes |
+|---|---|---|---|---|---|---|
+| Sahih al-Bukhari | `0256Bukhari.Sahih.JK000110-ara1` | ed. Mustafa Dib al-Bugha, Dar Ibn Kathir / al-Yamama, Beirut 1407/1987 (OCLC 54146380) | **pri** | Yes (2020-05-15) | 609,626 | Collated against a later reprint, so page and heading numbers differ. Some sentences after chapter titles are inconsistently part of the title. Footnotes and indexes were removed (2023). |
+| Sahih al-Bukhari | `0256Bukhari.Sahih.Shamela0001681-ara1` | ed. Muhammad Zuhayr al-Nasir, Dar Tawq al-Najat (photo of the Sultaniyya, with Muhammad Fuad Abd al-Baqi's numbering) | sec | No | 611,147 | — |
+| Sahih al-Bukhari | `0256Bukhari.Sahih.Shia001715Vols-ara1` | 1401/1981 (no other details) | sec | No | 594,004 | — |
+| Sahih Muslim | `0261Muslim.Sahih.Shamela0001727-ara1` | OCLC 1158880746 | **pri** | Yes (2021-10-26) | 505,827 | The text generally matches the print. The pagination has repeats, and "the annotation system is off because of the numbering of the hadiths themselves". Some headings were added by typists (marked `*`). Footnotes were removed (2023). |
+| Sahih Muslim | `0261Muslim.Sahih.JK000109-ara1` | ed. Muhammad Fuad Abd al-Baqi, Dar Ihya al-Turath al-Arabi, Beirut | sec | No | 513,017 | — |
+| Sahih Muslim | `0261Muslim.Sahih.ShamAY0033938-ara2` | photo of the Istanbul print of 1334 AH, Dar al-Jil, Beirut | sec | No | 510,969 | — |
+| Sahih Muslim | `0261Muslim.Sahih.Shia001723Vols-ara3` | (none) | sec | No | 485,998 | — |
+| al-Nawawi's Forty | `0676Nawawi.ArbacunaNawawiyya.Shamela0012836-ara1` | Dar al-Minhaj, Beirut | **pri** | Yes (2020-06-04) | 3,464 | Based on three manuscripts. **Missing parts:** the opening paragraph that names the author, and the conclusion. The topic phrase before each hadith is missing. |
+| al-Nawawi's Forty | `0676Nawawi.ArbacunaNawawiyya.Sham19Y0147927-ara2` | ed. al-Sharbini b. Fayiq al-Sharbini | sec | No | 6,473 | — |
+
+**What this means for SANAD (not a decision; the owner decides):**
+- All three books exist in OpenITI with an annotated primary version, under the corpus licence CC BY-NC-SA 4.0. None is marked as uncorrected OCR.
+- **Numbering is the main risk.** OpenITI does not give a reliable hadith number for these files. The Muslim annotator says so directly, and the Bukhari primary version is the al-Bugha edition, whose numbering differs from other editions. SANAD must never invent numbers. So before any import, the hadith numbers must be shown to come from the printed edition's own text, or the app must show "number not given".
+- **Nawawi's Forty (primary version) is incomplete**, as its annotator notes: the opening and conclusion are missing. Any use must say so.
+- Gradings: these files contain only the books themselves. Footnotes, where editors' gradings usually are, were removed, so no grading may be shown from them.
+- The release file names, the commit and the metadata row are recorded above, so the exact source can be cited.
 
 Still to verify **per file**, before any import:
 | Check | Status |
 |---|---|
-| Identify the exact OpenITI text URIs (author / book / version) for Bukhari, Muslim and Nawawi 40 | ⏳ The owner fills in the table above, or allows the session to read `OpenITI/RELEASE`. |
+| Identify the exact OpenITI text URIs (author / book / version) for Bukhari, Muslim and Nawawi 40 | ✅ Done 2026-12-16 from the 2025.1.9 metadata (table above). The owner chooses which version per book. |
 | Confirm each file's release version, and that the release record (Zenodo) carries CC BY-NC-SA 4.0 | ⏳ zenodo.org blocks automated access from the build machine. The owner checks it in a browser. |
-| Record each file's source edition (e.g. which Shamela edition / printed edition) and annotation status | ⏳ |
+| Record each file's source edition (e.g. which Shamela edition / printed edition) and annotation status | ✅ From the metadata (table above). Some secondary versions give no edition. |
 | Confirm the numbering scheme and record count against the printed edition | ⏳ |
 | Proofread a random sample against the printed edition | ⏳ Needs a qualified reviewer, or the owner with the printed book |
 | Attribution wording for the app's "About this data" screen | ⏳ |

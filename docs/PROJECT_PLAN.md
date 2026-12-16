@@ -90,7 +90,8 @@ The other documents required by spec §16 (SEARCH_DESIGN, VERIFICATION_RULES, DA
 - [x] Owner review of Phase 5 — approved
 - [x] Phase 6: release build (R8, AAB, signing setup), licences screen, screen-size and accessibility audit, performance, reports, 173 tests
 - [x] Owner review of Phase 6 — approved (all six planned phases complete)
-- [ ] **Track B: pick the exact OpenITI files** ← current step (see `DATA_SOURCES_AND_LICENSES.md` §7)
+- [x] Track B: exact OpenITI files and editions identified from the 2025.1.9 metadata
+- [ ] **Owner chooses one version per book, and confirms the Zenodo licence field in a browser** ← current step
 - [ ] Owner creates the release key (`BUILD_AND_RELEASE.md` §5.2) and keeps two backups
 - [ ] Owner runs `MANUAL_TEST_CHECKLIST.md` on a real phone
 - [ ] Owner creates the dataset signing key (`keygen`, `DATASET_PACKAGE.md` §4) and keeps the private key offline
