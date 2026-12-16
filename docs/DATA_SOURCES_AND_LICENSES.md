@@ -124,6 +124,22 @@ Confirmed so far: the corpus-level license is **CC BY-NC-SA 4.0** (`licenses/ope
 - Gradings: these files contain only the books themselves. Footnotes, where editors' gradings usually are, were removed, so no grading may be shown from them.
 - The release file names, the commit and the metadata row are recorded above, so the exact source can be cited.
 
+**Owner decision (2026-12-16): use the OpenITI primary versions** — `0256Bukhari.Sahih.JK000110-ara1`, `0261Muslim.Sahih.Shamela0001727-ara1` and `0676Nawawi.ArbacunaNawawiyya.Shamela0012836-ara1`.
+
+**Structure check of the chosen files (counts only).** The files were read in a working folder outside the project. No text was copied into the app or this repository.
+
+| File | Paragraphs | Headings | Hadith markers | Numbers from the edition | Can records be split without guessing? |
+|---|---|---|---|---|---|
+| Bukhari (primary) | 8,226 | 4,059 (100 books, 3,596 chapters, 363 sub-chapters) | none | **none.** No paragraph starts with a number; only 414 paragraphs start with a transmission formula. | **No.** The hadith boundaries and the al-Bugha numbers are not in the file. |
+| Muslim (primary) | 7,762 | 1,445 (56 books, 1,389 chapters) | none | **Partly.** 400 paragraph starts carry a number (up to 2920), and 7,605 inline "N -" numbers restart inside each book. The annotator also notes that the numbering is off. | **Not yet.** It needs a careful study of the two numbering systems. |
+| Nawawi's Forty (primary) | 218 | 44, of which 42 contain «الحديث» | none | none in the paragraphs; each hadith has its own heading | **Probably yes, by heading.** A person must still check it against the printed book. The opening and conclusion are missing. |
+
+For comparison, the secondary Bukhari version (Tawq al-Najat, `Shamela0001681`) is no better: only 9 of 15,117 paragraphs start with a number.
+
+**Consequence:** SANAD must not invent hadith numbers or boundaries (owner decisions 4 and 14). So:
+1. **Nawawi's Forty** is the only file that could become a first trial dataset. That needs the Zenodo licence check, a proofread against the printed book, and the owner's dataset key.
+2. **Bukhari and Muslim cannot be imported from OpenITI as numbered records** without a source for the numbers. Options for the owner: (a) wait for Track A (Sunnah.com, which has consistent numbering); (b) import them as books and chapters with **no hadith number** and the text split only by paragraph, which the app would label honestly; (c) find another licensed numbered edition.
+
 Still to verify **per file**, before any import:
 | Check | Status |
 |---|---|
