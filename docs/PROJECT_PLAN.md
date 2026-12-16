@@ -63,7 +63,7 @@ The other documents required by spec §16 (SEARCH_DESIGN, VERIFICATION_RULES, DA
 
 | ID | Risk | Severity | Mitigation |
 |---|---|---|---|
-| R1 | **No legally usable dataset confirmed yet.** sunnah.com forbids scraping and mass reproduction. Other candidates have unverified licenses or unclear provenance. | **Blocking for content** | Build infrastructure with no data. Pursue Q2. Never fill gaps with invented records. |
+| R1 | **No dataset verified and imported yet.** sunnah.com forbids scraping. OpenITI is confirmed as CC BY-NC-SA 4.0 (2026-12-16): usable only if SANAD stays free, and its files still need edition and quality review. | **Blocking for content** | Build infrastructure with no data. Pursue Q2. Never fill gaps with invented records. |
 | R2 | Edition and numbering differences (e.g. Muslim numbering differs between the ʿAbd al-Bāqī and other editions; Bukhari has Fath al-Bārī numbering vs. others) | High | Record the edition and numbering scheme per collection. Never mix schemes inside one collection. |
 | R3 | Grading data for Bukhari and Muslim: most datasets contain none, and the "Sahih" collection title isn't a per-record grading field | High | Display only gradings present in the dataset, attributed to a named scholar and source. Otherwise show "No grading recorded in installed data". |
 | R4 | Arabic normalization mistakes causing false matches or misses | Medium | Conservative normalizer, extensive unit tests, and an original-text integrity check (SHA-256) on every record |
