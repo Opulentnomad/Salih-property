@@ -140,6 +140,8 @@ For comparison, the secondary Bukhari version (Tawq al-Najat, `Shamela0001681`) 
 1. **Nawawi's Forty** is the only file that could become a first trial dataset. That needs the Zenodo licence check, a proofread against the printed book, and the owner's dataset key.
 2. **Bukhari and Muslim cannot be imported from OpenITI as numbered records** without a source for the numbers. Options for the owner: (a) wait for Track A (Sunnah.com, which has consistent numbering); (b) import them as books and chapters with **no hadith number** and the text split only by paragraph, which the app would label honestly; (c) find another licensed numbered edition.
 
+**Converter ready (2026-12-16):** `convert-openiti` (`DATA_IMPORT_GUIDE.md` §7) with the settings file `tools/dataset-builder/sources/openiti-nawawi40.json`. A dry run outside the project gave 42 records numbered from the headings and identical to the source, and the build passed. **Nothing was imported into the app.**
+
 Still to verify **per file**, before any import:
 | Check | Status |
 |---|---|

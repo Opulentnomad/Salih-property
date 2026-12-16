@@ -12,7 +12,9 @@ Usage (run in the project folder):
      ./gradlew :tools:dataset-builder:run --args="keygen --private <file.private-key> --public <file.public-key>"
   3) Sign a built database into a package for the app:
      ./gradlew :tools:dataset-builder:run --args="pack --db <content.db> --private-key <file.private-key> --output <name.sanad>"
-  4) Check a package with a public key:
+  4) Convert one OpenITI text into a source package (see docs/DATA_IMPORT_GUIDE.md §7):
+     ./gradlew :tools:dataset-builder:run --args="convert-openiti --text <openiti-file> --config <config.json> --output <new-folder>"
+  5) Check a package with a public key:
      ./gradlew :tools:dataset-builder:run --args="verify-package --package <name.sanad> --public-key <file.public-key>"
 Options:
   --allow-fixture   allow dataset ids starting with "fixture-" (tests only; never ship the result)
@@ -49,6 +51,11 @@ fun main(args: Array<String>) {
             "verify-package" -> {
                 val m = Packaging.verify(File(need("package")), File(need("public-key")))
                 println("OK: signature and content checksum verified. Dataset ${m.datasetId} ${m.datasetVersion}, key ${m.keyId}")
+            }
+            "convert-openiti" -> {
+                val config = com.sanad.hadith.tools.builder.openiti.OpenItiConverter.readConfig(File(need("config")))
+                val r = com.sanad.hadith.tools.builder.openiti.OpenItiConverter.convert(File(need("text")), config, File(need("output")))
+                println("Source package written: ${need("output")} (${r.records.size} records). Read conversion-report.md, then build it with --input.")
             }
             else -> usage("Unknown command: $command")
         }

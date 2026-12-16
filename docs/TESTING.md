@@ -12,6 +12,14 @@ Manual testing on a real phone or emulator is still required (see the report for
 
 Run everything **in the project folder**: `./gradlew test`.
 
+## After Phase 6 (2026-12-16): OpenITI converter, 180 tests, 0 failures
+
+| Module | Test class | Tests | What it proves |
+|---|---|---|---|
+| tools:dataset-builder | `OpenItiConverterTest` | 7 | Ordinal words 1–99, including spelling variants; non-ordinals are never guessed. Only the layout is removed, spacing inside a line is kept, and the introduction is skipped. Pages follow the end-of-page convention, and an unknown page is left empty. **Refused:** a wrong input SHA-256, an out-of-order or unreadable ordinal, a sub-heading in a record, an unknown line or markup, a missing header, a wrong record count, an empty record. A converted package builds, and the stored text equals the converted text. The output folder is never overwritten. The committed settings files are valid. |
+
+The fixture is invented, neutral sentences about a library, in OpenITI layout.
+
 ## Phase 6 results (2026-12-16): 173 tests, 0 failures
 
 Full run: `./gradlew assembleDebug :app:assembleRelease :app:bundleRelease test :app:lintDebug :app:recordRoborazziDebug`. All earlier tests still pass.

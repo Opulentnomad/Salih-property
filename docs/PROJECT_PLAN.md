@@ -92,7 +92,9 @@ The other documents required by spec §16 (SEARCH_DESIGN, VERIFICATION_RULES, DA
 - [x] Owner review of Phase 6 — approved (all six planned phases complete)
 - [x] Track B: exact OpenITI files and editions identified from the 2025.1.9 metadata
 - [x] Owner chose the OpenITI primary versions; structure checked (Nawawi split by heading; Bukhari and Muslim lack usable numbering)
-- [ ] **Owner confirms the Zenodo licence field in a browser, and decides how to handle Bukhari and Muslim numbering** ← current step
+- [x] Owner decision: Nawawi's Forty first; Bukhari and Muslim wait for Track A
+- [x] OpenITI converter (`convert-openiti`) and the Nawawi settings file; dry run passed (42 records)
+- [ ] **Owner: confirm the Zenodo licence field; proofread a sample of the Forty against the printed book; create the dataset key** ← current step
 - [ ] Owner creates the release key (`BUILD_AND_RELEASE.md` §5.2) and keeps two backups
 - [ ] Owner runs `MANUAL_TEST_CHECKLIST.md` on a real phone
 - [ ] Owner creates the dataset signing key (`keygen`, `DATASET_PACKAGE.md` §4) and keeps the private key offline

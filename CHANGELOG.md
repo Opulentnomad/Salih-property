@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+### Added
+- Dataset builder: `convert-openiti` turns one OpenITI text into a source package. It removes only the layout marks, reads each record's number from the heading's own ordinal word, pins the input by SHA-256, and refuses anything uncertain. See `docs/DATA_IMPORT_GUIDE.md` §7.
+- Settings file for al-Nawawi's Forty (OpenITI 2025.1.9, primary version). It holds metadata only; no text is in the repository.
+- 7 tests with a neutral OpenITI-format fixture.
+
 ## [0.6.0-phase6] — 2026-12-16 (not released)
 ### Added
 - **Release build:** R8 and resource shrinking (APK 2.9 MB) and an App Bundle (AAB).
