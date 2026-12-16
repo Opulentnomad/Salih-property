@@ -92,7 +92,7 @@ fun ThawaniApp(app: AppState, onExit: () -> Unit) {
         ThawaniTheme(app.theme) {
             val th = LocalTh.current
             BackHandler(enabled = app.emergency || app.stack.size > 1) { if (app.emergency) app.emergency = false else app.back() }
-            if (app.showWelcome) Welcome(app) else {
+            if (app.kidMode) { KidsApp(app, speaker) } else if (app.showWelcome) Welcome(app) else {
                 Scaffold(
                     containerColor = th.bg, contentWindowInsets = WindowInsets(0, 0, 0, 0),
                     topBar = { TopBar(app) },
@@ -178,6 +178,9 @@ private fun Welcome(app: AppState) {
             ThCard(Modifier.fillMaxWidth().clickable { app.applyProfile(k) }) {
                 Column(Modifier.padding(16.dp)) { Text(t, color = th.ink, fontSize = 20.sp, fontWeight = FontWeight.Bold); Text(s, color = th.ink2, fontSize = 14.sp) }
             }
+        }
+        ThCard(Modifier.fillMaxWidth().clickable { app.enterKid() }, color = th.soft2) {
+            Column(Modifier.padding(16.dp)) { Text("🐱 وضع الأطفال (٧–٩ سنوات)", color = th.ink, fontSize = 20.sp, fontWeight = FontWeight.Bold); Text("دروس ممتعة مع القطة مِشمِش، ألعاب وملصقات", color = th.ink2, fontSize = 14.sp) }
         }
         Btn("تخطي", { app.applyProfile("adult") }, kind = "ghost", modifier = Modifier.fillMaxWidth())
     }

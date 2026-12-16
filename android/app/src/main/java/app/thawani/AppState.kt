@@ -36,7 +36,9 @@ class AppState(val prefs: Prefs) {
     var stars by mutableIntStateOf(prefs.stars)
     var emergency by mutableStateOf(false)
     var focusSearch by mutableStateOf(false)
-    var showWelcome by mutableStateOf(prefs.profile.isEmpty())
+    var showWelcome by mutableStateOf(prefs.profile.isEmpty() && !prefs.kidMode)
+    var kidMode by mutableStateOf(prefs.kidMode)
+    val kid = KidState(prefs)
     val stack = mutableStateListOf<Dest>(Dest.Home)
     val current: Dest get() = stack.last()
 
@@ -50,6 +52,9 @@ class AppState(val prefs: Prefs) {
     fun addStars(n: Int) { stars += n; prefs.stars = stars }
     fun updSimple(v: Boolean) { simple = v; prefs.simple = v }
     fun updAutoread(v: Boolean) { autoread = v; prefs.autoread = v }
+
+    fun enterKid() { kidMode = true; prefs.kidMode = true; showWelcome = false; emergency = false; kid.reset() }
+    fun exitKid() { kidMode = false; prefs.kidMode = false; if (profile.isEmpty()) applyProfile("adult") }
 
     fun applyProfile(p: String) {
         profile = p; prefs.profile = p; showWelcome = false

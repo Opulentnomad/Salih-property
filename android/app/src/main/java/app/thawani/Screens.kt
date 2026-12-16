@@ -142,6 +142,12 @@ fun MoreScreen(app: AppState) {
     }
     Page {
         Text("المزيد", color = th.ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        ThCard(Modifier.fillMaxWidth().clickable { app.enterKid() }, color = th.soft2) {
+            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) { Text("🐱 وضع الأطفال", color = th.ink, fontSize = 18.sp, fontWeight = FontWeight.Bold); Text("دروس وألعاب للأطفال ٧–٩ سنوات مع القطة مِشمِش", color = th.ink2, fontSize = 14.sp) }
+                Text("←", color = th.ink2, fontSize = 20.sp)
+            }
+        }
         Item("أرقام الطوارئ", "997 و911 و998 و937 و993 و996", Dest.NumsD)
         Item("أسئلة وخرافات", "صحيح أم خرافة؟ ${Data.faq.size} سؤالاً", Dest.FaqD)
         Item("خطتي وإعداداتي", "من يستخدم التطبيق، حجم الخط، المظهر، بيانات العائلة", Dest.Plan)

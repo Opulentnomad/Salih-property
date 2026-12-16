@@ -36,4 +36,17 @@ class Prefs(ctx: Context) {
     fun kitChecked(id: String): Set<Int> =
         (sp.getString("kit_$id", "") ?: "").split(",").mapNotNull { it.toIntOrNull() }.toSet()
     fun setKit(id: String, v: Set<Int>) = sp.edit().putString("kit_$id", v.joinToString(",")).apply()
+
+    // ---- وضع الأطفال ----
+    var kidMode: Boolean
+        get() = sp.getBoolean("kid_mode", false)
+        set(v) = sp.edit().putBoolean("kid_mode", v).apply()
+    var ksound: Boolean
+        get() = sp.getBoolean("kid_sound", true)
+        set(v) = sp.edit().putBoolean("kid_sound", v).apply()
+    fun kget(k: String): String = sp.getString("k_$k", "") ?: ""
+    fun kset(k: String, v: String) = sp.edit().putString("k_$k", v).apply()
+    fun kStars(id: String): Int = sp.getInt("kstar_$id", 0)
+    fun setKStars(id: String, v: Int) = sp.edit().putInt("kstar_$id", v).apply()
+    fun kReset(ids: List<String>) { val e = sp.edit(); ids.forEach { e.remove("kstar_$it") }; e.apply() }
 }
