@@ -16,9 +16,9 @@ Run everything **in the project folder**: `./gradlew test`.
 
 | Module | Test class | Tests | What it proves |
 |---|---|---|---|
-| tools:dataset-builder | `OpenItiConverterTest` | 7 | Ordinal words 1–99, including spelling variants; non-ordinals are never guessed. Only the layout is removed, spacing inside a line is kept, and the introduction is skipped. Pages follow the end-of-page convention, and an unknown page is left empty. **Refused:** a wrong input SHA-256, an out-of-order or unreadable ordinal, a sub-heading in a record, an unknown line or markup, a missing header, a wrong record count, an empty record. A converted package builds, and the stored text equals the converted text. The output folder is never overwritten. The committed settings files are valid. |
+| tools:dataset-builder | `OpenItiConverterTest` | 7 | Ordinal words 1–99, including spelling variants; non-ordinals are never guessed. Only the layout is removed, spacing inside a line is kept, and the introduction is skipped. Pages follow the end-of-page convention, and an unknown page is left empty. **Refused:** a wrong input SHA-256, an out-of-order or unreadable ordinal, a sub-heading in a record, an unknown line or markup, a missing header, a wrong record count, an empty record. A converted package builds, and the stored text equals the converted text. The output folder is never overwritten. The committed settings files are valid and carry the Creative Commons attribution (licence link and a note of changes). |
 
-The fixture is invented, neutral sentences about a library, in OpenITI layout.
+The fixture is invented, neutral sentences about a library, in OpenITI layout. `UserFeaturesUiTest.shareTextKeepsRecordTextUnchanged` now also checks the source-and-licence line in shared text.
 
 ## Phase 6 results (2026-12-16): 173 tests, 0 failures
 

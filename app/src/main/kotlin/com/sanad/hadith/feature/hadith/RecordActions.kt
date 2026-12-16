@@ -38,14 +38,16 @@ import com.sanad.hadith.core.designsystem.R as DsR
 
 /**
  * The text that is shared or copied: the record exactly as stored, then its location and canonical
- * reference, then "via SANAD". Nothing is added to or removed from the record text.
+ * reference, then the dataset's source and licence (attribution travels with the text), then "via SANAD".
+ * Nothing is added to or removed from the record text.
  */
 object ShareText {
-    fun build(recordText: String, location: String, canonicalReference: String, via: String): String =
+    fun build(recordText: String, location: String, canonicalReference: String, via: String, attribution: String? = null): String =
         buildString {
             append(recordText.trim())
             append("\n\n— ").append(location)
             if (canonicalReference.isNotBlank()) append("\n").append(canonicalReference)
+            if (!attribution.isNullOrBlank()) append("\n").append(attribution)
             append("\n").append(via)
         }
 }

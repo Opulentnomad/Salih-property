@@ -192,5 +192,8 @@ class UserFeaturesUiTest {
     @Test fun shareTextKeepsRecordTextUnchanged() {
         val t = ShareText.build("  نص محايد.  ", "مجموعة · رقم 1", "Ref 1", "عبر تطبيق سند")
         assertEquals("نص محايد.\n\n— مجموعة · رقم 1\nRef 1\nعبر تطبيق سند", t)
+        // The dataset's source and licence travel with the text when given.
+        val a = ShareText.build("نص محايد.", "مجموعة · رقم 1", "Ref 1", "عبر تطبيق سند", "المصدر: س · الترخيص: ت")
+        assertEquals("نص محايد.\n\n— مجموعة · رقم 1\nRef 1\nالمصدر: س · الترخيص: ت\nعبر تطبيق سند", a)
     }
 }

@@ -190,6 +190,7 @@
     <string name="share_chooser_title">مشاركة النص</string>
     <!-- Shared/copied text: record text, then its reference, then "via SANAD". -->
     <string name="share_via">عبر تطبيق سند</string>
+    <string name="share_attribution">المصدر: %1$s · الترخيص: %2$s</string>
 
     <string name="note_title">ملاحظتي</string>
     <string name="note_add">إضافة ملاحظة</string>

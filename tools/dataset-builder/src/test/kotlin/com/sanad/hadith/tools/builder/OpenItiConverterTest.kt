@@ -166,6 +166,11 @@ class OpenItiConverterTest {
             assertFalse(f.name, c.datasetId.startsWith(DatasetBuilder.FIXTURE_PREFIX))
             assertEquals(f.name, "licenses/openiti-license-evidence.md", c.licenseEvidence)
             assertTrue(f.name, File("../../" + c.licenseEvidence).isFile)
+            // Attribution required by Creative Commons: licence link and a note of the changes made.
+            if (c.license.startsWith("CC ")) {
+                assertTrue(f.name, c.license.contains("https://creativecommons.org/licenses/"))
+                assertTrue(f.name, c.collection["description"].orEmpty().contains("Changes made by SANAD"))
+            }
         }
     }
 }

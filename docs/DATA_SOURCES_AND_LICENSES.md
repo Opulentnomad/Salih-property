@@ -150,4 +150,4 @@ Still to verify **per file**, before any import:
 | Record each file's source edition (e.g. which Shamela edition / printed edition) and annotation status | ✅ From the metadata (table above). Some secondary versions give no edition. |
 | Confirm the numbering scheme and record count against the printed edition | ⏳ |
 | Proofread a random sample against the printed edition | ⏳ Needs a qualified reviewer, or the owner with the printed book |
-| Attribution wording for the app's "About this data" screen | ⏳ |
+| Attribution wording for the app's "About this data" screen | ✅ 2026-12-16. Creators (Romanov, Seydi; KITAB project), the licence name with its link, the source link, and a note of the changes made are in the dataset's own fields (`tools/dataset-builder/sources/openiti-nawawi40.json`). The record screen and the library show them, and Share and Copy now add a source-and-licence line. |

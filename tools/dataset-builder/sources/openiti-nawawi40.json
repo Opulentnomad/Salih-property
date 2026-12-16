@@ -3,11 +3,11 @@
   "dataset_id": "openiti-nawawi40",
   "dataset_version": "2025.1.9-1",
   "version_uri": "0676Nawawi.ArbacunaNawawiyya.Shamela0012836-ara1",
-  "source_name": "OpenITI corpus (KITAB project)",
-  "source_reference": "OpenITI release 2025.1.9, https://zenodo.org/records/17767721 ; file data/0676Nawawi/0676Nawawi.ArbacunaNawawiyya/0676Nawawi.ArbacunaNawawiyya.Shamela0012836-ara1.mARkdown",
+  "source_name": "OpenITI (Maxim Romanov, Masoumeh Seydi; KITAB project)",
+  "source_reference": "OpenITI release 2025.1.9, https://zenodo.org/records/17767721 (all versions: https://doi.org/10.5281/zenodo.3082463); file data/0676Nawawi/0676Nawawi.ArbacunaNawawiyya/0676Nawawi.ArbacunaNawawiyya.Shamela0012836-ara1.mARkdown",
   "source_version": "OpenITI 2025.1.9 (github.com/OpenITI/RELEASE commit cfc4157a3cf2054c0888f133970a4eaa3e22e58c)",
   "retrieved_at": "2026-12-16",
-  "license": "CC BY-NC-SA 4.0",
+  "license": "CC BY-NC-SA 4.0 — https://creativecommons.org/licenses/by-nc-sa/4.0/",
   "license_evidence": "licenses/openiti-license-evidence.md",
   "input_sha256": "bd24252bb5baa7175e504fc36536c62b9d797a662c1965a7ed520c8d79ba7431",
   "record_heading_prefix": "الحديث",
@@ -20,8 +20,8 @@
     "author": "أبو زكريا محيي الدين يحيى بن شرف النووي (المتوفى: 676هـ)",
     "edition": "الأولى، 1430 هـ - 2009 م",
     "publisher": "دار المنهاج للنشر والتوزيع، لبنان - بيروت",
-    "description": "From OpenITI (primary version). As noted by the OpenITI annotator, the author's opening paragraph and the book's conclusion are not in the digital text, and the topic phrase that the printed edition places before each hadith is missing.",
+    "description": "From the OpenITI corpus (primary version), licensed CC BY-NC-SA 4.0. Changes made by SANAD: OpenITI layout marks were removed and the text was divided into records at the edition's own headings; no word was changed. As noted by the OpenITI annotator, the author's opening paragraph and the book's conclusion are not in the digital text, and the topic phrase that the printed edition places before each hadith is missing.",
     "numbering_scheme": "Ordinal headings of the edition (الحديث الأول … الحديث الثاني والأربعون)",
-    "licensing_reference": "CC BY-NC-SA 4.0 — OpenITI / KITAB; see licenses/openiti-license-evidence.md"
+    "licensing_reference": "CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/) — OpenITI / KITAB; see licenses/openiti-license-evidence.md"
   }
 }

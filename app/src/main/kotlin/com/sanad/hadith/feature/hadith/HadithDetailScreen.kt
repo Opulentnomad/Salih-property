@@ -122,6 +122,7 @@ private fun shareTextFor(d: HadithDetail) = ShareText.build(
     location = stringResource(R.string.record_meta, d.summary.collectionName, d.summary.number),
     canonicalReference = d.canonicalReference,
     via = stringResource(R.string.share_via),
+    attribution = stringResource(R.string.share_attribution, d.provenance.sourceName, d.provenance.license),
 )
 
 @Composable
