@@ -55,15 +55,17 @@ sanad/
 │       ├── search/
 │       ├── verification/
 │       ├── bookmarks/
-│       └── settings/
+│       ├── settings/
+│       └── datasets/           installed data, import report, install, rollback (Phase 5)
 ├── core/
 │   ├── designsystem/         Android library: tokens, theme, typography, components, icons, logo
 │   ├── database/             Android library: Room entities, DAOs, the two databases, migrations
-│   └── arabic/               PURE KOTLIN: normalizer, tokenizer, match/highlight algorithms
+│   ├── arabic/               PURE KOTLIN: normalizer, tokenizer, match/highlight algorithms
+│   └── datasetpackage/       PURE KOTLIN: signed package format, Ed25519 keys, reader/writer (Phase 5)
 ├── domain/                   PURE KOTLIN: models, repository interfaces, use cases,
 │                             verification classifier, ranking
 ├── data/                     Android library: repository implementations, backup/restore,
-│                             dataset package reader (Phase 5)
+│                             dataset store: checks, atomic switch, rollback (Phase 5)
 └── tools/
     └── dataset-builder/      PURE KOTLIN (JVM command-line tool, never shipped in the app):
                               reads JSON/CSV source files, validates, writes content.db + report
@@ -79,6 +81,7 @@ app → domain ← data
 app → core:designsystem
 domain → core:arabic
 tools:dataset-builder → core:arabic, domain   (same normalizer as the app = identical indexes)
+core:datasetpackage → domain;  data → core:datasetpackage;  tools:dataset-builder → core:datasetpackage
 ```
 
 Sharing `core:arabic` between the build tool and the app guarantees that the normalized text indexed at build time is processed exactly like a user's query at runtime.
@@ -195,10 +198,10 @@ No percentage is ever shown as an "authenticity score". The UI shows the categor
   `data` module maps between them.
 * **Schema unchanged** (content DB version 1), so no migration. The builder creates tables from Room's exported schema JSON,
   including Room's FTS sync triggers and identity hash.
-* **Opening content.db:** `AppContainer.contentDatabase()` (suspend, IO thread, mutex). First it runs
-  `BundledDatasetInstaller` for each dataset registered in `BundledDatasets` (none today): copy while hashing → compare with
-  `AppTrustedChecksums` (in code, separate from the file) → atomic move. Then Room opens the file in TRUNCATE journal mode
-  (WAL would rewrite the file header). With nothing installed Room creates the empty schema, as in Phase 1.
+* **Opening content.db:** `AppContainer.contentDatabase()` (suspend, IO thread, mutex). Then Room opens the file in TRUNCATE
+  journal mode (WAL would rewrite the file header). With nothing installed Room creates the empty schema, as in Phase 1.
+  *(Phase 2 installed bundled databases checked against a SHA-256 kept in code. Phase 5 replaced that with signed
+  packages and `DatasetStore`; see §13.)*
 * **Library:** collections → top-level chapters (books) → sub-chapters → records, keyset-paged by `sort_index`; all-records
   view per collection; details screen with exact text, references, narrators/gradings only if present, and "About this record".
 * **Search (lexical, Phase 2):** FTS4 `MATCH` on `normalized_search_text`; modes = exact phrase / all words as word
@@ -254,3 +257,34 @@ No percentage is ever shown as an "authenticity score". The UI shows the categor
 - **Files**: backup and restore use the Storage Access Framework (`CreateDocument` /
   `OpenDocument`). No storage permission is requested. The restore file is read with a 20 MB
   limit that works on every API level.
+
+## 13. Phase 5 implementation notes (2026-12-16)
+
+Details for the owner are in `DATASET_PACKAGE.md`. In short:
+
+- **`core:datasetpackage`** (new, pure Kotlin). It holds:
+  - the `sanad-dataset/1` package (ZIP: `package.json`, `package.sig`, `content.db`, in that order);
+  - `PackageReader`, which checks structure, then the signature, then the manifest, then streams the content with a size limit and SHA-256, then checks the end-of-archive record;
+  - `PackageWriter` and the `Ed25519Keys` helpers.
+  
+  Ed25519 comes from BouncyCastle (`bcprov-jdk18on` 1.87), because Android's own Ed25519 exists only from API 33 and `minSdk` is 26. A test checks it against RFC 8032 test vector 1.
+- **Trust anchor (decision 10).** The expected checksum is inside the signed manifest, and the signature is checked against public keys compiled into the app (`TrustedDatasetKeys`). That list is **empty**, so every package is refused today. `TrustedChecksums` is now a `fun interface`; the store feeds it the signed value.
+- **`data/dataset`:**
+  - `ContentDatabaseChecks` runs the METADATA, SCHEMA and INTEGRITY steps. It opens the copy read-write only because SQLite cannot check an FTS4 index on a read-only handle. A test confirms the file's bytes stay unchanged.
+  - `DatasetStore` handles staging, slots and an atomic `state.json`. It does start-up recovery and keeps the active and previous datasets.
+  - Rollback re-checks the previous dataset: stored signature, metadata, schema and integrity. It does not repeat the whole-file SHA, because Android writes `android_metadata` on first open.
+  - `InstallHooks` lets tests simulate a crash at every install point.
+- **Switching content:**
+  - `AppContainer.switchContent` closes Room, runs the store change, then bumps `ContentChanges.generation`.
+  - The dataset status flow and the user-data joins (saved, notes, recents) re-subscribe on each generation.
+  - The library ViewModel is keyed by dataset id and version, so screens show the new data without a restart.
+  - user.db is never touched.
+- **Removed:** `BundledDatasetInstaller` and `BundledDatasets` (the Phase 2 checksum-in-code installer). Shipped packages now go through the same checks (`BundledPackages`).
+- **UI:** Settings → "Manage data and its versions" (`DatasetsScreen`) shows:
+  - the active dataset, with the authenticity note;
+  - the import report, exactly as the builder stored it;
+  - the previous dataset, with a confirmed rollback;
+  - the seven checks, and the trusted keys (or "none").
+  
+  The file is chosen with the system picker (`OpenDocument`). No storage permission and no INTERNET permission are used.
+- **Not implemented (needs owner approval):** downloading packages, because it would require the INTERNET permission.

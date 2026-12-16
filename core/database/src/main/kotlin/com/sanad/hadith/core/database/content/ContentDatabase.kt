@@ -22,9 +22,14 @@ abstract class ContentDatabase : RoomDatabase() {
     companion object {
         const val FILE_NAME = "content.db"
 
+        /** Schema version and Room identity hash this app expects in a dataset (checked before install). */
+        const val SCHEMA_VERSION = 1
+        const val SCHEMA_IDENTITY_HASH = "f402fcfaebb80a7658b06a4824f27fc9"
+
         /**
-         * Opens content.db. If a verified dataset was installed (BundledDatasetInstaller), Room
-         * opens that prebuilt file; otherwise it creates an EMPTY database with the schema.
+         * Opens a content database. For an installed dataset [name] is the absolute path of its slot
+         * (data/dataset/DatasetStore), which Room opens as a prebuilt file; with no dataset installed,
+         * an EMPTY content.db with the schema is created.
          * TRUNCATE journal mode (not WAL) so opening never rewrites the file header.
          * No fallbackToDestructiveMigration(): content is replaced as a whole file.
          */

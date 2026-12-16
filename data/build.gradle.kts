@@ -23,6 +23,7 @@ dependencies {
     api(project(":domain"))
     implementation(project(":core:database"))
     implementation(project(":core:arabic"))
+    api(project(":core:datasetpackage"))
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.core)

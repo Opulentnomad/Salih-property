@@ -85,14 +85,17 @@ The other documents required by spec §16 (SEARCH_DESIGN, VERIFICATION_RULES, DA
 - [x] Owner review of Phase 2 — approved
 - [x] Phase 3: ranked search and text verification, 116 tests — approved
 - [x] Phase 4: saved records, groups, notes, recents, search history, reading settings, share/copy, backup/restore, 135 tests
-- [ ] **Owner review of Phase 4** ← current step
+- [x] Owner review of Phase 4 — approved
+- [x] Phase 5: signed dataset packages, ordered checks, atomic switch, rollback, data screen, 159 tests
+- [ ] **Owner review of Phase 5** ← current step
+- [ ] Owner creates the dataset signing key (`keygen`, `DATASET_PACKAGE.md` §4) and keeps the private key offline
 - [ ] Owner creates the empty `SANAD` repository (the GitHub App may not create repositories) → move the code there
 - [ ] Owner sends the Sunnah.com permission request (Track A)
 - [ ] OpenITI per-file verification (Track B)
 - [ ] Test the debug APK on a real phone or emulator
 - [ ] Data-source decision and written license evidence (parallel to Phase 1)
 - [ ] Import the first licensed dataset (blocked until Track A or B is verified)
-- [ ] Phases 5–6 per `IMPLEMENTATION_ROADMAP.md`
+- [ ] Phase 6 per `IMPLEMENTATION_ROADMAP.md`
 
 ## 7. Phase record
 
@@ -102,8 +105,9 @@ The other documents required by spec §16 (SEARCH_DESIGN, VERIFICATION_RULES, DA
 | 1 — Android foundation | Approved | 2026-12-16 |
 | 2 — Library and basic search | Approved | 2026-12-16 |
 | 3 — Intelligent search and verification | Approved | 2026-12-16 |
-| 4 — User features | Implemented and tested (fixtures only), awaiting approval | 2026-12-16 |
-| 5–6 | Not started | — |
+| 4 — User features | Approved | 2026-12-16 |
+| 5 — Dataset management and security | Implemented and tested (fixtures and test keys only), awaiting approval | 2026-12-16 |
+| 6 | Not started | — |
 
 ## 8. Owner decisions recorded at Phase 0 approval (2026-12-16)
 

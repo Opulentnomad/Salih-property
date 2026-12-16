@@ -45,6 +45,8 @@ import com.sanad.hadith.navigation.HomeRoute
 import com.sanad.hadith.navigation.LibraryRoute
 import com.sanad.hadith.navigation.SearchRoute
 import com.sanad.hadith.navigation.SettingsRoute
+import com.sanad.hadith.navigation.DatasetsRoute
+import com.sanad.hadith.feature.datasets.DatasetsScreen
 import com.sanad.hadith.navigation.TopLevelDestination
 import com.sanad.hadith.navigation.VerificationRoute
 
@@ -122,7 +124,8 @@ private fun AppShell(navController: NavHostController) {
             composable<SearchRoute> { SearchScreen(onOpenRecord = openRecord) }
             composable<VerificationRoute> { VerificationScreen(onOpenRecord = openRecord) }
             composable<BookmarksRoute> { BookmarksScreen(onOpenRecord = openRecord) }
-            composable<SettingsRoute> { SettingsScreen(onBack = { navController.popBackStack() }) }
+            composable<SettingsRoute> { SettingsScreen(onBack = { navController.popBackStack() }, onOpenDatasets = { navController.navigate(DatasetsRoute) }) }
+            composable<DatasetsRoute> { DatasetsScreen(onBack = { navController.popBackStack() }) }
         }
     }
 }

@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.5.0-phase5] — 2026-12-16 (not released)
+### Added
+- **Signed dataset packages** (`.sanad`, format `sanad-dataset/1`): the database, a manifest with its size and SHA-256, and an Ed25519 signature. See `docs/DATASET_PACKAGE.md`.
+- New module `core:datasetpackage`, which reads and writes packages. Ed25519 comes from BouncyCastle 1.87 and works on every supported Android version.
+- Dataset builder commands: `keygen` (the private key file is readable only by its owner), `pack` (refuses unvalidated data and test fixtures) and `verify-package`.
+- **Ordered checks:** file → signature → manifest → checksum → metadata → schema → integrity. A failed check leaves the installed data unchanged.
+- **Safe install:** a new dataset is checked in a staging folder, and the switch is a single atomic step. The previous dataset is kept, and start-up cleans up after an interrupted install.
+- **Rollback** to the previous dataset, after confirmation and after re-checking it.
+- **Data screen** (Settings → Manage data and its versions). It shows:
+  - the active and previous dataset;
+  - the import report, exactly as stored;
+  - the seven checks and the trusted keys;
+  - a file chooser, Activate and Roll back.
+- 28 new tests; the 4 tests of the old installer were removed with it (159 total).
+### Changed
+- Phase 2's checksum-in-code installer is replaced by signed packages. The trusted key list is **empty**, so no package is accepted yet.
+- Screens reload when the dataset changes, with no restart. Saved records, notes and history are untouched.
+- Import report counts use the same digits as the rest of the app. A count missing from the report shows «غير محدد» (not given), never 0.
+### Fixed
+- A UI test that checked search-history clearing before the background write finished.
+- `.gitignore` blocks `*.private-key` files.
+
 ## [0.4.0-phase4] — 2026-12-16 (not released)
 ### Added
 - **Saved records**: one tap on the record screen. A saved record can belong to several user-named

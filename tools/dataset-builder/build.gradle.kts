@@ -34,6 +34,7 @@ tasks.named<JavaExec>("run") {
 
 dependencies {
     implementation(project(":core:arabic"))
+    api(project(":core:datasetpackage"))
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.sqlite.jdbc)
     testFixturesImplementation(libs.kotlinx.serialization.json)

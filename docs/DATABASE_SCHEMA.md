@@ -188,13 +188,18 @@ Notes, recent views and search history are kept unchanged. Tested with Room's `M
 
 ## 3. Integrity checks
 
-Run by the builder before writing, and by the app at first launch and after any dataset install:
+The builder runs these before writing. The app runs them on every package before it is activated, and on the previous dataset before a rollback. Order and details: `DATASET_PACKAGE.md` §2.
 
-1. `PRAGMA integrity_check` = `ok`, and `PRAGMA foreign_key_check` returns empty.
-2. Recompute the SHA-256 of `canonical_text` for every row and compare it with the stored value. This detects any modification.
-3. `record_count` equals the actual number of rows.
-4. The file SHA-256 matches `manifest.json`.
-5. Test-only: every row maps back to a source record (the provenance test in TESTING.md).
+1. The package signature, then the file size and SHA-256 against the **signed** manifest. Rollback skips the whole-file SHA; see DATASET_PACKAGE.md §3.
+2. `dataset_metadata`:
+   - exactly one row, matching the manifest's id and version;
+   - status `PASSED`;
+   - `record_count` equals the actual number of rows;
+   - every row carries that dataset version.
+3. Schema: `PRAGMA user_version`, the Room identity hash and the normalizer version match the app (`ContentDatabase.SCHEMA_VERSION` / `SCHEMA_IDENTITY_HASH`; a test keeps them equal to the exported schema).
+4. `PRAGMA integrity_check` = `ok` (this includes the FTS4 index), and `PRAGMA foreign_key_check` returns empty.
+5. The SHA-256 of `canonical_text` is recomputed for every row and compared with the stored value. This detects any modification.
+6. Test-only: every row maps back to a source record (the provenance test in TESTING.md).
 
 ## 4. Changes from the spec's suggested entities (and why)
 
@@ -212,5 +217,5 @@ Run by the builder before writing, and by the app at first launch and after any 
 
 ## 5. Migrations
 
-* `content.db` is versioned by `dataset_version` and replaced as a whole. No in-place migrations of religious data.
+* `content.db` is versioned by `dataset_version` and replaced as a whole, through a signed package and an atomic switch (Phase 5). The previous dataset is kept for rollback. No in-place migrations of religious data. A new content schema needs a new app version: packages built for another schema are refused at the SCHEMA step.
 * `user.db` uses Room auto-migrations or explicit `Migration` classes. **Destructive migration is disabled.** Every schema version is exported (`room.schemaLocation`) and migration-tested.

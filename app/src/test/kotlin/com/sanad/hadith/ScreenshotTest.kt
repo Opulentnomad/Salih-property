@@ -14,6 +14,15 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.sanad.hadith.core.designsystem.theme.SanadTheme
+import android.net.Uri
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.core.app.ActivityOptionsCompat
+import com.sanad.hadith.tools.builder.Packaging
+import com.sanad.hadith.navigation.DatasetsRoute
 import com.sanad.hadith.navigation.BookmarksRoute
 import com.sanad.hadith.navigation.ChapterRoute
 import com.sanad.hadith.navigation.CollectionRoute
@@ -24,6 +33,9 @@ import com.sanad.hadith.navigation.SettingsRoute
 import com.sanad.hadith.navigation.VerificationRoute
 import com.sanad.hadith.ui.SanadApp
 import org.junit.Rule
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.util.function.Supplier
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
@@ -42,7 +54,7 @@ import org.robolectric.annotation.GraphicsMode
  *    content), clearly badged as test data, to show how browsing and search look.
  *
  * Run with:  ./gradlew :app:recordRoborazziDebug --tests "com.sanad.hadith.ScreenshotTest"
- * Output:    docs/screenshots/phase4/
+ * Output:    docs/screenshots/phase5/
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -50,8 +62,19 @@ import org.robolectric.annotation.GraphicsMode
 class ScreenshotTest {
     @get:Rule
     val rule = createComposeRule()
+    @get:Rule val tmp = TemporaryFolder()
 
-    private val dir = "../docs/screenshots/phase4"
+    private val app get() = ApplicationProvider.getApplicationContext<SanadApplication>()
+    private val picks = ArrayDeque<Uri>()
+    private val registryOwner = object : ActivityResultRegistryOwner {
+        override val activityResultRegistry = object : ActivityResultRegistry() {
+            override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) {
+                dispatchResult(requestCode, picks.removeFirstOrNull())
+            }
+        }
+    }
+
+    private val dir = "../docs/screenshots/phase5"
 
     private fun settle() {
         repeat(3) {
@@ -67,7 +90,9 @@ class ScreenshotTest {
         lateinit var nav: NavHostController
         rule.setContent {
             nav = rememberNavController()
-            SanadTheme(darkTheme = dark) { SanadApp(navController = nav) }
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides registryOwner) {
+                SanadTheme(darkTheme = dark) { SanadApp(navController = nav) }
+            }
         }
         return nav
     }
@@ -91,6 +116,45 @@ class ScreenshotTest {
         nav.top(VerificationRoute); settle(); shot("04-verification-$s")
         nav.top(BookmarksRoute); settle(); shot("05-bookmarks-$s")
         rule.runOnIdle { nav.navigate(SettingsRoute) }; settle(); shot("06-settings-$s")
+        rule.runOnIdle { nav.navigate(DatasetsRoute) }; rule.awaitNode(hasTestTag("datasets_no_keys")); settle(); shot("07-datasets-shipped-no-keys-$s")
+    }
+
+    /**
+     * Phase 5: the data screen with a key created FOR THE TEST ONLY and NEUTRAL fixture packages.
+     * The shipped app trusts no key (image 07).
+     */
+    private fun datasets(dark: Boolean) {
+        val s = if (dark) "dark" else "light"
+        val (sk, pk) = NeutralFixture.testKeys(tmp.newFolder("keys"))
+        val (strangerSk, _) = NeutralFixture.testKeys(tmp.newFolder("stranger"))
+        val work = tmp.newFolder("work")
+        app.container = AppContainer(app, trustedKeys = listOf(Packaging.readPublicKey(pk)), allowFixtureDatasets = true)
+        try {
+            val nav = start(dark)
+            rule.awaitNode(hasTestTag("nav_home"))
+            rule.runOnIdle { nav.navigate(DatasetsRoute) }; rule.awaitNode(hasTestTag("datasets_none")); settle(); shot("51-datasets-empty-test-key-$s")
+            choose(NeutralFixture.signedPackage(work, sk, "1.0.0")); rule.awaitNode(hasTestTag("datasets_staged"))
+            rule.onNodeWithTag("datasets_activate").performScrollTo(); settle(); shot("52-datasets-checks-passed-fixture-$s")
+            rule.onNodeWithTag("datasets_activate").performClick(); rule.awaitNode(hasTestTag("report_card"))
+            rule.onNodeWithTag("datasets_active_card").performScrollTo(); settle(); shot("53-datasets-active-fixture-$s")
+            rule.onNodeWithTag("report_card").performScrollTo(); settle(); shot("54-datasets-report-fixture-$s")
+            choose(NeutralFixture.signedPackage(work, sk, "2.0.0")); rule.awaitNode(hasTestTag("datasets_staged"))
+            rule.onNodeWithTag("datasets_activate").performScrollTo().performClick(); rule.awaitNode(hasTestTag("datasets_previous_card"))
+            rule.onNodeWithTag("datasets_rollback").performScrollTo(); settle(); shot("55-datasets-previous-fixture-$s")
+            rule.onNodeWithTag("datasets_rollback").performClick(); rule.awaitNode(hasTestTag("datasets_rollback_confirm")); settle(); shot("56-datasets-rollback-confirm-fixture-$s")
+            rule.onNodeWithTag("datasets_rollback_confirm").performClick(); rule.awaitNode(hasTestTag("datasets_message"))
+            choose(NeutralFixture.signedPackage(work, strangerSk, "3.0.0")); rule.awaitNode(hasTestTag("datasets_rejected_signature"))
+            rule.onNodeWithTag("datasets_rejected_signature").performScrollTo(); settle(); shot("57-datasets-rejected-fixture-$s")
+        } finally {
+            FixtureApp.reset()
+        }
+    }
+
+    private fun choose(file: File) {
+        val uri = Uri.parse("content://sanad.test/${file.name}")
+        org.robolectric.Shadows.shadowOf(app.contentResolver).registerInputStreamSupplier(uri, Supplier { file.inputStream() })
+        picks.addLast(uri)
+        rule.onNodeWithTag("datasets_choose").performScrollTo().performClick()
     }
 
     private fun fixtureApp(dark: Boolean) {
@@ -178,4 +242,6 @@ class ScreenshotTest {
     @Test fun emptyDark() = emptyApp(dark = true)
     @Test fun fixtureLight() = fixtureApp(dark = false)
     @Test fun fixtureDark() = fixtureApp(dark = true)
+    @Test fun datasetsLight() = datasets(dark = false)
+    @Test fun datasetsDark() = datasets(dark = true)
 }

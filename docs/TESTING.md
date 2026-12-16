@@ -12,6 +12,23 @@ Manual testing on a real phone or emulator is still required (see the report for
 
 Run everything **in the project folder**: `./gradlew test`.
 
+## Phase 5 results (2026-12-16): 159 tests, 0 failures
+
+New or changed in Phase 5 (earlier tests still pass). All packages in tests are signed with keys **created for the test**, and contain the **neutral fixture** only.
+
+| Module | Test class | Tests | What it proves |
+|---|---|---|---|
+| core:datasetpackage | `PackageFormatTest` | 12 | Ed25519 matches RFC 8032 test vector 1. A signed package reads back intact. **Refused:** changed database, changed description, unsigned, wrong key, no trusted key, truncated (at any length, even cut only at the end), oversized database, wrong structure, malformed description. The stored signature is re-verified. |
+| tools:dataset-builder | `PackagingTest` | 3 | `keygen` refuses to overwrite and makes the private key readable only by its owner. `pack` refuses unvalidated data, fixtures (without the test flag) and existing output. `verify-package` accepts the right key and refuses another. |
+| core:database | `ContentSchemaConstantsTest` | 1 | The schema version and identity hash the app expects equal the exported Room schema. |
+| data | `DatasetStoreTest` | 6 | A signed package installs and Room opens it, and the checks do not change the file's bytes. **Each bad package is refused at the right step, and the installed data stays exactly the same:** changed database (CHECKSUM), changed signature, unsigned, wrong key, truncated (SIGNATURE/FILE), wrong schema version and wrong identity hash (SCHEMA), wrong record count and wrong version (METADATA), changed record text with a matching file checksum (INTEGRITY), no trusted key, fixture refused. **A crash simulated at each of the 5 install points** leaves a working dataset: the old one before the switch, the new one after it. Rollback re-checks the previous dataset and refuses it if it was corrupted or its key is no longer trusted. Only two datasets are kept. An unreadable state file deletes nothing. |
+| app | `DatasetsUiTest` | 3 | On the real screens, with the file picker simulated: choose → checks passed → activate → **the library shows the new data without a restart** → install a second version → roll back after confirmation. Wrong key, truncated file and changed text are refused and the step is named. With the shipped settings (no key), "no trusted key" is shown and a valid package is refused. |
+| app | `ShippedAssetsTest` | 2 (+1) | Package files in the app's assets equal the `BundledPackages` list, and none can be shipped while no key is trusted. |
+| app | `UserFeaturesUiTest` | 7 (changed) | The search-history test now waits, up to 5 seconds, for clearing to be written. It had checked too early. |
+| app | `ScreenshotTest` | 6 (+2) | Now writes to `docs/screenshots/phase5/`. It adds the data screen as shipped (no key) and 7 scenes per theme: no data with a test key, checks passed, active dataset, import report, previous dataset, rollback confirmation, refused package. |
+
+Removed: `BundledDatasetInstallerTest` (4 tests), together with the Phase 2 installer it tested. `DatasetStoreTest` covers its cases.
+
 ## Phase 4 results (2026-12-16): 135 tests, 0 failures
 
 New or changed in Phase 4 (earlier tests still pass):
@@ -53,7 +70,6 @@ New or changed in Phase 2 (the Phase 1 tests below still pass):
 | core:arabic | `ArabicNormalizerTest` | 10 | Diacritics/tatweel removed; alef, yaa, taa-marbuta, hamza-seat forms unified; Arabic-Indic digits; punctuation collapsed; offset map points into the original; idempotent; phrase and prefix highlighting (including trailing diacritics); FTS queries cannot inject operators; snippets keep highlights aligned. |
 | tools:dataset-builder | `DatasetBuilderTest` | 14 | CSV and JSON packages build; **text stored byte-for-byte and its SHA-256 equals the hash of the source field**; record count equals source count; provenance on every record; schema identity equals Room's; FTS filled. **Rejected, with no output DB:** duplicates, dangling chapter/hadith references, count mismatch, invalid UTF-8, file checksum mismatch, missing licence, fixture without flag. A failed run leaves a previous DB unchanged. Reports written. |
 | data | `LibraryAndSearchRepositoryTest` | 8 | A DB produced by the builder opens in Room and reports "installed"; collections/chapter tree; keyset paging in source order; details with path, references, provenance and **no invented grading**; deterministic record of the day; exact phrase ignoring diacritics with correct highlight in the original; prefix search; collection filter; chapter filter including sub-chapters; paging; empty and no-match queries. |
-| data | `BundledDatasetInstallerTest` | 4 | Installs only when the trusted SHA-256 matches; no trusted value = not installed; mismatch leaves the existing DB unchanged; fixtures never installed. |
 | app | `LibraryAndSearchUiTest` | 4 | Tap-through Library → collection → chapter → record shows the exact text, "no grading in dataset" and "About this record"; record of the day on Home; search with highlight and the "no result" message; chapter filter. |
 | app | `ShippedAssetsTest` | 1 | No database or fixture data is in the app's assets or main sources. |
 | app | `ScreenshotTest` | 4 | Empty (as shipped) and neutral-fixture screens, light/dark → `docs/screenshots/phase2/`. |
@@ -83,7 +99,7 @@ Also checked manually by inspecting the built APK with `aapt2`: the package is `
 
 ## Static analysis
 
-`./gradlew :app:lintDebug` reports **0 issues** (re-checked after Phase 4, 2026-12-16). In Phase 4, lint caught a call that needs Android 13 (`readNBytes`) in backup restore. It was replaced with a reader that works on every version (`BackupFileReadTest`). Two earlier warnings were handled:
+`./gradlew :app:lintDebug` reports **0 issues** (re-checked after Phase 5, 2026-12-16). In Phase 5, lint caught invisible text-direction characters written directly in the data screen's code (`BidiSpoofing`). They are now written as visible escapes (`\u2066 … \u2069`), as on the other screens. In Phase 4, lint caught a call that needs Android 13 (`readNBytes`) in backup restore. It was replaced with a reader that works on every version (`BackupFileReadTest`). Two earlier warnings were handled:
 - `AppBundleLocaleChanges`: fixed by disabling language splits in the app bundle.
 - `ObsoleteSdkInt` on `mipmap-anydpi-v26`: renaming the folder as suggested made the build fail (AAPT could no longer find the launcher icon), so the folder is kept and the check is ignored for that path only (`app/lint.xml`).
 
@@ -91,6 +107,9 @@ Also checked manually by inspecting the built APK with `aapt2`: the package is `
 
 * Running on a real device or emulator (no emulator here) → **you** need to do this (see the report).
 * The Android **file picker** (create/open a backup file) and the **share sheet** are opened by the system. They cannot be driven in these tests. The backup logic itself is tested, but the picker must be tried on a phone.
+* The dataset file picker on a real phone, with a real `.sanad` file → not tested (the picker is simulated in tests).
+* A real signing key and a real dataset package → not possible yet (no key created, no dataset approved). Install time, rollback time and disk use for a full-size dataset are **not measured**.
+* A real power cut during install → simulated in tests at every step, not tried on a device.
 * Restoring a backup made on another phone → not tested yet (needs two devices).
 * TalkBack screen-reader walkthrough, large font scaling, and tablets / multiple screen sizes → Phase 6.
 * Airplane-mode test → there is nothing online to break yet (no network permission). A formal test comes in Phase 6.

@@ -260,4 +260,74 @@
 
     <string name="home_bookmarks_count">عدد السجلات المحفوظة: %1$d</string>
     <string name="home_continue_reading">تابع القراءة</string>
+    <!-- Phase 5: datasets -->
+    <string name="datasets_title">البيانات وإصداراتها</string>
+    <string name="datasets_open">إدارة البيانات وإصداراتها</string>
+    <string name="datasets_active">البيانات المثبتة</string>
+    <string name="datasets_none">لا توجد مجموعة أحاديث مثبتة. لن تُثبَّت أي مجموعة إلا من حزمة موقّعة بمفتاح موثوق، وبعد التحقق من مصدرها وترخيصها.</string>
+    <string name="datasets_id_version">المعرّف والإصدار</string>
+    <string name="datasets_license">الترخيص</string>
+    <string name="datasets_records">عدد السجلات</string>
+    <string name="datasets_installed_at">تاريخ التثبيت</string>
+    <string name="datasets_package_created">تاريخ إنشاء الحزمة</string>
+    <string name="datasets_signed_by">موقّعة بالمفتاح</string>
+    <string name="datasets_content_sha">بصمة قاعدة البيانات (SHA-256) عند التثبيت</string>
+    <string name="datasets_checked_at_install">اجتازت عند التثبيت كل الفحوص: الملف، التوقيع، الوصف، البصمة، بيانات المجموعة، البنية، سلامة المحتوى.</string>
+    <string name="datasets_authenticity_note">التوقيع والبصمة يثبتان أن الملف لم يتغيّر منذ وقّعه صاحب المفتاح، ولا يثبتان وحدهما صحة المصدر. مصدر البيانات وترخيصها موثّقان في تقرير الاستيراد أدناه.</string>
+
+    <string name="report_title">تقرير الاستيراد</string>
+    <string name="report_intro">كما كتبته أداة بناء البيانات داخل قاعدة البيانات، دون تعديل.</string>
+    <string name="report_source">المصدر</string>
+    <string name="report_source_reference">مرجع المصدر</string>
+    <string name="report_source_version">إصدار المصدر</string>
+    <string name="report_retrieved_at">تاريخ أخذ المصدر</string>
+    <string name="report_license_evidence">دليل الترخيص</string>
+    <string name="report_builder_version">إصدار أداة البناء</string>
+    <string name="report_validation">نتيجة التحقق عند البناء</string>
+    <string name="report_imported">السجلات المستوردة: %1$s (المتوقَّع: %2$s)</string>
+    <string name="report_expected_unknown">غير محدد</string>
+    <string name="report_problems">مرفوضة: %1$s · مكررة: %2$s · مراجع مفقودة: %3$s</string>
+    <string name="report_warnings">التحذيرات</string>
+    <string name="report_no_warnings">لا توجد تحذيرات.</string>
+    <string name="report_source_sha">بصمة حزمة المصدر (SHA-256)</string>
+    <string name="report_sha">بصمة التقرير (SHA-256)</string>
+    <string name="report_missing">لا يوجد تقرير استيراد في هذه البيانات.</string>
+
+    <string name="datasets_previous">النسخة السابقة (محفوظة للرجوع إليها)</string>
+    <string name="datasets_rollback">الرجوع إلى هذه النسخة</string>
+    <string name="datasets_rollback_confirm_title">الرجوع إلى النسخة السابقة؟</string>
+    <string name="datasets_rollback_confirm_body">ستُفحص النسخة السابقة من جديد (التوقيع، بيانات المجموعة، البنية، سلامة المحتوى) قبل تفعيلها. وتبقى النسخة الحالية محفوظة للرجوع إليها. محفوظاتك وملاحظاتك لا تتغيّر.</string>
+    <string name="datasets_rolled_back">رجعت البيانات إلى %1$s، الإصدار %2$s.</string>
+    <string name="datasets_rollback_refused">لم يتم الرجوع: فشلت النسخة السابقة في فحص «%1$s». لم يتغيّر شيء.</string>
+
+    <string name="datasets_install">تثبيت بيانات من ملف</string>
+    <string name="datasets_install_body">اختر حزمة بيانات (ملف بامتداد sanad) من جهازك. لا يستخدم التطبيق الإنترنت. تُفحص الحزمة بالترتيب أدناه، وإذا فشل أي فحص تُرفض ولا يتغيّر شيء في البيانات المثبتة.</string>
+    <string name="datasets_keys">مفاتيح التوقيع الموثوقة في هذا الإصدار</string>
+    <string name="datasets_no_keys">لا يوجد أي مفتاح موثوق في هذا الإصدار، لذلك تُرفض كل الحزم حالياً. يُضاف المفتاح بعد اعتماد مصدر البيانات.</string>
+    <string name="datasets_choose">اختيار حزمة بيانات</string>
+    <string name="datasets_checking">جارٍ فحص الحزمة…</string>
+    <string name="datasets_switching">جارٍ تبديل البيانات…</string>
+    <string name="datasets_rejected_title">رُفضت الحزمة عند فحص: %1$s</string>
+    <string name="datasets_nothing_changed">لم يتغيّر شيء في البيانات المثبتة.</string>
+    <string name="datasets_detail">التفاصيل التقنية: %1$s</string>
+    <string name="datasets_staged_title">اجتازت الحزمة كل الفحوص</string>
+    <string name="datasets_staged_body">لم تُفعَّل بعد. عند التفعيل تصبح هذه البيانات هي المستخدمة، وتبقى البيانات الحالية محفوظة للرجوع إليها.</string>
+    <string name="datasets_activate">تفعيل</string>
+    <string name="datasets_activated">فُعِّلت %1$s، الإصدار %2$s. البيانات السابقة محفوظة للرجوع إليها.</string>
+    <string name="datasets_failed">تعذّرت العملية: %1$s. لم يتغيّر شيء.</string>
+
+    <string name="check_file">سلامة الملف</string>
+    <string name="check_file_body">حزمة كاملة بالأجزاء المتوقعة فقط.</string>
+    <string name="check_signature">التوقيع الرقمي</string>
+    <string name="check_signature_body">موقّعة بمفتاح موثوق مضمَّن في التطبيق (Ed25519).</string>
+    <string name="check_manifest">وصف الحزمة</string>
+    <string name="check_manifest_body">الوصف الموقَّع كامل وسليم.</string>
+    <string name="check_checksum">البصمة</string>
+    <string name="check_checksum_body">حجم قاعدة البيانات وبصمتها (SHA-256) مطابقان للقيمة الموقَّعة.</string>
+    <string name="check_metadata">بيانات المجموعة</string>
+    <string name="check_metadata_body">المعرّف والإصدار وعدد السجلات مطابقة، واجتازت التحقق عند البناء.</string>
+    <string name="check_schema">بنية قاعدة البيانات</string>
+    <string name="check_schema_body">مطابقة لما يتوقعه هذا الإصدار من التطبيق.</string>
+    <string name="check_integrity">سلامة المحتوى</string>
+    <string name="check_integrity_body">فحص SQLite وفهرس البحث وروابط الجداول، وبصمة نص كل سجل.</string>
 </resources>

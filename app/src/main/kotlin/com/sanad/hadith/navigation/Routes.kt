@@ -12,6 +12,7 @@ import com.sanad.hadith.core.designsystem.R as DsR
 @Serializable data object VerificationRoute
 @Serializable data object BookmarksRoute
 @Serializable data object SettingsRoute
+@Serializable data object DatasetsRoute
 @Serializable data class CollectionRoute(val collectionId: String)
 @Serializable data class ChapterRoute(val chapterId: Long)
 @Serializable data class RecordListRoute(val collectionId: String)

@@ -44,7 +44,9 @@ import com.sanad.hadith.core.designsystem.R as DsR
 fun LibraryScreen(onOpenCollection: (String) -> Unit) {
     val status by datasetStatusViewModel().status.collectAsStateWithLifecycle()
     val repo = appContainer().libraryRepository
-    val vm = viewModel { CollectionsViewModel(repo) }
+    // A new list whenever a different dataset becomes active (install or rollback).
+    val installed = status as? DatasetStatus.Installed
+    val vm = viewModel(key = "collections-${installed?.datasetId}-${installed?.datasetVersion}") { CollectionsViewModel(repo) }
     val collections = vm.collections
     LazyScreenFrame(title = { ScreenTitle(stringResource(R.string.nav_library)) }) {
         if (status == DatasetStatus.NotInstalled || collections?.isEmpty() == true) {

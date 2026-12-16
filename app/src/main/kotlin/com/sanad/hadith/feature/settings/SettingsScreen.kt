@@ -55,7 +55,7 @@ import com.sanad.hadith.ui.datasetStatusViewModel
 import com.sanad.hadith.core.designsystem.R as DsR
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onOpenDatasets: () -> Unit = {}) {
     val container = appContainer()
     val viewModel: SettingsViewModel = viewModel {
         SettingsViewModel(container.preferencesRepository, container.userDataRepository, container.backupRepository)
@@ -176,12 +176,18 @@ fun SettingsScreen(onBack: () -> Unit) {
         }
 
         SectionHeader(stringResource(R.string.settings_data))
-        SanadCard(Modifier.fillMaxWidth()) {
+        SanadCard(Modifier.fillMaxWidth().testTag("settings_datasets"), onClick = onOpenDatasets) {
             val text = when (val s = status) {
                 is DatasetStatus.Installed -> "${s.sourceName} — ${s.datasetVersion}"
                 else -> stringResource(R.string.dataset_none_title)
             }
-            Text(text, style = MaterialTheme.typography.bodyMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(text, style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.datasets_open), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                }
+                Icon(painterResource(DsR.drawable.ic_chevron_forward), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
 
         SectionHeader(stringResource(R.string.settings_privacy))

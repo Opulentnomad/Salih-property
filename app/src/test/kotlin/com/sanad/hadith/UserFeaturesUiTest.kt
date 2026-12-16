@@ -163,8 +163,8 @@ class UserFeaturesUiTest {
         }
         rule.onNodeWithTag("search_field").performTextClearance()
         rule.onNodeWithTag("history_clear").performClick()
-        rule.waitForIdle()
-        runBlocking { assertTrue(app.container.userDataRepository.searchHistory().first().isEmpty()) }
+        // Clearing is written on a background thread: wait (bounded) until it is stored.
+        rule.waitUntil(5_000) { runBlocking { app.container.userDataRepository.searchHistory().first().isEmpty() } }
     }
 
     @Test fun readingSettingsAreSaved() {

@@ -21,6 +21,8 @@ import com.sanad.hadith.domain.repository.UserDataRepository.Companion.MAX_GROUP
 import com.sanad.hadith.domain.repository.UserDataRepository.Companion.MAX_NOTE_LENGTH
 import com.sanad.hadith.domain.repository.UserDataRepository.Companion.RECENTS_KEPT
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
@@ -31,9 +33,13 @@ import kotlinx.coroutines.flow.map
 class RoomUserDataRepository(
     private val db: UserDatabase,
     private val library: LibraryRepository,
+    /** Saved items are joined with the active dataset again whenever it changes. */
+    private val contentGeneration: Flow<Int> = flowOf(0),
     private val clock: () -> Long = System::currentTimeMillis,
 ) : UserDataRepository {
     private val dao = db.userDao()
+
+    private fun <T> Flow<T>.withContent(): Flow<T> = combine(contentGeneration) { rows, _ -> rows }
 
     override fun isSaved(key: String): Flow<Boolean> = dao.observeIsBookmarked(key).distinctUntilChanged()
 
@@ -43,7 +49,7 @@ class RoomUserDataRepository(
 
     override suspend fun unsave(key: String) = dao.deleteBookmark(key)
 
-    override fun saved(groupId: Long?): Flow<List<SavedRecord>> = dao.observeBookmarks(groupId).map { rows ->
+    override fun saved(groupId: Long?): Flow<List<SavedRecord>> = dao.observeBookmarks(groupId).withContent().map { rows ->
         val found = library.summaries(rows.map { it.hadithKey })
         rows.map { r ->
             SavedRecord(r.hadithKey, r.label, r.createdAt, parseIds(r.groupIds), found[r.hadithKey])
@@ -87,7 +93,7 @@ class RoomUserDataRepository(
         }
     }
 
-    override fun notes(): Flow<List<NoteEntry>> = dao.observeAllNotes().map { list ->
+    override fun notes(): Flow<List<NoteEntry>> = dao.observeAllNotes().withContent().map { list ->
         val latest = list.distinctBy { it.hadithKey } // newest first, one per record
         val found = library.summaries(latest.map { it.hadithKey })
         latest.map { NoteEntry(it.toModel(), found[it.hadithKey]) }
@@ -98,7 +104,7 @@ class RoomUserDataRepository(
         dao.trimRecentViews(RECENTS_KEPT)
     }
 
-    override fun recents(limit: Int): Flow<List<RecentRecord>> = dao.observeRecentViews(limit).map { list ->
+    override fun recents(limit: Int): Flow<List<RecentRecord>> = dao.observeRecentViews(limit).withContent().map { list ->
         val found = library.summaries(list.map { it.hadithKey })
         list.map { RecentRecord(it.hadithKey, it.viewedAt, found[it.hadithKey]) }
     }

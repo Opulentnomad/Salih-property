@@ -15,3 +15,6 @@ captures/
 *.jks
 *.keystore
 keystore.properties
+# Dataset signing private keys (sanad-ed25519-private-key/1) must never be committed
+*.private-key
+*private-key*

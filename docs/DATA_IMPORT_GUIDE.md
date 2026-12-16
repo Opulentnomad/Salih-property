@@ -99,22 +99,25 @@ Run **in the project folder**:
 
 The report shows the **output database SHA-256**. That value is what the app trusts — see §5.
 
-## 5. Shipping an approved dataset in the app (after licensing approval only)
+## 5. Getting an approved dataset into the app (after licensing approval only)
 
-1. Record the source in the dataset register (`DATA_SOURCES_AND_LICENSES.md` §4) with licence evidence in `licenses/`.
-2. Build `content.db` with the builder; keep the report with the release notes.
-3. Copy it to `app/src/main/assets/datasets/<dataset_id>-<version>.db`.
-4. Register it in `app/src/main/kotlin/com/sanad/hadith/dataset/BundledDatasets.kt` **and** put its output SHA-256
-   in `AppTrustedChecksums` in the same file (this value is stored in code, separately from the file).
-5. Update `ShippedAssetsTest` to allow exactly that file.
+1. Record the source in the dataset register (`DATA_SOURCES_AND_LICENSES.md` §4), with licence evidence in `licenses/`.
+2. Build `content.db` with the builder. Keep the report with the release notes.
+3. Sign it into a `.sanad` package with the owner's private key (`pack`), and check the result with `verify-package`.
+   The steps and commands are in **`DATASET_PACKAGE.md` §4**.
+4. Install it from **Settings → Manage data and its versions** on the phone, or ship it in
+   `app/src/main/assets/datasets/` and list it in `BundledPackages`.
 
-At first launch the app copies the file while hashing it, compares the hash with the trusted value, and only then
-moves it into place atomically. No trusted value or a different hash = not installed, and the app keeps saying
-"no dataset installed". **A matching checksum proves the file is unchanged; it does not prove where the data came from.**
+The app runs the checks in this order: file → signature → manifest → checksum → metadata → schema → integrity.
+If any check fails, nothing is installed and the current data stays as it is.
+The expected checksum comes from the signed manifest, verified with public keys compiled into the app,
+so it is kept apart from the dataset itself.
+**A matching checksum and signature prove the file is unchanged since the owner signed it.
+They do not prove where the data came from.**
 
 ## 6. Test fixtures
 
 `tools/dataset-builder/src/testFixtures/…/NeutralFixture.kt` writes a small package of **neutral, non-religious**
 sentences about books and libraries (dataset id `fixture-neutral`). It is used only by tests and the review screenshots,
 is badged "بيانات اختبار محايدة" on screen, is refused by the builder without `--allow-fixture`, is refused by the app's
-installer, and a test (`ShippedAssetsTest`) fails if it ever appears in the shipped app.
+installer (and by `pack`), and a test (`ShippedAssetsTest`) fails if it ever appears in the shipped app.

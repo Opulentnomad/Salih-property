@@ -69,7 +69,7 @@ Acceptance:
 - 🧪 No UI string contains a verdict word (موضوع / ضعيف / صحيح قطعاً) except inside attributed grading text.
 - 🧪 Search quality metrics (Precision@3, Recall@10, etc.) are reported **only** if a reviewed query set exists (👤 reviewer needed). Otherwise the report says "not measured".
 
-## Phase 4 — User features ✅ (implemented 2026-12-16, awaiting approval)
+## Phase 4 — User features ✅ (approved 2026-12-16)
 
 Status:
 - Saving, groups (many per record), notes, recents and search history (on/off switch, clear) are done.
@@ -86,7 +86,18 @@ Acceptance:
 - 🧪 Backup → wipe → restore round-trip is identical.
 - 🧪 Bookmarks to keys missing from a new dataset are kept and labeled, not deleted.
 
-## Phase 5 — Dataset management and security
+## Phase 5 — Dataset management and security ✅ (implemented 2026-12-16, awaiting approval)
+
+Status:
+- Signed package format `sanad-dataset/1` (ZIP: `package.json` + `package.sig` + `content.db`) with Ed25519. Owner commands `keygen`, `pack` and `verify-package`. See `DATASET_PACKAGE.md`.
+- Checks in order: file → signature → manifest → checksum → metadata → schema → integrity. A failed check changes nothing.
+- Atomic switch with a kept previous dataset, re-checked rollback, and clean-up after a crash. Tested at every crash point.
+- Data screen: active and previous dataset, import report, the checks, trusted keys, choose file, activate, roll back.
+- **No trusted key is in the app yet, so every package is refused** until the owner creates a key and a dataset is approved.
+- Not yet tried on a real device: the system file picker and TalkBack. Not implemented: remote download (needs approval, adds INTERNET).
+
+The original plan said `manifest.json`; the signed manifest is named `package.json`, and the expected checksum is inside it.
+
 Dataset version screen, import report viewer, package format (`content.db` + `manifest.json` + Ed25519 signature), verification order (signature → SHA-256 → metadata → schema → integrity), atomic swap, rollback to the previous dataset. Remote download stays **optional**, needs user consent, and only goes ahead with your approval, because it adds the INTERNET permission.
 
 Acceptance:

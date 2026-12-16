@@ -23,7 +23,7 @@ object NeutralFixture {
     )
 
     /** Writes a valid source package into [dir] and returns it. [mutate] may change the files before hashing. */
-    fun writePackage(dir: File, format: String = "csv", mutate: (MutableMap<String, String>) -> Unit = {}): File {
+    fun writePackage(dir: File, format: String = "csv", version: String = "1.0.0", mutate: (MutableMap<String, String>) -> Unit = {}): File {
         dir.mkdirs()
         val files = linkedMapOf(
             "collections" to csv(
@@ -65,7 +65,7 @@ object NeutralFixture {
             {
               "format": "sanad-source/1",
               "dataset_id": "$DATASET_ID",
-              "dataset_version": "1.0.0",
+              "dataset_version": "$version",
               "source_name": "SANAD neutral test fixture (not religious content)",
               "source_reference": "tools/dataset-builder/src/testFixtures",
               "retrieved_at": "2026-12-16",
@@ -96,4 +96,35 @@ object NeutralFixture {
     }
 
     private fun sha(b: ByteArray) = MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
+
+    /**
+     * Builds the neutral fixture and signs it into a dataset package (tests only).
+     * [mutateDb] runs on the built database BEFORE signing, to create packages whose signature
+     * and checksum are valid but whose database content is wrong.
+     */
+    fun signedPackage(
+        workDir: File,
+        privateKeyFile: File,
+        version: String = "1.0.0",
+        mutateDb: (java.sql.Connection) -> Unit = {},
+    ): File {
+        workDir.mkdirs()
+        val src = writePackage(File(workDir, "src-$version"), version = version)
+        val db = File(workDir, "content-$version.db").apply { delete() }
+        val built = com.sanad.hadith.tools.builder.DatasetBuilder().build(src, db, allowFixture = true)
+        check(built.outputSha256 != null) { built.report.errors.toString() }
+        java.sql.DriverManager.getConnection("jdbc:sqlite:${db.absolutePath}").use(mutateDb)
+        val out = File(workDir, "fixture-$version-${System.nanoTime()}.sanad")
+        com.sanad.hadith.tools.builder.Packaging.pack(db, privateKeyFile, out, allowFixture = true)
+        return out
+    }
+
+    /** Creates a fresh test key pair in [dir]; returns (private key file, public key file). */
+    fun testKeys(dir: File, name: String = "test"): Pair<File, File> {
+        dir.mkdirs()
+        val sk = File(dir, "$name-${System.nanoTime()}.private-key")
+        val pk = File(dir, "$name-${System.nanoTime()}.public-key")
+        com.sanad.hadith.tools.builder.Packaging.keygen(sk, pk)
+        return sk to pk
+    }
 }

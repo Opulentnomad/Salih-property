@@ -49,7 +49,7 @@ class BackupRepositoryTest {
         val db = Room.inMemoryDatabaseBuilder(ctx, UserDatabase::class.java).build().also { opened += it }
         val prefs = DataStorePreferencesRepository(PreferenceDataStoreFactory.create(scope = scope) { File(tmp.root, "$name.preferences_pb") })
         val clock = { now++ }
-        return Env(db, prefs, RoomUserDataRepository(db, RoomLibraryRepository { content.contentDao() }, clock), JsonBackupRepository(db, prefs, clock))
+        return Env(db, prefs, RoomUserDataRepository(db, RoomLibraryRepository { content.contentDao() }, clock = clock), JsonBackupRepository(db, prefs, clock))
     }
 
     @Before fun setUp() { content = FixtureDatabase.open(ApplicationProvider.getApplicationContext()) }

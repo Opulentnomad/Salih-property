@@ -55,6 +55,9 @@ interface ContentDao {
     @Query("SELECT * FROM dataset_metadata WHERE dataset_id = :datasetId")
     suspend fun datasetMetadata(datasetId: String): DatasetMetadataEntity?
 
+    @Query("SELECT * FROM import_report WHERE dataset_id = :datasetId ORDER BY created_at DESC LIMIT 1")
+    suspend fun importReport(datasetId: String): ImportReportEntity?
+
     @Query("SELECT COUNT(*) FROM hadith")
     suspend fun hadithCount(): Int
 
