@@ -16,7 +16,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -71,13 +70,14 @@ fun BookmarksScreen(onOpenRecord: (String) -> Unit) {
     ) {
     LazyScreenFrame(title = { ScreenTitle(stringResource(R.string.nav_bookmarks)) }) {
         item {
-            PrimaryTabRow(selectedTabIndex = vm.tab.ordinal, containerColor = MaterialTheme.colorScheme.background) {
+            // Each tab takes the width its name needs (scrolling if necessary), so names are never split.
+            androidx.compose.material3.PrimaryScrollableTabRow(selectedTabIndex = vm.tab.ordinal, containerColor = MaterialTheme.colorScheme.background, edgePadding = 0.dp) {
                 listOf(BookmarksTab.SAVED to R.string.tab_saved, BookmarksTab.NOTES to R.string.tab_notes, BookmarksTab.RECENTS to R.string.tab_recents)
                     .forEach { (t, label) ->
                         Tab(
                             selected = vm.tab == t,
                             onClick = { vm.tab = t },
-                            text = { Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            text = { Text(stringResource(label), textAlign = androidx.compose.ui.text.style.TextAlign.Center) },
                             modifier = Modifier.testTag("tab_${t.name.lowercase()}"),
                         )
                     }

@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.6.0-phase6] — 2026-12-16 (not released)
+### Added
+- **Release build:** R8 and resource shrinking (APK 2.9 MB) and an App Bundle (AAB).
+- **Optional release signing** from a git-ignored `keystore.properties`; the template is `keystore.properties.example`. Without it, the release build is unsigned. Steps are in `docs/BUILD_AND_RELEASE.md` §5.
+- `tools/r8-smoke/run.sh`: checks that the dataset signature code still works after R8.
+- **Open-source licences screen** (Settings → التراخيص مفتوحة المصدر) with the full licence texts of the fonts, Bouncy Castle and the Apache-2.0 libraries.
+- An accessibility and screen-size audit of every screen on six simulated devices (up to 200% font). It checks labels, touch sizes, overflow, cut-off text, split Arabic words and headings.
+- `NoNetworkCodeTest`: no network code in the shipped sources.
+- A performance test with 40,000 generated neutral records.
+- Docs: `MANUAL_TEST_CHECKLIST.md`, `KNOWN_LIMITATIONS.md`, `DATASET_PROVENANCE_REPORT.md`. 173 tests in total.
+### Fixed
+- At large fonts, the Saved tabs and the bottom navigation labels split words. The tabs now scroll sideways, and the labels are capped at 130% and shrink to fit.
+- At 150% font on a small phone, the Settings clear buttons split their words; they now wrap onto a new line.
+- On short screens, search results stayed hidden. Search now hides the keyboard and scrolls to the results.
+
 ## [0.5.0-phase5] — 2026-12-16 (not released)
 ### Added
 - **Signed dataset packages** (`.sanad`, format `sanad-dataset/1`): the database, a manifest with its size and SHA-256, and an Ed25519 signature. See `docs/DATASET_PACKAGE.md`.

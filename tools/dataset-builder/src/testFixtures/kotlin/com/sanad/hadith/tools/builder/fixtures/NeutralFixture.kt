@@ -81,6 +81,81 @@ object NeutralFixture {
         return dir
     }
 
+
+    /**
+     * A LARGE NEUTRAL package for performance measurements (Phase 6): [records] invented sentences
+     * about books and libraries, combined from the fixed word lists below in a fixed pseudo-random
+     * order (same output every run). Not religious content; dataset id "fixture-neutral-large".
+     */
+    fun writeLargePackage(dir: File, records: Int, collections: Int = 4, chaptersPerCollection: Int = 60): File {
+        dir.mkdirs()
+        val subjects = listOf("الطالبُ", "القارئُ", "أمينُ المكتبةِ", "الباحثُ", "المعلّمُ", "الكاتبُ", "الطفلُ", "الزائرُ", "المترجمُ", "الناشرُ", "المجلِّدُ", "الخطّاطُ")
+        val verbs = listOf("قرأَ", "رتّبَ", "استعارَ", "نسخَ", "فهرسَ", "أعادَ", "اشترى", "وصفَ", "صحّحَ", "جلّدَ", "لخّصَ", "حفظَ")
+        val objects = listOf(
+            "الكتابَ الجديدَ", "المخطوطةَ القديمةَ", "الدفترَ الأزرقَ", "المجلةَ العلميةَ", "القاموسَ الكبيرَ", "الخريطةَ الملوّنةَ",
+            "الرسالةَ الطويلةَ", "القصةَ القصيرةَ", "الفهرسَ العامَّ", "الموسوعةَ المصوّرةَ", "الديوانَ الصغيرَ", "التقريرَ السنويَّ",
+        )
+        val places = listOf(
+            "في القاعةِ الشرقيةِ", "قربَ النافذةِ", "على الرفِّ العلويِّ", "في المكتبةِ العامةِ", "بعدَ الظهرِ", "في المساءِ",
+            "صباحَ الأحدِ", "أمامَ الزوّارِ", "في غرفةِ المطالعةِ", "عندَ البابِ الكبيرِ", "خلالَ الأسبوعِ", "قبلَ إغلاقِ المكتبةِ",
+        )
+        val links = listOf("، ثمّ ", "، و", "، وبعد ذلك ")
+        val rnd = java.util.Random(20261216L)
+        fun clause() = "${verbs[rnd.nextInt(verbs.size)]} ${subjects[rnd.nextInt(subjects.size)]} ${objects[rnd.nextInt(objects.size)]} ${places[rnd.nextInt(places.size)]}"
+
+        val collectionRows = mutableListOf(listOf("id", "name_ar", "name_en", "author", "numbering_scheme", "licensing_reference", "sort_index"))
+        val chapterRows = mutableListOf(listOf("id", "collection_id", "parent_id", "source_number", "name_ar", "order_index"))
+        val recordRows = mutableListOf(listOf("collection_id", "hadith_number", "sort_index", "chapter_id", "text", "canonical_reference"))
+        val perCollection = (records + collections - 1) / collections
+        var chapterId = 0
+        var made = 0
+        for (c in 1..collections) {
+            val cid = "fxl-$c"
+            collectionRows += listOf(cid, "مجموعة اختبار كبيرة $c — بيانات محايدة", "Large fixture $c", "بيانات اختبار", "sequential", "fixture only", "$c")
+            val firstChapter = chapterId + 1
+            for (ch in 1..chaptersPerCollection) {
+                chapterId++
+                chapterRows += listOf("$chapterId", cid, "", "$ch", "قسم اختبار $ch: موضوع محايد", "$ch")
+            }
+            val inThis = minOf(perCollection, records - made)
+            for (n in 1..inThis) {
+                val clauses = 3 + rnd.nextInt(6)
+                val body = (1..clauses).joinToString("") { i -> (if (i == 1) "" else links[rnd.nextInt(links.size)]) + clause() }
+                val chapter = firstChapter + ((n - 1) * chaptersPerCollection / inThis)
+                recordRows += listOf(cid, "$n", "$n", "$chapter", "نصُّ اختبارٍ محايدٌ $c-$n: $body.", "Large fixture $c, test record $n")
+            }
+            made += inThis
+        }
+        val contents = linkedMapOf(
+            "collections" to toCsv(collectionRows), "chapters" to toCsv(chapterRows),
+            "hadiths" to toCsv(recordRows), "references" to toCsv(listOf(listOf("hadith_key", "collection_id", "volume", "page", "hadith_number", "source_identifier"))),
+        )
+        val entries = contents.entries.joinToString(",\n") { (name, body) ->
+            val f = File(dir, "$name.csv")
+            f.writeText(body)
+            "    \"$name\": {\"path\": \"$name.csv\", \"sha256\": \"${sha(f.readBytes())}\"}"
+        }
+        File(dir, "manifest.json").writeText(
+            """
+            {
+              "format": "sanad-source/1",
+              "dataset_id": "fixture-neutral-large",
+              "dataset_version": "1.0.0",
+              "source_name": "SANAD large neutral test fixture (not religious content)",
+              "source_reference": "tools/dataset-builder/src/testFixtures",
+              "retrieved_at": "2026-12-16",
+              "license": "Test fixture — not for distribution",
+              "license_evidence": "Generated for SANAD performance tests only",
+              "expected_record_count": $made,
+              "files": {
+            $entries
+              }
+            }
+            """.trimIndent(),
+        )
+        return dir
+    }
+
     private fun csv(vararg rows: List<String>) = rows.toList()
 
     private fun toCsv(rows: List<List<String>>) = rows.joinToString("\n", postfix = "\n") { r ->

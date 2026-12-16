@@ -71,8 +71,26 @@ fun SearchScreen(onOpenRecord: (String) -> Unit) {
     }
     val history by vm.history.collectAsStateWithLifecycle()
     val installed = status is DatasetStatus.Installed
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    var scrollToResults by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    // Position of the results header: field, test badge, mode, filters (history is hidden while a query is typed).
+    val resultsIndex = 4
+    // On short screens (small phones, landscape) the results start below the visible area:
+    // after pressing Search, bring their header into view if it is not visible yet.
+    androidx.compose.runtime.LaunchedEffect(scrollToResults, vm.searched) {
+        if (scrollToResults && vm.searched) {
+            val visible = listState.layoutInfo.visibleItemsInfo
+            val header = visible.firstOrNull { it.index == resultsIndex }
+            val fullyVisible = header != null && header.offset + header.size <= listState.layoutInfo.viewportEndOffset
+            if (!fullyVisible) listState.animateScrollToItem(resultsIndex)
+            // Reset only afterwards: changing this key earlier would cancel the scroll.
+            scrollToResults = false
+        }
+    }
 
-    LazyScreenFrame(title = { ScreenTitle(stringResource(R.string.nav_search)) }) {
+    LazyScreenFrame(title = { ScreenTitle(stringResource(R.string.nav_search)) }, state = listState) {
         item {
             OutlinedTextField(
                 value = vm.query,
@@ -86,7 +104,7 @@ fun SearchScreen(onOpenRecord: (String) -> Unit) {
                     }
                 },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { vm.submit() }),
+                keyboardActions = KeyboardActions(onSearch = { vm.submit(); keyboard?.hide(); focus.clearFocus(); scrollToResults = true }),
                 shape = MaterialTheme.shapes.extraLarge,
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().testTag("search_field"),

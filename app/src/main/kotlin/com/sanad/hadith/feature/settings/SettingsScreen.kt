@@ -55,7 +55,7 @@ import com.sanad.hadith.ui.datasetStatusViewModel
 import com.sanad.hadith.core.designsystem.R as DsR
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onOpenDatasets: () -> Unit = {}) {
+fun SettingsScreen(onBack: () -> Unit, onOpenDatasets: () -> Unit = {}, onOpenLicenses: () -> Unit = {}) {
     val container = appContainer()
     val viewModel: SettingsViewModel = viewModel {
         SettingsViewModel(container.preferencesRepository, container.userDataRepository, container.backupRepository)
@@ -125,7 +125,11 @@ fun SettingsScreen(onBack: () -> Unit, onOpenDatasets: () -> Unit = {}) {
                     stringResource(R.string.settings_history_body, UserDataRepository.HISTORY_KEPT),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(SanadSpacing.xs)) {
+                // Flows onto a second line when both buttons do not fit (small screens, large fonts).
+                androidx.compose.foundation.layout.FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(SanadSpacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(SanadSpacing.xs),
+                ) {
                     OutlinedButton(onClick = viewModel::clearHistory, modifier = Modifier.testTag("settings_history_clear")) { Text(stringResource(R.string.history_clear)) }
                     OutlinedButton(onClick = viewModel::clearRecents, modifier = Modifier.testTag("settings_recents_clear")) { Text(stringResource(R.string.recents_clear)) }
                 }
@@ -198,13 +202,19 @@ fun SettingsScreen(onBack: () -> Unit, onOpenDatasets: () -> Unit = {}) {
         SectionHeader(stringResource(R.string.settings_about))
         SanadCard(Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodyMedium)
-            HorizontalDivider(Modifier.padding(vertical = SanadSpacing.sm), color = MaterialTheme.colorScheme.outlineVariant)
-            Text(stringResource(R.string.settings_licenses_title), style = MaterialTheme.typography.titleSmall)
-            Text(
-                stringResource(R.string.settings_licenses_body),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        }
+        SanadCard(Modifier.fillMaxWidth().testTag("settings_licences"), onClick = onOpenLicenses) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.settings_licenses_title), style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        stringResource(R.string.settings_licenses_body),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Icon(painterResource(DsR.drawable.ic_chevron_forward), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }

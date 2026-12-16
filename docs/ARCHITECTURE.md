@@ -56,7 +56,8 @@ sanad/
 │       ├── verification/
 │       ├── bookmarks/
 │       ├── settings/
-│       └── datasets/           installed data, import report, install, rollback (Phase 5)
+│       ├── datasets/           installed data, import report, install, rollback (Phase 5)
+│       └── licenses/           open-source licences screen (Phase 6)
 ├── core/
 │   ├── designsystem/         Android library: tokens, theme, typography, components, icons, logo
 │   ├── database/             Android library: Room entities, DAOs, the two databases, migrations
@@ -288,3 +289,21 @@ Details for the owner are in `DATASET_PACKAGE.md`. In short:
   
   The file is chosen with the system picker (`OpenDocument`). No storage permission and no INTERNET permission are used.
 - **Not implemented (needs owner approval):** downloading packages, because it would require the INTERNET permission.
+
+## 14. Phase 6 implementation notes (2026-12-16)
+
+- **Release build:**
+  - R8 shrinking and resource shrinking are on for `release`. No custom keep rules are needed: Room, serialization and Navigation ship their own.
+  - `tools/r8-smoke/run.sh` runs the package-signature code before and after R8, with the same rules.
+  - While `TrustedDatasetKeys` is empty, R8 removes the Ed25519 code, because it can never run. With a key, it keeps it.
+- **Signing:** `app/build.gradle.kts` reads `keystore.properties` (git-ignored) when it exists; otherwise the release is unsigned. The template is `keystore.properties.example`. No key is in the repository. Steps are in `BUILD_AND_RELEASE.md` §5.
+- **Licences screen:** `feature/licenses`, opened from Settings. It shows each font and library with its licence. The full texts are bundled in `assets/licenses/` and shown left-to-right and selectable.
+- **Layout for large fonts and small screens:**
+  - `LazyScreenFrame` takes a list state.
+  - Search hides the keyboard and scrolls to the results header after a search.
+  - The Saved tabs scroll sideways.
+  - The Settings buttons wrap onto a new line.
+  - The bottom-navigation labels are capped at 1.3× and shrink to fit on one line, so words are never split.
+- **Accessibility audit in tests:** `ScreenSizesAndAccessibilityTest` checks the semantics tree of every screen. It checks labels, 48 dp touch targets, overflow, cut-off text, split Arabic words and headings.
+- **Offline guarantee:** in addition to the manifest test, `NoNetworkCodeTest` scans the shipped sources for network APIs.
+

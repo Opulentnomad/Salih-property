@@ -87,15 +87,18 @@ The other documents required by spec §16 (SEARCH_DESIGN, VERIFICATION_RULES, DA
 - [x] Phase 4: saved records, groups, notes, recents, search history, reading settings, share/copy, backup/restore, 135 tests
 - [x] Owner review of Phase 4 — approved
 - [x] Phase 5: signed dataset packages, ordered checks, atomic switch, rollback, data screen, 159 tests
-- [ ] **Owner review of Phase 5** ← current step
+- [x] Owner review of Phase 5 — approved
+- [x] Phase 6: release build (R8, AAB, signing setup), licences screen, screen-size and accessibility audit, performance, reports, 173 tests
+- [ ] **Owner review of Phase 6** ← current step
+- [ ] Owner creates the release key (`BUILD_AND_RELEASE.md` §5.2) and keeps two backups
+- [ ] Owner runs `MANUAL_TEST_CHECKLIST.md` on a real phone
 - [ ] Owner creates the dataset signing key (`keygen`, `DATASET_PACKAGE.md` §4) and keeps the private key offline
 - [ ] Owner creates the empty `SANAD` repository (the GitHub App may not create repositories) → move the code there
 - [ ] Owner sends the Sunnah.com permission request (Track A)
 - [ ] OpenITI per-file verification (Track B)
-- [ ] Test the debug APK on a real phone or emulator
 - [ ] Data-source decision and written license evidence (parallel to Phase 1)
 - [ ] Import the first licensed dataset (blocked until Track A or B is verified)
-- [ ] Phase 6 per `IMPLEMENTATION_ROADMAP.md`
+- [ ] Google Play only after device testing and licensing (decision 3)
 
 ## 7. Phase record
 
@@ -106,8 +109,8 @@ The other documents required by spec §16 (SEARCH_DESIGN, VERIFICATION_RULES, DA
 | 2 — Library and basic search | Approved | 2026-12-16 |
 | 3 — Intelligent search and verification | Approved | 2026-12-16 |
 | 4 — User features | Approved | 2026-12-16 |
-| 5 — Dataset management and security | Implemented and tested (fixtures and test keys only), awaiting approval | 2026-12-16 |
-| 6 | Not started | — |
+| 5 — Dataset management and security | Approved | 2026-12-16 |
+| 6 — Testing and release | Implemented and tested (no device, no real key, no dataset), awaiting approval | 2026-12-16 |
 
 ## 8. Owner decisions recorded at Phase 0 approval (2026-12-16)
 

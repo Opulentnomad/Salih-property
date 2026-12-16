@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -15,8 +17,8 @@ android {
         applicationId = "com.sanad.hadith"
         minSdk = 26
         targetSdk = 37
-        versionCode = 5
-        versionName = "0.5.0-phase5"
+        versionCode = 6
+        versionName = "0.6.0-phase6"
         // Arabic only for now; English localisation is prepared for later.
         androidResources.localeFilters += listOf("ar")
     }
@@ -29,8 +31,22 @@ android {
         }
     }
 
+    // Release signing (docs/BUILD_AND_RELEASE.md). The keystore and its passwords stay on the owner's
+    // computer in keystore.properties, which git ignores. Without that file the release build is unsigned.
+    val keystoreFile = rootProject.file("keystore.properties")
+    val releaseSigning = if (keystoreFile.isFile) {
+        val p = Properties().apply { keystoreFile.inputStream().use(::load) }
+        signingConfigs.create("release") {
+            storeFile = file(p.getProperty("storeFile"))
+            storePassword = p.getProperty("storePassword")
+            keyAlias = p.getProperty("keyAlias")
+            keyPassword = p.getProperty("keyPassword")
+        }
+    } else null
+
     buildTypes {
         release {
+            signingConfig = releaseSigning
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

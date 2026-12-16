@@ -127,8 +127,8 @@
     <string name="settings_privacy_body">يعمل سند دون اتصال بالإنترنت ولا يطلب إذن الوصول إليه، ولا يحتوي على إعلانات أو تتبّع، ولا يتطلب حساباً. تبقى بياناتك على جهازك.</string>
     <string name="settings_about">عن التطبيق</string>
     <string name="settings_version">الإصدار &#x2066;%1$s&#x2069;</string>
-    <string name="settings_licenses_title">تراخيص الخطوط والأيقونات</string>
-    <string name="settings_licenses_body">الخطوط IBM Plex Sans Arabic وNoto Naskh Arabic وInter مرخّصة بموجب SIL Open Font License 1.1. أيقونات Material Symbols مرخّصة بموجب Apache License 2.0.</string>
+    <string name="settings_licenses_title">التراخيص مفتوحة المصدر</string>
+    <string name="settings_licenses_body">الخطوط والمكتبات المستخدمة في التطبيق، مع نص ترخيص كل منها كاملاً.</string>
 
     <!-- Search match labels (spec §8.D: exact and approximate matches are always told apart) -->
     <string name="search_kind_exact">عبارة مطابقة</string>
@@ -330,4 +330,15 @@
     <string name="check_schema_body">مطابقة لما يتوقعه هذا الإصدار من التطبيق.</string>
     <string name="check_integrity">سلامة المحتوى</string>
     <string name="check_integrity_body">فحص SQLite وفهرس البحث وروابط الجداول، وبصمة نص كل سجل.</string>
+    <!-- Phase 6: open-source licences -->
+    <string name="licences_title">التراخيص مفتوحة المصدر</string>
+    <string name="licences_intro">يستخدم سند خطوطاً ومكتبات مفتوحة المصدر. اضغط على أي عنصر لعرض نص ترخيصه كاملاً كما ورد من أصحابه (بالإنجليزية).</string>
+    <string name="licence_used_font_ui">خط الواجهة العربي.</string>
+    <string name="licence_used_font_text">خط نصوص الأحاديث.</string>
+    <string name="licence_used_font_latin">خط الحروف اللاتينية والأرقام التقنية.</string>
+    <string name="licence_used_signature">التحقق من التوقيع الرقمي لحزم البيانات (Ed25519).</string>
+    <string name="licence_used_platform">منصة أندرويد وواجهة التطبيق وقواعد البيانات ولغة البرمجة والأيقونات.</string>
+    <string name="licence_state_open">النص معروض</string>
+    <string name="licence_state_closed">اضغط لعرض النص</string>
+    <string name="licence_missing">تعذّر عرض نص الترخيص.</string>
 </resources>

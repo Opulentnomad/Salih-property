@@ -12,6 +12,53 @@ Manual testing on a real phone or emulator is still required (see the report for
 
 Run everything **in the project folder**: `./gradlew test`.
 
+## Phase 6 results (2026-12-16): 173 tests, 0 failures
+
+Full run: `./gradlew assembleDebug :app:assembleRelease :app:bundleRelease test :app:lintDebug :app:recordRoborazziDebug`. All earlier tests still pass.
+
+| Module | Test class | Tests | What it proves |
+|---|---|---|---|
+| app | `ScreenSizesAndAccessibilityTest` | 6 | Opens every screen on six simulated devices: small phone (320 dp); phone at **200%** font; small phone at 150% font; phone landscape; tablet; tablet landscape. The screens are home, library, collection, chapter, record, search (empty and with results), verify (input and result), saved, settings, data and licences. **On every screen it checks:** each button has a spoken label; each touch target is at least 48 dp; nothing runs off the screen; no text is cut off (except record previews, which are cut on purpose); no Arabic word is split across lines; there is a heading. Real text measurement (native graphics). |
+| app | `ScreenSizesScreenshotTest` | 4 | Home, record, search results and saved, on four of these devices → `docs/screenshots/phase6/sizes/`. |
+| app | `LicencesTest` | 2 | Each licence text is bundled, and the Bouncy Castle text holds its copyright. Every font file in the app is covered by an OFL text. Settings → Licences → opening Bouncy Castle shows its text. |
+| app | `NoNetworkCodeTest` | 1 | The app's own code (every shipped module) uses no network classes: URL, HttpURLConnection, sockets, SSL, OkHttp, Ktor, Retrofit, WebView, DownloadManager or ConnectivityManager. |
+| data | `LargeDatasetPerformanceTest` | 1 | Builds, signs and installs **40,000 generated neutral records**, then times reading, search and verification (table below). Generous limits catch only large regressions. |
+| app | `ScreenshotTest` | 6 (changed) | Now writes to `docs/screenshots/phase6/`. Adds Settings with the licences card and the licences screen. |
+
+**Interface bugs these tests found, now fixed:**
+- At large fonts, the Saved tabs and the bottom navigation labels split words.
+- At 150% font on a small phone, the «مسح القائمة» (clear list) button split its words.
+- On short screens, the search results stayed hidden under the keyboard and search box.
+
+### Performance (computer, not a phone)
+40,000 records; database 65 MB; signed package 9 MB. Measured on the build machine's JVM with Robolectric. **A phone will be slower**; these numbers only show the order of size. The test writes the full table to `data/build/reports/performance.md`.
+
+| Operation | First time | Median of 5 |
+|---|---|---|
+| Build database | 9,657 ms | — |
+| Sign package | 2,235 ms | — |
+| Install (7 checks) | 2,615 ms | — |
+| Atomic switch | 6 ms | — |
+| List collections | 97 ms | — |
+| First page of 50 records | 10 ms | 2 ms |
+| Record of the day | 67 ms | 54 ms |
+| Record details | 26 ms | 13 ms |
+| Search: common word | 291 ms | 6 ms* |
+| Search: two words | 95 ms | 3 ms* |
+| Search: exact phrase | 16 ms | 3 ms* |
+| Search: page at offset 1,000 | 47 ms | 8 ms* |
+| Verify a whole record | 212 ms | 186 ms |
+| Verify 10 words | 116 ms | 120 ms |
+| Verify, no match | 57 ms | 55 ms |
+
+\* Repeated searches are served from the database cache. The first time is the realistic number.
+
+### Release build checks
+- **R8 release build and AAB** build successfully. The release APK is 2.9 MB; the debug APK is 18.7 MB.
+- **R8 and the signature check:** `bash tools/r8-smoke/run.sh` runs the package code before and after R8 shrinking. Both runs pass: the RFC 8032 vector, a valid package, and the wrong-key, no-key, tampered and truncated packages, which are all refused.
+- **Signing:** tested with a **throwaway** key. `apksigner verify` accepted the APK and `jarsigner -verify` accepted the AAB. The throwaway key was then deleted.
+- **Permissions:** `aapt2 dump permissions` on the debug and release APKs shows **no INTERNET**. It shows only Android's internal `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, which AndroidX adds and which no user sees.
+
 ## Phase 5 results (2026-12-16): 159 tests, 0 failures
 
 New or changed in Phase 5 (earlier tests still pass). All packages in tests are signed with keys **created for the test**, and contain the **neutral fixture** only.
@@ -99,20 +146,17 @@ Also checked manually by inspecting the built APK with `aapt2`: the package is `
 
 ## Static analysis
 
-`./gradlew :app:lintDebug` reports **0 issues** (re-checked after Phase 5, 2026-12-16). In Phase 5, lint caught invisible text-direction characters written directly in the data screen's code (`BidiSpoofing`). They are now written as visible escapes (`\u2066 … \u2069`), as on the other screens. In Phase 4, lint caught a call that needs Android 13 (`readNBytes`) in backup restore. It was replaced with a reader that works on every version (`BackupFileReadTest`). Two earlier warnings were handled:
+`./gradlew :app:lintDebug` reports **0 issues** (re-checked after Phase 6, 2026-12-16). In Phase 6, lint again caught raw text-direction characters, in the licences screen; they are now escapes. In Phase 5, lint caught invisible text-direction characters written directly in the data screen's code (`BidiSpoofing`). They are now written as visible escapes (`\u2066 … \u2069`), as on the other screens. In Phase 4, lint caught a call that needs Android 13 (`readNBytes`) in backup restore. It was replaced with a reader that works on every version (`BackupFileReadTest`). Two earlier warnings were handled:
 - `AppBundleLocaleChanges`: fixed by disabling language splits in the app bundle.
 - `ObsoleteSdkInt` on `mipmap-anydpi-v26`: renaming the folder as suggested made the build fail (AAPT could no longer find the launcher icon), so the folder is kept and the check is ignored for that path only (`app/lint.xml`).
 
 ## Not yet tested (honest list)
 
-* Running on a real device or emulator (no emulator here) → **you** need to do this (see the report).
-* The Android **file picker** (create/open a backup file) and the **share sheet** are opened by the system. They cannot be driven in these tests. The backup logic itself is tested, but the picker must be tried on a phone.
-* The dataset file picker on a real phone, with a real `.sanad` file → not tested (the picker is simulated in tests).
-* A real signing key and a real dataset package → not possible yet (no key created, no dataset approved). Install time, rollback time and disk use for a full-size dataset are **not measured**.
-* A real power cut during install → simulated in tests at every step, not tried on a device.
-* Restoring a backup made on another phone → not tested yet (needs two devices).
-* TalkBack screen-reader walkthrough, large font scaling, and tablets / multiple screen sizes → Phase 6.
-* Airplane-mode test → there is nothing online to break yet (no network permission). A formal test comes in Phase 6.
-* Import of a **real** licensed dataset → not possible yet (no source approved). Performance with a full-size collection (tens of thousands of records) is therefore **not measured**.
-* Verification has been tested only on neutral fixture text. Its behaviour on real Hadith data, including the thresholds, is **not measured**.
-* Search quality metrics → only with a reviewed test corpus. **Not measured. No numbers are claimed.**
+* Anything on a **real phone or emulator** (there is none here). The owner does this with `docs/MANUAL_TEST_CHECKLIST.md`: airplane mode, real TalkBack speech, the file pickers, the share sheet, cold start time, and the signed release build.
+* **Real TalkBack speech.** The tests check that every control has a label and every screen has a heading. They cannot check how TalkBack actually reads them.
+* **Performance on a phone.** Only the computer numbers above exist.
+* A **real release key** and a **real dataset key**: neither exists yet; the owner creates both.
+* A real licensed dataset → none approved. Verification thresholds and search quality on real Hadith text are **not measured, and no numbers are claimed**.
+* A real power cut during install → simulated at every step, not tried on a device.
+* Restoring a backup made on another phone → needs two devices.
+* The AAB's merged manifest was not dumped (bundletool is not installed); the APKs from the same build have no internet permission.

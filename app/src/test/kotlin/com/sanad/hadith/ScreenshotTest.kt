@@ -23,6 +23,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.core.app.ActivityOptionsCompat
 import com.sanad.hadith.tools.builder.Packaging
 import com.sanad.hadith.navigation.DatasetsRoute
+import com.sanad.hadith.navigation.LicensesRoute
 import com.sanad.hadith.navigation.BookmarksRoute
 import com.sanad.hadith.navigation.ChapterRoute
 import com.sanad.hadith.navigation.CollectionRoute
@@ -54,7 +55,7 @@ import org.robolectric.annotation.GraphicsMode
  *    content), clearly badged as test data, to show how browsing and search look.
  *
  * Run with:  ./gradlew :app:recordRoborazziDebug --tests "com.sanad.hadith.ScreenshotTest"
- * Output:    docs/screenshots/phase5/
+ * Output:    docs/screenshots/phase6/
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -74,7 +75,7 @@ class ScreenshotTest {
         }
     }
 
-    private val dir = "../docs/screenshots/phase5"
+    private val dir = "../docs/screenshots/phase6"
 
     private fun settle() {
         repeat(3) {
@@ -117,6 +118,10 @@ class ScreenshotTest {
         nav.top(BookmarksRoute); settle(); shot("05-bookmarks-$s")
         rule.runOnIdle { nav.navigate(SettingsRoute) }; settle(); shot("06-settings-$s")
         rule.runOnIdle { nav.navigate(DatasetsRoute) }; rule.awaitNode(hasTestTag("datasets_no_keys")); settle(); shot("07-datasets-shipped-no-keys-$s")
+        rule.runOnIdle { nav.navigate(SettingsRoute) }; rule.awaitNode(hasTestTag("settings_licences"))
+        rule.onNodeWithTag("settings_licences").performScrollTo(); settle(); shot("08-settings-about-$s")
+        rule.runOnIdle { nav.navigate(LicensesRoute) }; rule.awaitNode(hasTestTag("licence_bouncy_castle"))
+        rule.onNodeWithTag("licence_bouncy_castle").performScrollTo().performClick(); rule.awaitNode(hasTestTag("licence_text_bouncy_castle")); settle(); shot("09-licences-$s")
     }
 
     /**

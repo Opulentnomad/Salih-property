@@ -9,6 +9,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -46,6 +47,8 @@ import com.sanad.hadith.navigation.LibraryRoute
 import com.sanad.hadith.navigation.SearchRoute
 import com.sanad.hadith.navigation.SettingsRoute
 import com.sanad.hadith.navigation.DatasetsRoute
+import com.sanad.hadith.navigation.LicensesRoute
+import com.sanad.hadith.feature.licenses.LicensesScreen
 import com.sanad.hadith.feature.datasets.DatasetsScreen
 import com.sanad.hadith.navigation.TopLevelDestination
 import com.sanad.hadith.navigation.VerificationRoute
@@ -74,7 +77,24 @@ private fun AppShell(navController: NavHostController) {
                             selected = selected,
                             onClick = { navController.navigateToTopLevel(top) },
                             icon = { Icon(painterResource(top.icon), contentDescription = null) },
-                            label = { Text(stringResource(top.label), style = MaterialTheme.typography.labelMedium) },
+                            label = {
+                                // Five labels share the width: they grow with the system font up to 1.3x, then stop,
+                                // so no name is split mid-word or cut. Icons stay, and TalkBack reads the full name.
+                                val density = androidx.compose.ui.platform.LocalDensity.current
+                                androidx.compose.runtime.CompositionLocalProvider(
+                                    androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density, minOf(density.fontScale, 1.3f)),
+                                ) {
+                                    // On narrow screens the label shrinks just enough to fit (not below 10sp).
+                                    val style = MaterialTheme.typography.labelMedium
+                                    androidx.compose.foundation.text.BasicText(
+                                        stringResource(top.label),
+                                        style = style.copy(color = androidx.compose.material3.LocalContentColor.current),
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = style.fontSize),
+                                    )
+                                }
+                            },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
                                 indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
@@ -124,8 +144,9 @@ private fun AppShell(navController: NavHostController) {
             composable<SearchRoute> { SearchScreen(onOpenRecord = openRecord) }
             composable<VerificationRoute> { VerificationScreen(onOpenRecord = openRecord) }
             composable<BookmarksRoute> { BookmarksScreen(onOpenRecord = openRecord) }
-            composable<SettingsRoute> { SettingsScreen(onBack = { navController.popBackStack() }, onOpenDatasets = { navController.navigate(DatasetsRoute) }) }
+            composable<SettingsRoute> { SettingsScreen(onBack = { navController.popBackStack() }, onOpenDatasets = { navController.navigate(DatasetsRoute) }, onOpenLicenses = { navController.navigate(LicensesRoute) }) }
             composable<DatasetsRoute> { DatasetsScreen(onBack = { navController.popBackStack() }) }
+            composable<LicensesRoute> { LicensesScreen(onBack = { navController.popBackStack() }) }
         }
     }
 }

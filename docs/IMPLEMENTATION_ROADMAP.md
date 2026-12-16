@@ -86,7 +86,7 @@ Acceptance:
 - 🧪 Backup → wipe → restore round-trip is identical.
 - 🧪 Bookmarks to keys missing from a new dataset are kept and labeled, not deleted.
 
-## Phase 5 — Dataset management and security ✅ (implemented 2026-12-16, awaiting approval)
+## Phase 5 — Dataset management and security ✅ (approved 2026-12-16)
 
 Status:
 - Signed package format `sanad-dataset/1` (ZIP: `package.json` + `package.sig` + `content.db`) with Ed25519. Owner commands `keygen`, `pack` and `verify-package`. See `DATASET_PACKAGE.md`.
@@ -104,7 +104,18 @@ Acceptance:
 - 🧪 Tampered, unsigned, wrong-key, truncated, and wrong-schema packages are all rejected, and the existing DB is unchanged.
 - 🧪 A crash simulated mid-install leaves the old DB intact.
 
-## Phase 6 — Testing and release
+## Phase 6 — Testing and release ✅ (implemented 2026-12-16, awaiting approval)
+
+Status:
+- 173 automated tests, 0 failures; lint 0 issues.
+- Six simulated devices × every screen: labels, touch sizes, overflow, cut-off text, split Arabic words and headings. Three real layout bugs were found and fixed.
+- Offline: no INTERNET permission, and no network code in the shipped sources.
+- Performance measured with 40,000 generated neutral records, on a computer and not a phone (`TESTING.md`).
+- Release build with R8 (2.9 MB APK) and AAB. R8 checked against the signature code. Optional signing from `keystore.properties`, tested with a throwaway key.
+- Open-source licences screen.
+- Reports: `KNOWN_LIMITATIONS.md`, `DATASET_PROVENANCE_REPORT.md`, `MANUAL_TEST_CHECKLIST.md` and `TESTING.md`.
+- 👤 Still for the owner: the device checks (airplane mode, TalkBack, pickers, cold start) and creating the release key.
+
 Full test run, Robolectric UI suite, 👤 airplane-mode test on a device, multiple screen sizes, TalkBack pass, performance checks (cold start, scroll, query timing on the full dataset), release build with R8, signing setup (👤 you create and keep the keystore), APK and AAB, known-limitations report, dataset provenance report, test results.
 
 ---

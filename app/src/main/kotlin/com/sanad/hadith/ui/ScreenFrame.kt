@@ -85,6 +85,7 @@ fun LazyScreenFrame(
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
     centerTitle: Boolean = false,
+    state: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(),
     content: LazyListScope.() -> Unit,
 ) {
     Column(modifier.fillMaxSize()) {
@@ -98,6 +99,7 @@ fun LazyScreenFrame(
         else TopAppBar(title = title, navigationIcon = navigationIcon, actions = actions, colors = colors)
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
+                state = state,
                 modifier = Modifier.widthIn(max = SanadSpacing.maxContentWidth).fillMaxWidth().testTag("screen_list"),
                 contentPadding = PaddingValues(horizontal = SanadSpacing.readingMargin, vertical = SanadSpacing.sm),
                 verticalArrangement = Arrangement.spacedBy(SanadSpacing.md),

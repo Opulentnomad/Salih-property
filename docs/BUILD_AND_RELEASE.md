@@ -44,7 +44,7 @@ This runs all automated tests (no phone needed). It should end with `BUILD SUCCE
 ```bash
 ./gradlew :app:recordRoborazziDebug --tests "com.sanad.hadith.ScreenshotTest"
 ```
-This regenerates the screen images in `docs/screenshots/phase2/`.
+This regenerates the screen images in `docs/screenshots/phase6/`. Add `--tests "com.sanad.hadith.ScreenSizesScreenshotTest"` for the other screen sizes.
 
 ```bash
 ./gradlew :tools:dataset-builder:run --args="--input <source-package-folder> --output build/datasets/content.db"
@@ -66,8 +66,76 @@ npm pack @material-symbols/svg-300 && tar -xzf material-symbols-svg-300-*.tgz
 python3 branding/tools/generate_brand_assets.py --icons package/outlined
 ```
 
-## 5. Release builds (later — Phase 6)
+## 5. Release builds (Phase 6)
 
-* A release APK/AAB must be **signed** with your own private key (a "keystore"). You create it and keep it safe. If you lose it, you can never update the app on Google Play. The keystore is **never** committed to Git (`.gitignore` blocks `*.jks` and `*.keystore`).
-* Google Play publication happens only after testing **and** dataset licensing are complete (owner decision).
-* Release configuration (R8 shrinking) is already enabled in `app/build.gradle.kts`, but no release build has been produced or tested yet.
+A **release** build is the version for real users. It is smaller and faster than the debug build. R8 removes unused code and renames the rest. It also has to be **signed** with your own key.
+
+### 5.1 Build an unsigned release (works now, no key needed)
+
+Run **in the project folder**:
+```bash
+./gradlew :app:assembleRelease :app:bundleRelease
+```
+This creates:
+- `app/build/outputs/apk/release/app-release-unsigned.apk` — about 2.9 MB (the debug APK is about 18.7 MB);
+- `app/build/outputs/bundle/release/app-release.aab` — the format Google Play asks for.
+
+An **unsigned** APK cannot be installed on a phone. It only shows that the release build works.
+
+### 5.2 Create your release key (once, on your own computer)
+
+The release key (a "keystore" file) proves that an update comes from you. **If you lose it, you can never update the app** on a store, unless you use Play App Signing (§5.5). **If someone copies it, they can publish fake updates.**
+
+1. Create a folder **outside** the project, for example `~/sanad-keys/` (on Windows: `C:\Users\you\sanad-keys\`).
+2. Run this command **in a terminal**. `keytool` is part of the JDK that comes with Android Studio (`<Android Studio>/jbr/bin/keytool` if it is not on your PATH):
+   ```bash
+   keytool -genkeypair -v -keystore ~/sanad-keys/sanad-release.jks -alias sanad -keyalg RSA -keysize 4096 -validity 10000
+   ```
+   It asks for a password and a name. The name can be just yours or "SANAD". It creates the file `sanad-release.jks`.
+3. **Back up** the `.jks` file and its password in two safe places. For example: a USB drive kept at home, plus a password manager. Never put it in Git, e-mail or a chat.
+
+This is a **different key** from the dataset signing key (`DATASET_PACKAGE.md` §4). Keep both, separately.
+
+### 5.3 Tell the build where the key is
+
+1. In the project folder, copy `keystore.properties.example` to a new file named `keystore.properties`.
+2. Fill in your own values:
+   ```properties
+   storeFile=/home/you/sanad-keys/sanad-release.jks
+   storePassword=your password
+   keyAlias=sanad
+   keyPassword=your password
+   ```
+   Git ignores `keystore.properties`, so it is never committed. Check with `git status`: the file must **not** appear.
+
+### 5.4 Build the signed release
+
+Run **in the project folder**:
+```bash
+./gradlew :app:assembleRelease :app:bundleRelease
+```
+Now the outputs are signed:
+- `app/build/outputs/apk/release/app-release.apk`, which you can install with `adb install -r app/build/outputs/apk/release/app-release.apk`;
+- `app/build/outputs/bundle/release/app-release.aab`.
+
+To check the signature (the tool is in the Android SDK's `build-tools` folder):
+```bash
+apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk
+```
+It shows your name and the key's SHA-256 fingerprint. Write that fingerprint down: it identifies your app.
+
+### 5.5 Google Play (later, only after testing and licensing — owner decision 3)
+
+- Upload the **AAB**, not the APK.
+- Google recommends **Play App Signing**: Google keeps the key that signs the copies users download, and your key becomes the *upload key*. If you lose the upload key, Google can reset it. Without Play App Signing, losing your key means you can never update the app.
+- Before the first upload, go through `docs/MANUAL_TEST_CHECKLIST.md` with the **signed release** APK on a real phone.
+
+### 5.6 Checks that are already automated
+
+- **No internet permission** in the debug or release build: the `aapt2 dump permissions` check, `ManifestPermissionTest` and `NoNetworkCodeTest`.
+- **R8 does not break the dataset signature check.** To re-check after updating libraries:
+  ```bash
+  bash tools/r8-smoke/run.sh
+  ```
+  It shrinks the package code with the same R8 rules, then checks again: the RFC 8032 test vector, a valid package, and refusal of a wrong-key, tampered or truncated package.
+- With no trusted dataset key, R8 removes the signature code entirely, because it can never run. It is kept again as soon as a key is added to `TrustedDatasetKeys`.

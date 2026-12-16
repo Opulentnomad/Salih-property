@@ -69,7 +69,7 @@ AA requires 4.5:1 for normal text and 3:1 for large text and icons.
 | Hadith reading and long Arabic text | **Noto Naskh Arabic** | Regular 400, Bold 700 (for chapter titles). Must render full tashkeel correctly. |
 | Latin, numbers, technical labels | **Inter** | Regular, Medium |
 
-All three fonts are distributed under the **SIL Open Font License 1.1**. This will be confirmed from each font's own license file when the fonts are downloaded in Phase 1, and the license texts are bundled in the app ("Open-source licenses" screen). Fonts are packaged locally in `res/font`, with no runtime downloading, so they work offline.
+All three fonts are distributed under the **SIL Open Font License 1.1**. This was confirmed from each font's own licence file (`licenses/fonts/`). Since Phase 6, the licence texts are bundled in the app and shown on the "Open-source licences" screen (Settings → التراخيص مفتوحة المصدر). Fonts are packaged locally in `res/font`, with no runtime downloading, so they work offline.
 
 ### Type scale (in `sp`, so it respects Android font scaling)
 | Token | Font | Size / line height |
