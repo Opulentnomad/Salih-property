@@ -72,7 +72,7 @@ button{cursor:pointer}
 .gap-1{gap:.25rem}.gap-2{gap:.5rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.gap-5{gap:1.25rem}.gap-6{gap:1.5rem}
 .mt-1{margin-top:.25rem}.mt-2{margin-top:.5rem}.mt-3{margin-top:.75rem}.mt-4{margin-top:1rem}.mt-6{margin-top:1.5rem}
 .mb-1{margin-bottom:.25rem}.mb-2{margin-bottom:.5rem}.mb-3{margin-bottom:.75rem}.mb-4{margin-bottom:1rem}
-.p-2{padding:.5rem}.p-3{padding:.75rem}.p-4{padding:1rem}
+.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.p-2{padding:.5rem}.p-3{padding:.75rem}.p-4{padding:1rem}
 .w-full{width:100%}.min-w-0{min-width:0}
 .text-xs{font-size:.75rem}.text-sm{font-size:.85rem}.text-lg{font-size:1.1rem}.text-xl{font-size:1.3rem}.text-2xl{font-size:1.6rem}.text-3xl{font-size:2rem}
 .font-medium{font-weight:500}.font-semibold{font-weight:600}.font-bold{font-weight:700}
@@ -315,7 +315,7 @@ input[type=checkbox]{accent-color:var(--primary)}
 .tl-label{position:absolute;right:-56px;width:50px;text-align:center;top:-9px;font-size:.7rem;color:var(--muted);pointer-events:none}
 .tl-block{position:absolute;inset-inline:6px 8px;border-radius:9px;padding:4px 9px;font-size:.8rem;overflow:hidden;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;border-inline-start:3px solid var(--primary);background:var(--primary-soft);color:var(--text);box-shadow:var(--shadow-sm);transition:box-shadow .15s;z-index:2}
 .tl-block:hover{box-shadow:var(--shadow)}
-.tl-block.fixed{background:var(--info-soft);border-inline-start-color:var(--info)}
+.tl-block.tl-fixed{background:var(--info-soft);border-inline-start-color:var(--info)}
 .tl-block.done{opacity:.6}
 .tl-block.done .bt{text-decoration:line-through}
 .tl-block.conflict{outline:2px solid var(--danger);outline-offset:-2px}
@@ -334,12 +334,12 @@ input[type=checkbox]{accent-color:var(--primary)}
    FOCUS
    ========================================================= */
 .focus-stage{display:flex;flex-direction:column;align-items:center;gap:22px;padding:24px 0}
-.ring{position:relative;width:min(300px,72vw);aspect-ratio:1}
-.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
-.ring .track{stroke:var(--surface-2)}
-.ring .bar{stroke:var(--primary);transition:stroke-dashoffset .3s linear}
-.ring .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
-.ring .time{font-size:3.2rem;font-weight:300;letter-spacing:.02em;line-height:1}
+.focus-ring{position:relative;width:min(300px,72vw);aspect-ratio:1}
+.focus-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.focus-ring .track{stroke:var(--surface-2)}
+.focus-ring .bar{stroke:var(--primary);transition:stroke-dashoffset .3s linear}
+.focus-ring .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.focus-ring .time{font-size:3.2rem;font-weight:300;letter-spacing:.02em;line-height:1}
 .presets{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 
 /* =========================================================
@@ -363,7 +363,7 @@ input[type=checkbox]{accent-color:var(--primary)}
 .bar-h .lbl{width:130px;flex-shrink:0}
 .bar-h .bar{flex:1;height:10px;background:var(--surface-2);border-radius:999px;overflow:hidden}
 .bar-h .bar span{display:block;height:100%;border-radius:999px}
-.bar-h .val{width:70px;text-align:left;color:var(--muted);flex-shrink:0}
+.bar-h .val{min-width:70px;text-align:left;color:var(--muted);flex-shrink:0;white-space:nowrap;font-size:.8rem}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.76rem;color:var(--muted)}
 .legend span{display:inline-flex;align-items:center;gap:5px}
 .legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
@@ -561,6 +561,9 @@ const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const deepFreeze = (o) => { if (o && typeof o === 'object' && !Object.isFrozen(o)) { Object.freeze(o); for (const k of Object.keys(o)) deepFreeze(o[k]); } return o; };
 const clone = (o) => (o === undefined ? undefined : (typeof structuredClone === 'function' ? structuredClone(o) : JSON.parse(JSON.stringify(o))));
 const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+const SAFE_ID = /^[A-Za-z0-9_\-:.]{1,200}$/;
+const HEX_COLOR = /^#[0-9a-fA-F]{3,8}$/;
+const safeColor = (c, def = '#7C6BA8') => (HEX_COLOR.test(String(c || '')) ? c : def);
 const toNum = (v, def = null) => { if (v === '' || v === null || v === undefined) return def; const n = Number(v); return Number.isFinite(n) ? n : def; };
 /** Arabic-aware normalization for search */
 const norm = (s) => String(s ?? '').toLowerCase()
@@ -812,7 +815,7 @@ const DB = {
   del(store, key, opts) { return this.write([{ type: 'delete', store, key }], opts); },
   async clearAll() {
     const ops = [];
-    for (const n of Object.keys(STORES)) for (const k of this.cache[n].keys()) ops.push({ type: 'delete', store: n, key: k });
+    for (const n of Object.keys(STORES)) for (const k of this.cache[n].keys()) { if (n === 'settings' && k === 'focusState') continue; ops.push({ type: 'delete', store: n, key: k }); }
     return this.write(ops, { label: 'مسح كل البيانات' });
   },
 };
@@ -879,8 +882,10 @@ async function act(label, fn, { toast: msg, undoToast = false } = {}) {
     if (msg) Toast.show(msg, undoToast ? { action: 'تراجع', onAction: () => History.undo() } : {});
     return r;
   } catch (e) {
-    if (e && e.userMessage) Toast.show(e.userMessage, { error: true });
-    else Toast.error('تعذّر الحفظ', e);
+    if (!(typeof Form !== 'undefined' && Form.submitting)) {
+      if (e && e.userMessage) Toast.show(e.userMessage, { error: true });
+      else Toast.error('تعذّر الحفظ', e);
+    }
     throw e;
   }
 }
@@ -904,14 +909,14 @@ const AreaService = {
   async create(data) {
     if (!String(data.name || '').trim()) throw new UserError('اسم مجال الحياة مطلوب');
     const order = Math.max(0, ...DB.all('lifeAreas').map((a) => a.order ?? 0)) + 1;
-    const a = { id: uid(), name: data.name.trim(), icon: data.icon || '⭐', color: data.color || '#7C6BA8', description: data.description || '', hidden: !!data.hidden, order, createdAt: nowISO() };
+    const a = { id: uid(), name: data.name.trim(), icon: String(data.icon || '⭐').slice(0, 8), color: safeColor(data.color), description: data.description || '', hidden: !!data.hidden, order, createdAt: nowISO() };
     await DB.put('lifeAreas', a, { label: 'إضافة مجال حياة' });
     return a;
   },
   async update(id, patch) {
     const a = this.get(id); if (!a) throw new UserError('المجال غير موجود');
     if ('name' in patch && !String(patch.name || '').trim()) throw new UserError('اسم مجال الحياة مطلوب');
-    await DB.put('lifeAreas', { ...a, ...patch, name: String(patch.name ?? a.name).trim() }, { label: 'تعديل مجال حياة' });
+    await DB.put('lifeAreas', { ...a, ...patch, name: String(patch.name ?? a.name).trim(), color: safeColor(patch.color ?? a.color), icon: String(patch.icon ?? a.icon ?? '⭐').slice(0, 8) || '⭐' }, { label: 'تعديل مجال حياة' });
   },
   usage(id) {
     return {
@@ -1636,6 +1641,16 @@ const BackupService = {
       res.duplicates[n] = rows.filter((r) => isObj(r) && DB.get(n, r[def.keyPath])).length;
       res.newer[n] = rows.filter((r) => { if (!isObj(r)) return false; const cur = DB.get(n, r[def.keyPath]); return cur && JSON.stringify(cur) !== JSON.stringify(r); }).length;
     }
+    // ids end up in HTML attributes: reject anything that is not a plain identifier
+    let badIds = 0;
+    const walk = (v, k) => {
+      if (Array.isArray(v)) v.forEach((x) => walk(x, k));
+      else if (isObj(v)) for (const [kk, vv] of Object.entries(v)) walk(vv, kk);
+      else if (typeof v === 'string' && v !== '' && k && /(^id$|Id$|Ids$|^priorities$|^date$|^weekKey$|^monthKey$|^key$)/.test(k) && !SAFE_ID.test(v)) badIds++;
+    };
+    walk(b.data);
+    if (badIds) res.errors.push(`${badIds} معرّف غير صالح في الملف (قد يكون الملف تالفاً أو معدّلاً).`);
+    if (Array.isArray(b.data.lifeAreas)) b.data.lifeAreas = b.data.lifeAreas.map((a) => (isObj(a) ? { ...a, color: safeColor(a.color), icon: String(a.icon || '⭐').slice(0, 8) } : a));
     if (b.data.tasks && Array.isArray(b.data.tasks)) b.data.tasks = b.data.tasks.map((t) => (isObj(t) ? { postponed: 0, archived: false, weekKey: null, ...t } : t));
     res.backup = b; res.ok = res.errors.length === 0;
     return res;
@@ -1660,7 +1675,13 @@ const BackupService = {
     await DB.write(list, { label: mode === 'replace' ? 'استعادة نسخة احتياطية (استبدال)' : 'دمج نسخة احتياطية' });
     return list.filter((o) => o.type === 'put').length;
   },
-  csvCell(v) { if (v === null || v === undefined) return ''; const s = Array.isArray(v) || isObj(v) ? JSON.stringify(v) : String(v); return /[",\n\r]/.test(s) || /^[=+\-@]/.test(s) ? `"${(/^[=+\-@]/.test(s) ? "'" : '') + s.replace(/"/g, '""')}"` : s; },
+  csvCell(v) {
+    if (v === null || v === undefined) return '';
+    const s = Array.isArray(v) || isObj(v) ? JSON.stringify(v) : String(v);
+    const formula = typeof v === 'string' && /^[=+\-@\t\r]/.test(s); // spreadsheet formula injection guard (text only)
+    const out = (formula ? "'" : '') + s;
+    return /[",\n\r]/.test(out) || formula ? `"${out.replace(/"/g, '""')}"` : out;
+  },
   toCSV(rows) {
     if (!rows.length) return '';
     const cols = [...new Set(rows.flatMap((r) => Object.keys(r)))];
@@ -1808,6 +1829,7 @@ function confirmDialog({ title = 'تأكيد', message = '', ok = 'تأكيد', 
    the modal so a failed save never loses what the user typed.
    ===================================================================== */
 const Form = {
+  submitting: false,
   field(f) {
     const id = 'f-' + f.name; const v = f.value ?? '';
     const req = f.required ? ' required' : '';
@@ -1863,9 +1885,10 @@ const Form = {
       }
       const values = this.read(form, opts.fields);
       saving = true; const btn = entry.el.querySelector('[type=submit][form]'); if (btn) btn.disabled = true;
-      try { await opts.onSubmit(values, entry); dirty = false; Modal.close(entry, 'force'); }
+      Form.submitting = true;
+      try { await opts.onSubmit(values, entry); dirty = false; Form.submitting = false; Modal.close(entry, 'force'); }
       catch (ex) { err.textContent = ex?.userMessage || ('تعذّر الحفظ: ' + (ex?.message || ex)); err.hidden = false; if (!ex?.userMessage) console.error(ex); }
-      finally { saving = false; if (btn) btn.disabled = false; }
+      finally { Form.submitting = false; saving = false; if (btn) btn.disabled = false; }
     });
     return entry;
   },
@@ -2014,7 +2037,13 @@ const H = {
   /** simple bar chart (SVG). series: [{label, values:[...], color}], labels: [...] */
   barChart(labels, series, { height = 170, unit = '', fmt = (v) => Fmt.n(v, 1) } = {}) {
     const W = 600, padL = 34, padB = 22, padT = 10, Hh = height;
-    const max = Math.max(1, ...series.flatMap((s) => s.values)) * 1.1;
+    const raw = Math.max(0, ...series.flatMap((s) => s.values.map((v) => Number(v) || 0)));
+    // "nice" axis: 4 equal steps of 1/2/2.5/5×10^k (whole numbers for integer data)
+    const isInt = series.every((s) => s.values.every((v) => Number.isInteger(Number(v) || 0)));
+    let step = Math.max(raw, isInt ? 4 : 1) / 4; const mag = Math.pow(10, Math.floor(Math.log10(step)));
+    step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((x) => x >= step - 1e-9);
+    if (isInt) step = Math.max(1, Math.ceil(step));
+    const max = step * 4;
     const n = labels.length, groupW = (W - padL) / n, bw = Math.max(3, Math.min(22, (groupW * 0.7) / series.length));
     let g = '';
     for (let i = 0; i <= 4; i++) { const y = padT + (Hh - padT - padB) * (i / 4); const v = max * (1 - i / 4); g += `<line class="grid-l" x1="${padL}" x2="${W}" y1="${y}" y2="${y}"/><text x="${padL - 6}" y="${y + 3}" text-anchor="end">${esc(fmt(v))}</text>`; }
@@ -2133,7 +2162,7 @@ UI.views.today = {
     const plan = PlanningService.day(date);
     const pr = PlanningService.priorities(date);
     const s = AnalyticsService.daySummary(date);
-    const focusTask = TaskService.get(plan.focusTaskId) || pr.map((id) => TaskService.get(id)).find((t) => t && TaskService.isOpen(t));
+    const focusTask = [TaskService.get(plan.focusTaskId)].find((t) => t && TaskService.isOpen(t)) || pr.map((id) => TaskService.get(id)).find((t) => t && TaskService.isOpen(t));
     const others = TaskService.forDay(date).filter((t) => !pr.includes(t.id)).sort((a, b) => (a.status === 'completed') - (b.status === 'completed'));
     const upcoming = BlockService.forDay(date).filter((b) => b.type === 'fixed' && (!isToday || b.end > Dates.nowMin()) && !b.done).slice(0, 4);
     const mode = Settings.get('todayView') === 'agenda' ? 'agenda' : 'timeline';
@@ -2273,7 +2302,7 @@ const Timeline = {
     const t = TaskService.get(b.taskId);
     const color = CAT_COLORS[b.category] || 'var(--primary)';
     const short = e - s < 45;
-    return `<div class="tl-block ${b.type}${b.done ? ' done' : ''}${conflict ? ' conflict' : ''}" data-block="${b.id}" style="top:${this.y(s) + 1}px;height:${Math.max(14, this.y(e) - this.y(s) - 2)}px;${b.type === 'flexible' ? `border-inline-start-color:${color}` : ''}" tabindex="0" role="button" aria-label="${esc(b.title)} ${Fmt.time(b.start)}–${Fmt.time(b.end)}${conflict ? ' (تعارض)' : ''}">
+    return `<div class="tl-block tl-${b.type}${b.done ? ' done' : ''}${conflict ? ' conflict' : ''}" data-block="${b.id}" style="top:${this.y(s) + 1}px;height:${Math.max(14, this.y(e) - this.y(s) - 2)}px;${b.type === 'flexible' ? `border-inline-start-color:${color}` : ''}" tabindex="0" role="button" aria-label="${esc(b.title)} ${Fmt.time(b.start)}–${Fmt.time(b.end)}${conflict ? ' (تعارض)' : ''}">
       <div class="bt truncate">${b.type === 'fixed' ? '📌 ' : ''}${esc(b.title)}${short ? ` <span class="bm num">${Fmt.time(b.start)}–${Fmt.time(b.end)}</span>` : ''}</div>
       ${short ? '' : `<div class="bm num">${Fmt.time(b.start)} – ${Fmt.time(b.end)} · ${Fmt.dur(b.end - b.start)} · ${esc(CATEGORIES[b.category] || '')}${t && t.title !== b.title ? ' · ' + esc(t.title) : ''}${conflict ? ' · <span class="c-danger">تعارض</span>' : ''}</div>`}
       <div class="tl-resize" data-resize aria-hidden="true"></div>
@@ -2509,7 +2538,7 @@ UI.views.focus = {
     return `
     <div class="card">
       <div class="focus-stage">
-        <div class="ring" id="focusRing">
+        <div class="focus-ring" id="focusRing">
           <svg viewBox="0 0 220 220" aria-hidden="true"><circle class="track" cx="110" cy="110" r="100" fill="none" stroke-width="10"/><circle class="bar" id="ringBar" cx="110" cy="110" r="100" fill="none" stroke-width="10" stroke-linecap="round" stroke-dasharray="628.32" stroke-dashoffset="${st ? 628.32 * (1 - FocusService.elapsedSec() / st.plannedSec) : 628.32}"/></svg>
           <div class="center"><div class="time num" id="focusTime" role="timer" aria-live="off">${st ? fmtClock(FocusService.remainingSec()) : fmtClock(def * 60)}</div><div class="muted text-sm">${st ? (st.status === 'paused' ? 'متوقف مؤقتاً' : 'تركيز…') : 'جاهز'}</div></div>
         </div>
@@ -2861,7 +2890,7 @@ UI.views.day = {
       <div class="card">
         <div class="card-h"><h3>${icon('focus')}جلسات التركيز</h3><span class="text-xs muted num">${Fmt.dur(sum(sessions, (s) => s.actualSec) / 60)}</span></div>
         ${sessions.length ? sessions.map((s) => `<div class="flex justify-between gap-2 text-sm py-1"><span class="truncate">${esc(TaskService.get(s.taskId)?.title || s.taskTitle || 'جلسة حرة')}</span><span class="muted num">${Fmt.dtISO(s.startTime)} · ${Fmt.dur(s.actualSec / 60)}</span></div>`).join('') : '<p class="muted text-sm">لا جلسات.</p>'}
-        ${energy.length ? `<div class="mt-3 text-sm">${icon('bolt', 'ico-sm')} الطاقة: ${energy.map((e) => `${ENERGY_SLOTS[e.slot]} ${Fmt.n(e.level)}/٥`).join(' · ')}</div>` : ''}
+        ${energy.length ? `<div class="mt-3 text-sm">${icon('bolt', 'ico-sm')} الطاقة: ${energy.map((e) => `${ENERGY_SLOTS[e.slot]} ${Fmt.n(e.level)}/${Fmt.n(5)}`).join(' · ')}</div>` : ''}
       </div>
     </div>
     <div class="grid-2 section">
@@ -3080,7 +3109,7 @@ UI.views.analytics = {
         ${post.length ? `<div class="stack-sm">${post.slice(0, 8).map((t) => H.hbar(esc(t.title), t.postponed, post[0].postponed, TaskService.isOpen(t) ? 'var(--warn)' : 'var(--success)', `${Fmt.n(t.postponed)} مرة`)).join('')}</div><p class="text-xs muted mt-2">المهام المؤجلة كثيراً قد تحتاج تقسيماً، أو تفويضاً، أو قراراً بإلغائها.</p>` : '<p class="muted text-sm">لا مهام مؤجلة.</p>'}
         ${doneTasks.length ? `<div class="text-sm mt-4"><b>التقدير مقابل الفعلي</b> (${Fmt.n(doneTasks.length)} مهام مكتملة بتقدير ووقت فعلي): مقدّر ${Fmt.hours(estSum)} · فعلي ${Fmt.hours(actSum)}</div>` : ''}</div>
       <div class="card"><div class="card-h"><h3>${icon('bolt')}أنماط الطاقة</h3></div>
-        ${ep.nDays ? `<div class="stack-sm">${Object.entries(ep.bySlot).map(([s, v]) => H.hbar(ENERGY_SLOTS[s], v.avg || 0, 5, 'var(--warn)', v.avg ? `${Fmt.n(v.avg, 1)} / ٥ (${Fmt.n(v.n)})` : '—')).join('')}</div>
+        ${ep.nDays ? `<div class="stack-sm">${Object.entries(ep.bySlot).map(([s, v]) => H.hbar(ENERGY_SLOTS[s], v.avg || 0, 5, 'var(--warn)', v.avg ? `${Fmt.n(v.avg, 1)} / ${Fmt.n(5)} (${Fmt.n(v.n)})` : '—')).join('')}</div>
           ${ep.hiDays && ep.loDays ? `<p class="text-sm mt-3">في الأيام عالية الطاقة (${Fmt.n(ep.hiDays)}) أنجزت في المتوسط <b>${Fmt.n(ep.hiAvg, 1)}</b> مهام، مقابل <b>${Fmt.n(ep.loAvg, 1)}</b> في الأيام منخفضة الطاقة (${Fmt.n(ep.loDays)}).</p>` : '<p class="text-xs muted mt-3">سجّل طاقتك لأيام أكثر لرؤية العلاقة بين الطاقة والإنجاز.</p>'}
           <p class="text-xs muted mt-2">هذه ملاحظات وليست قواعد. لا يقوم التطبيق بنقل أي مهمة تلقائياً.</p>` : '<p class="muted text-sm">لا تسجيلات طاقة بعد. يمكنك التسجيل من صفحة اليوم.</p>'}</div>
     </div>`;
@@ -3190,7 +3219,7 @@ const Actions = {
       title: task ? 'تعديل المهمة' : 'مهمة جديدة', fields, size: 'wide', extraFooter: extra,
       onSubmit: async (v) => {
         for (const k of ['areaId', 'projectId', 'goalId', 'milestoneId', 'category', 'dueDate', 'plannedDate']) if (v[k] === '') v[k] = null;
-        if (v.status === 'planned' && !v.plannedDate) v.plannedDate = Dates.today();
+        if (v.status === 'planned' && !v.plannedDate) { if (task?.plannedDate) v.status = 'backlog'; else v.plannedDate = Dates.today(); }
         if (v.plannedDate && ['inbox', 'backlog'].includes(v.status)) v.status = 'planned';
         if (task) await act('تعديل مهمة', () => TaskService.update(task.id, v));
         else await act('إضافة مهمة', () => TaskService.create({ ...defaults, ...v }), { toast: 'أُضيفت المهمة' });
@@ -3568,7 +3597,7 @@ const Actions = {
 /* =====================================================================
    DELEGATED EVENT HANDLERS
    ===================================================================== */
-const safe = (p) => Promise.resolve(p).catch(() => { /* already reported */ });
+const safe = (p) => Promise.resolve(p).catch(() => { UI.refresh(); /* already reported; re-sync controls such as checkboxes */ });
 const ClickHandlers = {
   nav: (el) => go(el.dataset.to),
   palette: () => Palette.open(),
@@ -3719,8 +3748,10 @@ const AutoSave = {
   async save(el) {
     const h = this.handlers[el.dataset.autosave]; if (!h) return;
     clearTimeout(this.pending.get(el)); this.pending.delete(el);
-    try { await h(el); delete el.dataset.dirty; const s = $('#visionSaved'); if (s && el.dataset.autosave === 'vision') s.textContent = 'حُفظ ✓'; }
-    catch (e) { Toast.error('تعذّر الحفظ التلقائي', e); }
+    const id = el.id, value = el.value;
+    delete el.dataset.dirty; // typing during the save marks it dirty again
+    try { await h(el); const s = $('#visionSaved'); if (s && el.dataset.autosave === 'vision') s.textContent = 'حُفظ ✓'; }
+    catch (e) { const cur = document.getElementById(id) || el; cur.value = value; cur.dataset.dirty = '1'; Toast.error('تعذّر الحفظ التلقائي — النص ما زال في الحقل', e); }
   },
   schedule(el) { clearTimeout(this.pending.get(el)); this.pending.set(el, setTimeout(() => { if (document.activeElement !== el) this.save(el); }, 1500)); },
   flushAll() { $$('[data-autosave][data-dirty="1"]').forEach((el) => this.save(el)); },
@@ -3903,10 +3934,10 @@ const Shortcuts = {
    ===================================================================== */
 const Onboarding = {
   step: 0, created: {},
-  start() { this.step = 0; this.created = {}; this.render(); },
-  async finish() { await safe(Settings.set('onboarded', true, { record: false })); Modal.closeAll(); UI.render(); },
+  start() { this.step = 0; this.created = {}; this._done = false; this.render(); },
+  async finish() { this._done = true; await safe(AreaService.ensureDefaults()); await safe(Settings.set('onboarded', true, { record: false })); Modal.closeAll(); UI.render(); },
   render() {
-    Modal.closeAll();
+    this._switching = true; Modal.closeAll(); this._switching = false;
     const steps = 6; const s = this.step; const year = new Date().getFullYear();
     const dots = `<div class="steps">${Array.from({ length: steps }, (_, i) => `<i class="${i <= s ? 'on' : ''}"></i>`).join('')}</div>`;
     const bodies = [
@@ -3923,6 +3954,7 @@ const Onboarding = {
     ];
     const m = Modal.open({
       title: null, size: '',
+      onClose: () => { if (!this._switching && !this._done) this.finish(); },
       body: `<form data-ob>${dots}<div class="mt-4">${bodies[s]()}</div></form>`,
       footer: `<button class="btn btn-primary" data-next>${s === steps - 1 ? 'ابدأ يومك' : 'التالي'}</button><button class="btn" data-skip>تخطي هذه الخطوة</button><span class="spacer"></span><button class="btn btn-ghost" data-close-all>إنهاء الإعداد</button>`,
     });
@@ -3946,7 +3978,7 @@ const Onboarding = {
         if (s === 2 && f.goal.value.trim()) { const g = await act('إضافة هدف', () => GoalService.create({ title: f.goal.value.trim(), areaId: f.goalArea.value || null, horizon: 'annual', targetDate: `${year}-12-31`, status: 'active' })); this.created.goalId = g.id; }
         if (s === 3 && f.project.value.trim()) await act('إضافة مشروع', () => ProjectService.create({ name: f.project.value.trim(), goalId: f.linkGoal?.checked ? this.created.goalId : null, status: 'active' }));
         if (s === 4) { const titles = [0, 1, 2].map((i) => f['outcome' + i].value.trim()).filter(Boolean); if (titles.length) await act('إضافة نتائج أسبوعية', async () => { for (const t of titles) await PlanningService.saveOutcome(Dates.weekStart(), { title: t }); }); }
-        if (s === 5) { const titles = [0, 1, 2].map((i) => f['prio' + i].value.trim()).filter(Boolean); if (titles.length) await act('تحديد أولويات اليوم', async () => { for (let i = 0; i < titles.length; i++) { const t = await TaskService.create({ title: titles[i], status: 'planned', plannedDate: today }); await PlanningService.setPriority(today, i, t.id); } }); }
+        if (s === 5) { const titles = [0, 1, 2].map((i) => f['prio' + i].value.trim()).filter(Boolean); if (titles.length) await act('تحديد أولويات اليوم', async () => { for (const title of titles) { const t = await TaskService.create({ title, status: 'planned', plannedDate: today }); if (PlanningService.firstFreeSlot(today) !== -1) await PlanningService.addPriority(today, t.id); } }); }
       } catch { return; }
       this.next();
     });
@@ -3982,7 +4014,7 @@ const SampleData = {
     await TaskService.create({ title: 'الاتصال بالوالدين', areaId: A('family'), estimate: 20, status: 'backlog', category: 'family', importance: 'high' });
     await TaskService.create({ title: 'قراءة ٣٠ صفحة', goalId: g4.id, estimate: 40, status: 'inbox', category: 'learning', energy: 'low' });
     await TaskService.create({ title: 'تجديد رخصة القيادة', dueDate: Dates.add(today, 5), estimate: 60, status: 'inbox', category: 'other' });
-    await PlanningService.setPriority(today, 0, t1.id); await PlanningService.setPriority(today, 1, t2.id); await PlanningService.setPriority(today, 2, t3.id);
+    for (const t of [t1, t2, t3]) if (PlanningService.firstFreeSlot(today) !== -1) await PlanningService.addPriority(today, t.id);
     const w = PlanningService.week(wk);
     if (!(w.outcomes || []).length) await PlanningService.saveWeek(wk, { theme: 'بناء الزخم', outcomes: [{ id: uid(), title: 'إنهاء صفحات الموقع الأساسية', projectId: p1.id, goalId: g1.id, areaId: A('projects'), done: false }, { id: uid(), title: 'ثلاث جلسات مشي', goalId: g3.id, areaId: A('health'), done: false }], projectIds: [p1.id], commitments: [{ text: 'عشاء عائلي يوم الجمعة', done: false }], capacity: { total: 30, work: 20, personal: 6, health: 2, learning: 2, family: null, other: null } });
     const blocks = [{ start: 9 * 60, end: 10 * 60 + 30, title: 'كتابة صفحة «عنّي»', taskId: t1.id, category: 'personal' }, { start: 13 * 60, end: 14 * 60, title: 'اجتماع الفريق', type: 'fixed', category: 'work' }, { start: 17 * 60 + 30, end: 18 * 60, title: 'مشي', taskId: t2.id, category: 'health' }];
@@ -4022,12 +4054,16 @@ function bindGlobal() {
     for (const k of Object.keys(v)) if (typeof v[k] === 'string') v[k] = v[k].trim();
     if (f.classList.contains('quickadd') && !Object.values(v).some(Boolean)) return;
     const btn = f.querySelector('[type=submit]'); if (btn) btn.disabled = true;
-    try {
-      await h(f, v);
-      $$('[data-dirty]', f).forEach((x) => delete x.dataset.dirty);
-      if (f.classList.contains('quickadd')) f.reset();
-    } catch { /* toast already shown; inputs keep their content */ }
-    finally { if (btn) btn.disabled = false; }
+    // values are captured; clear dirty flags BEFORE saving so the post-save re-render shows stored data
+    const fields = $$('[id]', f).filter((x) => 'value' in x); const snap = fields.map((x) => [x.id, x.value]);
+    fields.forEach((x) => delete x.dataset.dirty);
+    if (f.classList.contains('quickadd')) fields.forEach((x) => { x.value = ''; });
+    try { await h(f, v); }
+    catch {
+      // nothing was saved: put the user's text back (in whichever element is now in the DOM)
+      for (const [id, val] of snap) { const el = document.getElementById(id); if (el) { el.value = val; el.dataset.dirty = '1'; } }
+    }
+    finally { const b2 = document.getElementById(btn?.id) || btn; if (b2) b2.disabled = false; if (btn) btn.disabled = false; }
   });
   document.addEventListener('input', (e) => {
     const el = e.target;
