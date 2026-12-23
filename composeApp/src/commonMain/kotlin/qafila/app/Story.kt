@@ -52,8 +52,8 @@ fun EventOverlay(app: AppState, session: GameSession) {
     LaunchedEffect(inst.event) { app.audio.play("event") }
     Overlay(t(def.title), null) {
         Row(Modifier.weight(1f)) {
-            Column(Modifier.weight(1f)) {
-                Canvas(Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(8.dp))) {
+            BoxWithConstraints(Modifier.weight(1f)) { val artH = (maxHeight * 0.45f).coerceAtLeast(160.dp); Column(Modifier.fillMaxSize()) {
+                Canvas(Modifier.fillMaxWidth().height(artH).clip(RoundedCornerShape(8.dp))) {
                     Art.eventArt(this, def.art, qafila.core.Rng.hashString(def.id), s.weather[biome] ?: Weather.CLEAR, s.seasonPhase())
                 }
                 Spacer(Modifier.height(10.dp))
@@ -66,7 +66,7 @@ fun EventOverlay(app: AppState, session: GameSession) {
                         inst.outcomeText?.let { Txt(t(it), Type.body(17f, FontWeight.SemiBold, if (inst.success) Pal.sand else Pal.dear)) }
                     }
                 }
-            }
+            } }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.width(380.dp)) {
                 if (inst.chosen < 0) {
@@ -100,8 +100,8 @@ fun EncounterOverlay(app: AppState, session: GameSession) {
     LaunchedEffect(enc.enemy) { app.audio.play("danger") }
     Overlay("${t(def.name)} — ${t(def.kind.label)}", null) {
         Row(Modifier.weight(1f)) {
-            Column(Modifier.weight(1f)) {
-                Canvas(Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(8.dp))) {
+            BoxWithConstraints(Modifier.weight(1f)) { val artH = (maxHeight * 0.42f).coerceAtLeast(150.dp); Column(Modifier.fillMaxSize()) {
+                Canvas(Modifier.fillMaxWidth().height(artH).clip(RoundedCornerShape(8.dp))) {
                     Art.eventArt(this, def.art, qafila.core.Rng.hashString(def.id), s.weather[Events.currentBiome(s)] ?: Weather.CLEAR, s.seasonPhase())
                 }
                 Txt(t(def.desc), Type.body(14f, color = Pal.textDim))
@@ -115,7 +115,7 @@ fun EncounterOverlay(app: AppState, session: GameSession) {
                 }
                 Spacer(Modifier.height(6.dp))
                 ScrollCol(Modifier.weight(1f)) { for (l in enc.log.takeLast(8).reversed()) Txt("• ${t(l)}", Type.label(12.5f)) }
-            }
+            } }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.width(400.dp)) {
                 if (!enc.finished) {

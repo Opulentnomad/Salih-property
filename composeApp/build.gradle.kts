@@ -85,7 +85,9 @@ compose.desktop {
             vendor = "[OWNER: publisher name]"
             copyright = "© 2026 [OWNER]"
             modules("java.instrument", "jdk.unsupported")
+            linux { iconFile.set(project.file("icons/icon.png")) }
             windows {
+                iconFile.set(project.file("icons/icon.ico"))
                 menuGroup = "Qafila"
                 dirChooser = true
                 shortcut = true
@@ -120,4 +122,60 @@ tasks.register<JavaExec>("audioCheck") {
     classpath = files(main.output.allOutputs, main.runtimeDependencyFiles)
     mainClass.set("qafila.app.AudioCheckKt")
     workingDir = rootProject.projectDir
+}
+
+tasks.register<JavaExec>("generateIcons") {
+    group = "qafila"
+    description = "Render the procedural app icon to composeApp/icons"
+    dependsOn("desktopMainClasses")
+    val main = kotlin.jvm("desktop").compilations.getByName("main")
+    classpath = files(main.output.allOutputs, main.runtimeDependencyFiles)
+    mainClass.set("qafila.app.IconGenKt")
+    workingDir = rootProject.projectDir
+    jvmArgs("-Djava.awt.headless=true")
+}
+
+
+/**
+ * Portable Windows build assembled on any OS: the desktop app jars with Skia's Windows natives, a Windows
+ * Java runtime (Temurin JRE zip, verified by checksum before use) and launchers. Installers (.msi/.exe) still
+ * need `./gradlew :composeApp:packageMsi` on Windows.
+ *   ./gradlew :composeApp:packageWindowsPortable -Pqafila.winJre=/path/OpenJDK21U-jre_x64_windows_hotspot.zip
+ */
+tasks.register("packageWindowsPortable") {
+    group = "qafila"
+    dependsOn("desktopJar")
+    doLast {
+        val jreZip = (project.findProperty("qafila.winJre") as String?)?.let { file(it) }
+            ?: error("pass -Pqafila.winJre=<Temurin 21 Windows x64 JRE zip>")
+        val root = layout.buildDirectory.dir("windows/Qafila").get().asFile
+        delete(root)
+        val app = File(root, "app").apply { mkdirs() }
+        val runtimeCp = configurations.getByName("desktopRuntimeClasspath")
+        val jars = runtimeCp.files
+        val linuxSkiko = jars.first { it.name.startsWith("skiko-awt-runtime-linux") }
+        val skikoVersion = linuxSkiko.name.removePrefix("skiko-awt-runtime-linux-x64-").removeSuffix(".jar")
+        val win = configurations.detachedConfiguration(dependencies.create("org.jetbrains.skiko:skiko-awt-runtime-windows-x64:$skikoVersion")).apply { isTransitive = false }
+        copy { from(jars.filter { !it.name.startsWith("skiko-awt-runtime-linux") }); into(app) }
+        copy { from(win.files); into(app) }
+        copy { from(tasks.named("desktopJar")); into(app) }
+        copy { from(zipTree(jreZip)); into(File(root, "runtime-tmp")) }
+        val extracted = File(root, "runtime-tmp").listFiles()!!.single()
+        extracted.renameTo(File(root, "runtime"))
+        delete(File(root, "runtime-tmp"))
+        copy { from(rootProject.file("licenses")); into(File(root, "licenses")) }
+        copy { from(project.file("icons/icon.ico")); into(root) }
+        File(root, "Qafila.bat").writeText(
+            "@echo off\r\n" +
+            "rem Launches Qafila with the bundled runtime. Saves go to %APPDATA%\\Qafila\r\n" +
+            "start \"\" \"%~dp0runtime\\bin\\javaw.exe\" -Xmx512m -XX:+UseSerialGC -Dsun.java2d.uiScale.enabled=true -cp \"%~dp0app\\*\" qafila.app.MainKt\r\n")
+        File(root, "README-Windows.txt").writeText(
+            "Qafila - Roads of the Peninsula (portable Windows build)\r\n\r\n" +
+            "Run Qafila.bat. No installation and no internet needed. Saves: %APPDATA%\\Qafila\r\n" +
+            "Handhelds (ROG Ally X): use the controller in gamepad mode; the game reads XInput directly.\r\n" +
+            "Bundled Java runtime: Eclipse Temurin (GPLv2 with Classpath Exception), see runtime\\legal.\r\n")
+        val out = rootProject.file("dist").apply { mkdirs() }
+        ant.withGroovyBuilder { "zip"("destfile" to File(out, "Qafila-$appVersion-windows-x64-portable.zip"), "basedir" to root.parentFile, "includes" to "Qafila/**") }
+        println("Windows portable: " + File(out, "Qafila-$appVersion-windows-x64-portable.zip"))
+    }
 }

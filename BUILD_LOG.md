@@ -163,3 +163,19 @@ New Season and tutorial screens rendered offscreen.
   delivery UX + cheapest-known-source hints, starting caravan boosts.
 - Simulator also reports money flow, legs by terrain, rival performance, goods profitability and event-choice
   distributions. Engine tests all green after tuning.
+
+## Checkpoint 8 — Phase 8: Release pack ✅ (prepared, nothing published)
+Artifacts (`release/`, with SHA256SUMS and RELEASE_NOTES.md)
+- Android: R8-minified release APK **2.3 MB** and AAB **4.5 MB**, debug-signed for testing (debug APK 10.5 MB).
+- Windows: portable x64 zip **83 MB** (game jars + Skia Windows natives + Temurin JRE 21.0.13.1, checksum
+  verified) with `Qafila.bat`; `.msi`/`.exe` installers documented (`packageMsi` on Windows).
+- Desktop (current OS) app image via `createDistributable`: 138 MB including runtime.
+Assets and documents
+- Procedural icons: Android adaptive + monochrome vectors; desktop PNG/ICO rendered from the game's own art code
+  (`:composeApp:generateIcons`); window icon.
+- Store drafts AR+EN for Google Play and Steam (`docs/store/`), privacy statement AR+EN (`docs/PRIVACY.md`),
+  README with build/run/simulation commands, controls, layout, release checklist with [OWNER] placeholders,
+  and every licence (texts in `licenses/` and in-game).
+- Screenshot sets from the real game at 1920×1080, Arabic and English, 13 screens each (`docs/screenshots/`).
+Last fixes in this phase: place names respect their biome in every fallback (new test, 462 placements checked);
+event/encounter illustrations scale with screen height.

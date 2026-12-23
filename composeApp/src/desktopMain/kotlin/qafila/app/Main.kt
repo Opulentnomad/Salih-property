@@ -1,6 +1,7 @@
 package qafila.app
 
 import androidx.compose.ui.input.key.*
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
@@ -129,6 +130,7 @@ fun main() = application {
         onCloseRequest = { gamepad.stop(); exitApplication() },
         title = "قافلة · Qafila",
         state = state,
+        icon = remember0 { runCatching { androidx.compose.ui.graphics.painter.BitmapPainter(Thread.currentThread().contextClassLoader.getResourceAsStream("icon.png")!!.use { org.jetbrains.skia.Image.makeFromEncoded(it.readBytes()).toComposeImageBitmap() }) }.getOrNull() },
         onPreviewKeyEvent = { e ->
             val capture = app.captureKeyFor
             if (capture != null && e.type == KeyEventType.KeyDown) {

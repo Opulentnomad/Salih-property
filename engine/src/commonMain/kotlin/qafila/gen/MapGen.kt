@@ -247,10 +247,12 @@ object MapGen {
         for (i in order) {
             val kind = archetypeOf[i]!!.kind
             val b = biomes[i]
-            var pool = db.places.filter { it.id !in usedNames && kind in it.kinds && (it.biomes.isEmpty() || b in it.biomes) }
-            if (pool.isEmpty()) pool = db.places.filter { it.id !in usedNames && kind in it.kinds }
-            if (pool.isEmpty()) pool = db.places.filter { it.id !in usedNames && (NodeKind.TOWN in it.kinds || NodeKind.CITY in it.kinds) }
-            if (pool.isEmpty()) pool = db.places.filter { it.id !in usedNames && NodeKind.GREAT_MARKET !in it.kinds }
+            fun fits(p: qafila.content.PlaceName) = p.biomes.isEmpty() || b in p.biomes
+            val free = db.places.filter { it.id !in usedNames && NodeKind.GREAT_MARKET !in it.kinds || (kind == NodeKind.GREAT_MARKET && it.id !in usedNames) }
+            var pool = free.filter { kind in it.kinds && fits(it) }
+            if (pool.isEmpty()) pool = free.filter { (NodeKind.TOWN in it.kinds || NodeKind.CITY in it.kinds) && fits(it) && NodeKind.GREAT_MARKET !in it.kinds }
+            if (pool.isEmpty()) pool = free.filter { fits(it) && NodeKind.GREAT_MARKET !in it.kinds }
+            if (pool.isEmpty()) pool = free.filter { NodeKind.GREAT_MARKET !in it.kinds }
             val place = rng.pick(pool)
             usedNames.add(place.id)
             names[i] = place.id

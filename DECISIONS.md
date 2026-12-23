@@ -52,3 +52,10 @@ Choices made autonomously during the build, with the reasoning. Newest at the bo
   and phones held sideways all fit 16:9/16:10 layouts.
 - **Maven Central mirrors** in settings: the build proxy here returned spurious 404s; mirrors make builds
   reproducible anyway.
+
+## Release (Phase 8)
+- **Windows portable zip assembled cross-platform** (jars + Skia Windows natives + Temurin JRE, checksum
+  verified) because jpackage cannot build Windows installers from Linux; `packageMsi` is wired for a Windows host.
+- **Release builds signed with the debug key** so they can be sideloaded for testing; real signing is an
+  [OWNER] step. Package id `app.qafila.game` is a placeholder.
+- **Test artifacts are committed under `release/`** (≈90 MB) because the build container is ephemeral.

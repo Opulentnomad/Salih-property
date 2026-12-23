@@ -38,3 +38,19 @@ class MapGenTest {
         assertEquals(a.routes.map { it.a to it.b }, b.routes.map { it.a to it.b })
     }
 }
+
+class MapNamesTest {
+    @Test
+    fun coastalNamesStayOnTheCoast() {
+        val db = Content.db
+        var checked = 0
+        for (seed in 1L..120L) {
+            val (map, _) = MapGen.generate(seed * 104729, 40 + (seed % 21).toInt(), db)
+            for (n in map.nodes) {
+                val p = db.place(n.nameId)
+                if (p.biomes.isNotEmpty()) { checked++; kotlin.test.assertTrue(n.biome in p.biomes, "seed $seed: ${p.id} placed in ${n.biome}") }
+            }
+        }
+        println("NAMES biome-restricted placements checked=$checked")
+    }
+}
