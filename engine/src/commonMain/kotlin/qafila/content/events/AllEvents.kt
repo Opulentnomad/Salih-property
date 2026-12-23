@@ -12,4 +12,7 @@ val ALL_EVENTS: List<EventDef> = buildList {
     addAll(CHAIN_EVENTS)
     addAll(ARRIVAL_CAMP_EVENTS)
     addAll(SEA_EVENTS)
+    addAll(CREW_EVENTS_C)
+    addAll(FACTION_EVENTS)
+    addAll(LATE_EVENTS)
 }

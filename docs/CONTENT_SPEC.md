@@ -110,3 +110,17 @@ METAL, CRAFT, ANIMAL, KNOWLEDGE, SEA}.
 From your worktree root run `./gradlew :engine:jvmTest --tests 'qafila.ContentTest' --console=plain -q`.
 It compiles the engine and runs the ContentValidator (unique ids, every reference resolves, no dead ends,
 crew story events wired both ways). It must pass. Use `--no-daemon` is not needed; do not run `./gradlew --stop`.
+
+## Addendum (stretch S2): late-season and faction storylines
+- More ids now exist: crew from CrewA/CrewB (see `content/data/CrewA.kt`, `CrewB.kt`), traits in `Traits*.kt`,
+  the Pearl Coast (`NodeKind.PEARL_BANK`, `Trigger.SEA`, items/enemies unchanged), 40 achievements.
+- **Late-season events** should use `cond(minDay(70))` or later (season is 135–170 days) and speak to the end
+  of the season: the charter race at the Great Market, the rival's final push ({rival}), summer heat (QAYZ),
+  tired camels and homesick crew, debts and favours coming due, prices before the season closes. Some should
+  check grand-contract progress indirectly (e.g. `gold(800)`, `hasCategory(...)`, `rep("great_market", 20)`).
+- **Faction storylines**: multi-part arcs (3–5 events) per faction, started by an event with `territory(...)`
+  or `rep(...)` conditions and continued with `flag(...)` + `chain(..., days)` into `Trigger.CHAIN` events.
+  Each arc should end with a meaningful payoff: a big standing change, an item, a crew recruit
+  (`recruit("id")` of an existing crew id), a contract (`offerContract(...)`), a rumour, or renown.
+- Every chain target must exist; every event needs at least one choice without `requires`.
+- Use `[[masculine|feminine]]` tokens or gender-neutral phrasing for anything said about `{actor}`.
