@@ -36,8 +36,8 @@ class DeterminismTest {
         // replaying the same actions (including failed ones) from a fresh state reproduces the run
         val s = NewRun.create(cfg(5))
         for (a in actions) { if (s.phase == Phase.ENDED) break; Engine.apply(s, a) }
-        assertEquals(original.day, s.day)
-        assertEquals(original.caravan.gold, s.caravan.gold)
+        if (s.phase != Phase.ENDED) qafila.sim.Scoring.finish(s, qafila.state.EndReason.ABANDONED)
+        assertEquals(SaveCodec.encode(original, 0), SaveCodec.encode(s, 0))
     }
 
     @Test

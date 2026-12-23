@@ -1,0 +1,48 @@
+package qafila.app
+
+import java.io.File
+import java.io.FileOutputStream
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+
+/**
+ * Atomic file storage: write to a temp file, fsync, keep the previous version as .bak, then atomically
+ * move into place. A crash mid-write can never corrupt the existing file or any other slot.
+ */
+class FileStorage(private val dir: File) : Storage {
+    init { dir.mkdirs() }
+
+    override val location: String get() = dir.absolutePath
+
+    private fun f(name: String) = File(dir, name)
+
+    override fun read(name: String): String? {
+        val file = f(name)
+        return try { if (file.exists()) file.readText(Charsets.UTF_8) else null } catch (e: Exception) { null }
+    }
+
+    override fun write(name: String, text: String) {
+        val target = f(name)
+        val tmp = File(dir, "$name.tmp")
+        FileOutputStream(tmp).use { out ->
+            out.write(text.toByteArray(Charsets.UTF_8))
+            out.flush()
+            out.fd.sync()
+        }
+        if (target.exists()) {
+            try { Files.copy(target.toPath(), File(dir, "$name.bak").toPath(), StandardCopyOption.REPLACE_EXISTING) } catch (_: Exception) {}
+        }
+        try {
+            Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        } catch (e: AtomicMoveNotSupportedException) {
+            Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        }
+    }
+
+    override fun delete(name: String) {
+        f(name).delete(); File(dir, "$name.bak").delete(); File(dir, "$name.tmp").delete()
+    }
+
+    override fun exists(name: String): Boolean = f(name).exists()
+}

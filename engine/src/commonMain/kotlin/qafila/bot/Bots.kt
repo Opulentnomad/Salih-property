@@ -436,14 +436,11 @@ class TraderBot(private val kind: BotKind, private val rng: Rng) : Bot {
 /** Runs a bot through a full season. Returns the final state. */
 fun playSeason(config: RunConfig, bot: Bot, maxActions: Int = 6000, onAction: ((GameState, Action) -> Unit)? = null): GameState {
     val s = NewRun.create(config)
+    fun apply(a: Action): ActionResult { onAction?.invoke(s, a); return Engine.apply(s, a) }
     var n = 0
-    var fails = 0
     while (s.phase != Phase.ENDED && n < maxActions) {
-        val a = bot.decide(s)
-        val r = Engine.apply(s, a)
-        onAction?.invoke(s, a)
+        val r = apply(bot.decide(s))
         if (!r.ok) {
-            fails++
             // fall back to something always legal
             val fallback = when (s.phase) {
                 Phase.AT_NODE -> s.map.routesFrom(s.caravan.node).firstOrNull { Engine.canTravel(s, it.id).ok }?.let { Action.Travel(it.id) } ?: Action.Rest(1)
@@ -451,12 +448,12 @@ fun playSeason(config: RunConfig, bot: Bot, maxActions: Int = 6000, onAction: ((
                 Phase.ENCOUNTER -> if (s.encounter!!.finished) Action.Continue else Action.Combat(CombatMove.SURRENDER)
                 else -> Action.Continue
             }
-            val r2 = Engine.apply(s, fallback)
+            val r2 = apply(fallback)
             if (!r2.ok && s.phase == Phase.AT_NODE) {
                 // stuck (e.g. overloaded, no camels): drop cargo or rest
                 val heavy = s.caravan.cargo.entries.firstOrNull { it.value.contract < 0 }
-                if (heavy != null) Engine.apply(s, Action.Drop(heavy.key, max(1, heavy.value.qty / 2)))
-                else if (Engine.apply(s, Action.Rest(1)).ok.not()) Engine.apply(s, Action.AbandonRun)
+                if (heavy != null) apply(Action.Drop(heavy.key, max(1, heavy.value.qty / 2)))
+                else if (!apply(Action.Rest(1)).ok) apply(Action.AbandonRun)
             }
         }
         n++

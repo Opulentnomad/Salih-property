@@ -94,7 +94,8 @@ object MapGen {
     fun generate(seed: Long, nodeTarget: Int, db: ContentDb): Pair<WorldMap, Geography> {
         val rng = Rng.seeded(seed xor 0x6D61704C)
         val coast = CoastSide.entries[rng.nextInt(CoastSide.entries.size)]
-        val geo = Geography(WIDTH, HEIGHT, coast, rng.nextLong())
+        val geoSeed = rng.nextLong()
+        val geo = Geography(WIDTH, HEIGHT, coast, geoSeed)
         val target = nodeTarget.coerceIn(40, 60)
 
         // ---- 1. node placement (dart throwing with decreasing radius)
@@ -280,7 +281,7 @@ object MapGen {
         }
 
         // start is chosen per caravan later; store gm as provisional start
-        val map = WorldMap(WIDTH, HEIGHT, coast, nodes, routes, gm, gm)
+        val map = WorldMap(WIDTH, HEIGHT, coast, nodes, routes, gm, gm, geoSeed)
         return map to geo
     }
 

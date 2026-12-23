@@ -47,3 +47,37 @@ Tests: 12/12 passing. Economy invariants (EconomyTest)
 Measured
 - Average route 193 units (effort 242); base speed retuned to 92 → typical leg ≈ 3 days.
 - Early bot sim (300 runs): greedy trader 20% wins on easy, 5% normal; random bot 0% — tuning continues in Phase 7.
+
+## Checkpoint 3 — Phase 3: Playable vertical slice ✅
+Shipped (`:composeApp`, Compose Multiplatform, Android + Desktop from one codebase)
+- Full run loop: title → new season (caravan, difficulty, modifiers, seed) or daily season → save slot →
+  map → trade / supplies / contracts / hiring / camels / gear / healer / money-changer / coffeehouse rumours /
+  rest / ruins → travel with day-by-day resolution → events and encounters → arrival → … → victory or defeat →
+  season summary with renown → records.
+- Procedural map renderer: terrain painted once from the run's geography field (biome colours, noise shading,
+  dunes/mountains/lava/salt/grass/sea glyphs), danger-coded routes, node icons per kind, faction colours,
+  labels, caravan and rival camel markers with travel animation, pinch/drag/scroll zoom, tap to inspect.
+- HUD (day/season/weather, gold/debt, water and food in "days left", morale, load), context side panel with
+  roads showing days · terrain · danger · water needed (red if short), grand-contract tracker.
+- Market with unit-by-unit quotes, colour-blind-safe price indicators (▲/▼/■ + teal/amber), best known price
+  elsewhere, capacity/bulk bars; caravan, contracts, hall, outfitter, journal (log, rumours, known prices,
+  standings, rival), pause menu (settings, export, save & quit, abandon).
+- Event cards with procedural illustration, skill-check odds and readable requirement reasons; encounter screen
+  with telegraphed intent, strength/resolve bars, guard abilities with cooldowns, and peaceful exits.
+- Saves: 3 slots, atomic writes with `.bak` fallback, autosave after every action on a background writer,
+  export/import (desktop file dialog / Android SAF).
+- Input: touch, mouse, keyboard (arrows/WASD, Enter/Space, Esc, Q/E tabs, M menu), Android D-pad/gamepad
+  key events, Windows XInput polling via JNA (60 Hz focused, 4 Hz unfocused).
+- Arabic RTL by default with full English; IBM Plex Sans Arabic + Aref Ruqaa (OFL) fonts bundled.
+- Offscreen screenshot harness `./gradlew :composeApp:screenshots --args="out=… lang=ar|en w= h="`.
+
+Verified
+- `./gradlew :engine:jvmTest` 12/12 green (replay test now records fallback actions too).
+- `./gradlew :composeApp:assembleDebug` → `composeApp-debug.apk` 9.4 MB (minSdk 26, target 36).
+- Desktop app launched under Xvfb (software Skia fallback) and rendered the title screen; 11 real screens
+  rendered offscreen to `docs/screenshots/dev/`.
+
+Build environment note
+- Maven Central via the session proxy returns spurious 404s (~20% of requests). `settings.gradle.kts` lists two
+  Central mirrors so a flaky 404 falls through. If a build reports "Could not find …jar", rerun with
+  `--refresh-dependencies --max-workers=2`.

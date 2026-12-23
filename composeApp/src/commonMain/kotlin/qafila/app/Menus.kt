@@ -1,0 +1,341 @@
+package qafila.app
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import qafila.content.Content
+import qafila.core.L
+import qafila.core.Lang
+import qafila.core.Rng
+import qafila.meta.Meta
+import qafila.model.Difficulty
+import qafila.state.EndReason
+import qafila.state.RunConfig
+import kotlin.math.roundToInt
+
+/** yyyy-mm-dd from epoch millis (civil calendar, UTC), for the offline daily season. */
+fun dateKey(millis: Long): String {
+    val z = Math.floorDiv(millis, 86_400_000L) + 719468
+    val era = Math.floorDiv(z, 146097)
+    val doe = z - era * 146097
+    val yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
+    var y = yoe + era * 400
+    val doy = doe - (365 * yoe + yoe / 4 - yoe / 100)
+    val mp = (5 * doy + 2) / 153
+    val d = doy - (153 * mp + 2) / 5 + 1
+    val m = if (mp < 10) mp + 3 else mp - 9
+    if (m <= 2) y++
+    return "%04d-%02d-%02d".format(y, m, d)
+}
+
+private object Math {
+    fun floorDiv(a: Long, b: Long): Long { var q = a / b; if ((a % b != 0L) && ((a < 0) != (b < 0))) q--; return q }
+}
+
+@Composable
+fun NewRunScreen(app: AppState, daily: Boolean) {
+    val db = Content.db
+    val profile = app.profile
+    val today = remember { dateKey(app.platform.nowMillis()) }
+    val dailyCfg = remember(today) {
+        val r = Rng.seeded(Rng.hashString("daily:$today"))
+        val unlocked = db.caravans.filter { Meta.caravanUnlocked(profile, it.id) }
+        val caravan = r.pick(unlocked).id
+        val mods = r.shuffled(db.modifiers).take(r.range(1, 2)).map { it.id }
+        app.newConfig("DAILY-$today", Difficulty.NORMAL, caravan, mods, daily = true)
+    }
+    var caravan by remember { mutableStateOf("peddler") }
+    var difficulty by remember { mutableStateOf(Difficulty.NORMAL) }
+    var mods by remember { mutableStateOf(setOf<String>()) }
+    var seedText by remember { mutableStateOf(randomSeedText(app)) }
+    val hub = LocalInput.current
+    val hubTyping: (Boolean) -> Unit = { hub.typing = it }
+    val first = remember { FocusRequester() }
+    BackHandlerQ { app.screen = Screen.Title }
+
+    Box(Modifier.fillMaxSize()) {
+        DesertBackdrop(hour = 8.5f, caravan = 0)
+        Column(Modifier.fillMaxSize().padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Txt(t(if (daily) S.daily else S.newRun), Type.title(34f, Pal.sand), Modifier.weight(1f))
+                QButton(t(S.back), { app.screen = Screen.Title }, small = true)
+            }
+            Spacer(Modifier.height(8.dp))
+            if (daily) {
+                Panel(Modifier.fillMaxWidth().weight(1f)) {
+                    val c = db.caravan(dailyCfg.caravan)
+                    Txt(today, Type.title(26f))
+                    Spacer(Modifier.height(6.dp))
+                    Txt(t(L("موسم واحد لكل يوم، بالبذرة نفسها لكل اللاعبين. نافس نفسك على أعلى نقاط.", "One season a day, same seed for everyone. Beat your own best score.")), Type.body())
+                    Spacer(Modifier.height(10.dp))
+                    KV(t(S.caravan), t(c.name))
+                    KV(t(S.difficulty), t(dailyCfg.difficulty.label))
+                    KV(t(S.modifiers), dailyCfg.modifiers.joinToString(" · ") { tt(db.modifier(it).name) })
+                    KV(t(S.seed), dailyCfg.seedText)
+                    profile.dailyBest[dailyCfg.seedText]?.let { KV(t(S.score), n(it), Pal.brass) }
+                    Spacer(Modifier.weight(1f))
+                    QButton(t(S.start), { app.screen = Screen.Slots(dailyCfg) }, Modifier.fillMaxWidth(), primary = true, focusRequester = first)
+                }
+            } else Row(Modifier.weight(1f)) {
+                Panel(Modifier.weight(1.3f).fillMaxHeight()) {
+                    SectionTitle(t(S.chooseCaravan))
+                    ScrollCol(Modifier.weight(1f)) {
+                        for (c in db.caravans) {
+                            val unlocked = Meta.caravanUnlocked(profile, c.id)
+                            QButton(
+                                if (unlocked) t(c.name) else "${t(c.name)} — ${t(S.locked)}",
+                                { if (unlocked) caravan = c.id },
+                                Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                                enabled = unlocked,
+                                selected = caravan == c.id,
+                                sub = if (unlocked) t(c.desc) else t(c.unlockHint),
+                                focusRequester = if (c.id == "peddler") first else null,
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.width(12.dp))
+                Panel(Modifier.weight(1f).fillMaxHeight()) {
+                    SectionTitle(t(S.difficulty))
+                    Row { for (d in Difficulty.entries) { QButton(t(d.label), { difficulty = d }, Modifier.weight(1f).padding(2.dp), selected = difficulty == d, small = true) } }
+                    Spacer(Modifier.height(4.dp))
+                    SectionTitle(t(S.modifiers))
+                    ScrollCol(Modifier.weight(1f)) {
+                        for (m in db.modifiers) {
+                            val on = m.id in mods
+                            QButton("${if (on) "◆ " else "◇ "}${t(m.name)}  (+${m.renownPct}%)", { mods = if (on) mods - m.id else mods + m.id },
+                                Modifier.fillMaxWidth().padding(vertical = 2.dp), small = true, selected = on, sub = t(m.desc))
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Txt(t(S.seed), Type.label())
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        BasicTextField(seedText, { seedText = it.take(24).uppercase() }, singleLine = true, textStyle = Type.num(15f),
+                            cursorBrush = SolidColor(Pal.brass),
+                            modifier = Modifier.weight(1f).onFocusChanged { hubTyping(it.isFocused) }.clip(RoundedCornerShape(6.dp)).background(Pal.bg2).border(1.dp, Pal.line, RoundedCornerShape(6.dp)).padding(8.dp))
+                        Spacer(Modifier.width(6.dp))
+                        QButton("⟳", { seedText = randomSeedText(app) }, small = true)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    QButton(t(S.start), {
+                        val cfg = app.newConfig(seedText.ifBlank { randomSeedText(app) }, difficulty, caravan, mods.toList())
+                        app.screen = Screen.Slots(cfg)
+                    }, Modifier.fillMaxWidth(), primary = true)
+                }
+            }
+        }
+    }
+    AutoFocus(first)
+}
+
+fun randomSeedText(app: AppState): String {
+    val r = Rng.seeded(app.platform.nowMillis())
+    val letters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    return (1..6).map { letters[r.nextInt(letters.length)] }.joinToString("")
+}
+
+@Composable
+fun SlotsScreen(app: AppState, pending: RunConfig?) {
+    val first = remember { FocusRequester() }
+    var confirm by remember { mutableStateOf<Int?>(null) }
+    var rev by remember { mutableStateOf(0) }
+    BackHandlerQ { app.screen = if (pending != null) Screen.NewRun(pending.daily) else Screen.Title }
+    Box(Modifier.fillMaxSize()) {
+        DesertBackdrop(hour = 20.5f, caravan = 3)
+        Panel(Modifier.align(Alignment.Center).width(560.dp)) {
+            SectionTitle(t(S.slot))
+            for (i in 1..3) {
+                val h = remember(rev, i) { app.saves.header(i) }
+                val label = if (h == null) "${t(S.slot)} $i — ${t(S.emptySlot)}" else
+                    "${t(S.slot)} $i — ${t(Content.db.caravanById[h.caravan]?.name ?: L(h.caravan, h.caravan))}"
+                val sub = h?.let { "${tf(S.dayOf, "d" to it.day, "t" to it.seasonDays)} · ${n(it.netWorth)} ${t(S.dinarsShort)} · ${it.seedText}${if (it.ended) " · ✓" else ""}" }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    QButton(label, {
+                        if (pending != null) {
+                            if (h != null && !h.ended) confirm = i else app.startRun(app.createState(pending), i)
+                        } else if (h != null) app.continueRun(i)
+                    }, Modifier.weight(1f).padding(vertical = 4.dp), sub = sub, enabled = pending != null || h != null, focusRequester = if (i == 1) first else null)
+                    if (h != null && pending == null) {
+                        Spacer(Modifier.width(6.dp))
+                        QButton("✕", { app.saves.delete(i); rev++ }, small = true)
+                    }
+                }
+            }
+            confirm?.let { slot ->
+                Spacer(Modifier.height(8.dp))
+                Txt(t(L("ستُستبدل الرحلة المحفوظة في هذه الخانة. متأكد؟", "This replaces the season saved in this slot. Are you sure?")), Type.body(14f, color = Pal.dear))
+                Row {
+                    QButton(t(S.confirm), { app.startRun(app.createState(pending!!), slot) }, Modifier.weight(1f), primary = true)
+                    Spacer(Modifier.width(8.dp))
+                    QButton(t(S.cancel), { confirm = null }, Modifier.weight(1f))
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Row {
+                QButton(t(S.import), {
+                    app.platform.importText { text ->
+                        if (text != null) {
+                            val st = runCatching { qafila.save.SaveCodec.decode(text) }.getOrNull()
+                            if (st != null) { val slot = (1..3).firstOrNull { app.saves.header(it) == null } ?: 3; app.startRun(st, slot) }
+                            else app.toast = L("ملف غير صالح.", "That file isn't a valid season.")
+                        }
+                    }
+                }, Modifier.weight(1f), small = true)
+                Spacer(Modifier.width(8.dp))
+                QButton(t(S.back), { app.screen = if (pending != null) Screen.NewRun(pending.daily) else Screen.Title }, Modifier.weight(1f), small = true)
+            }
+        }
+    }
+    AutoFocus(first)
+}
+
+@Composable
+fun SettingsScreen(app: AppState) {
+    val st = app.settings
+    val first = remember { FocusRequester() }
+    BackHandlerQ { app.screen = Screen.Title }
+    Box(Modifier.fillMaxSize()) {
+        DesertBackdrop(hour = 10f, caravan = 0)
+        Panel(Modifier.align(Alignment.Center).width(640.dp).fillMaxHeight(0.92f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Txt(t(S.settings), Type.title(28f), Modifier.weight(1f))
+                QButton(t(S.back), { app.screen = Screen.Title }, small = true)
+            }
+            ScrollCol(Modifier.weight(1f)) {
+                SettingsBody(app, first)
+            }
+        }
+    }
+    AutoFocus(first)
+}
+
+@Composable
+fun SettingsBody(app: AppState, first: FocusRequester? = null) {
+    val st = app.settings
+    SectionTitle(t(S.language))
+    Row {
+        QButton("العربية", { app.updateSettings { it.copy(lang = Lang.AR) } }, Modifier.weight(1f).padding(2.dp), selected = st.lang == Lang.AR, focusRequester = first)
+        QButton("English", { app.updateSettings { it.copy(lang = Lang.EN) } }, Modifier.weight(1f).padding(2.dp), selected = st.lang == Lang.EN)
+    }
+    SectionTitle(t(S.textSize))
+    Row { for (sz in listOf(0.9f, 1f, 1.15f, 1.3f, 1.5f)) QButton("${(sz * 100).roundToInt()}%", { app.updateSettings { it.copy(textScale = sz) } }, Modifier.weight(1f).padding(2.dp), small = true, selected = st.textScale == sz) }
+    SectionTitle(t(L("الصوت", "Sound")))
+    VolumeRow(t(L("المستوى العام", "Master")), st.master) { v -> app.updateSettings { it.copy(master = v) } }
+    VolumeRow(t(L("المؤثرات", "Effects")), st.sfx) { v -> app.updateSettings { it.copy(sfx = v) } }
+    VolumeRow(t(L("الأجواء", "Ambience")), st.ambient) { v -> app.updateSettings { it.copy(ambient = v) } }
+    VolumeRow(t(L("الموسيقى", "Music")), st.music) { v -> app.updateSettings { it.copy(music = v) } }
+    QButton(if (st.muted) t(L("الصوت مكتوم — تشغيل", "Muted — unmute")) else t(L("كتم الصوت", "Mute all")), { app.updateSettings { it.copy(muted = !it.muted) } }, Modifier.fillMaxWidth().padding(2.dp), small = true, selected = st.muted)
+    SectionTitle(t(L("العرض والراحة", "Display & comfort")))
+    QButton("${if (st.reducedMotion) "◆" else "◇"} ${t(S.reducedMotion)}", { app.updateSettings { it.copy(reducedMotion = !it.reducedMotion) } }, Modifier.fillMaxWidth().padding(2.dp), small = true, selected = st.reducedMotion)
+    QButton("${if (st.arabicDigits) "◆" else "◇"} ${t(S.arabicDigits)}", { app.updateSettings { it.copy(arabicDigits = !it.arabicDigits) } }, Modifier.fillMaxWidth().padding(2.dp), small = true, selected = st.arabicDigits)
+    Row {
+        val labels = listOf(L("حركة الخلفية: إيقاف", "Ambient motion: off"), L("حركة الخلفية: خفيفة", "Ambient motion: low"), L("حركة الخلفية: كاملة", "Ambient motion: full"))
+        for (i in 0..2) QButton(t(labels[i]), { app.updateSettings { it.copy(ambientAnim = i) } }, Modifier.weight(1f).padding(2.dp), small = true, selected = st.ambientAnim == i)
+    }
+    if (app.platform.isDesktop) {
+        QButton("${if (st.fullscreen) "◆" else "◇"} ${t(L("ملء الشاشة", "Fullscreen"))}", { app.updateSettings { it.copy(fullscreen = !it.fullscreen) } }, Modifier.fillMaxWidth().padding(2.dp), small = true, selected = st.fullscreen)
+        KeyBindingsSection(app)
+    }
+    Spacer(Modifier.height(8.dp))
+    Txt(t(L("مكان الحفظ:", "Save location:")) + " " + app.platform.storage.location, Type.label(11f, Pal.textFaint))
+}
+
+@Composable
+fun VolumeRow(label: String, value: Float, onChange: (Float) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
+        Txt(label, Type.label(13f), Modifier.width(120.dp))
+        QButton("−", { onChange(((value - 0.1f) * 10).roundToInt() / 10f.coerceAtLeast(0f)) }, small = true)
+        Bar(value, Pal.brass, Modifier.weight(1f).padding(horizontal = 8.dp).height(10.dp))
+        QButton("+", { onChange((((value + 0.1f) * 10).roundToInt() / 10f).coerceAtMost(1f)) }, small = true)
+        Txt("${(value * 100).roundToInt()}%", Type.num(13f), Modifier.width(48.dp), align = TextAlign.End)
+    }
+}
+
+@Composable
+fun CreditsScreen(app: AppState) {
+    val first = remember { FocusRequester() }
+    BackHandlerQ { app.screen = Screen.Title }
+    Box(Modifier.fillMaxSize()) {
+        DesertBackdrop(hour = 21f, caravan = 4)
+        Panel(Modifier.align(Alignment.Center).width(720.dp).fillMaxHeight(0.92f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Txt(t(S.credits), Type.title(28f), Modifier.weight(1f))
+                QButton(t(S.back), { app.screen = Screen.Title }, small = true, focusRequester = first)
+            }
+            ScrollCol(Modifier.weight(1f)) {
+                for ((h, b) in CREDITS) {
+                    Txt(t(h), Type.title(18f))
+                    Txt(t(b), Type.body(14f))
+                    Spacer(Modifier.height(8.dp))
+                }
+            }
+        }
+    }
+    AutoFocus(first)
+}
+
+val CREDITS = listOf(
+    L("قافلة: دروب الجزيرة", "Qafila: Roads of the Peninsula") to L("لعبة تجارة قوافل بالتناوب في عالم خيالي مستوحى من دروب الجزيرة العربية التاريخية. تعمل دون إنترنت، بلا إعلانات ولا مشتريات ولا تتبع.", "A turn-based caravan-trading roguelite in a fictional world inspired by the historic trade roads of the Arabian Peninsula. Fully offline: no ads, no purchases, no tracking."),
+    L("الفن والصوت", "Art & sound") to L("كل الرسوم مرسومة بالشيفرة (متجهات إجرائية)، وكل الأصوات مولّدة بالشيفرة عند التشغيل. لا صور ولا ملفات صوت خارجية.", "All art is drawn in code (procedural vectors) and every sound is synthesised in code at runtime. No external images or audio files."),
+    L("الخطوط", "Fonts") to L("IBM Plex Sans Arabic — حقوق ٢٠١٧ IBM Corp. ورخصة SIL Open Font License 1.1.\nAref Ruqaa — حقوق ٢٠١٥–٢٠٢٠ مؤلفو مشروع عارف رقعة، رخصة SIL OFL 1.1.\nالنصوص الكاملة للتراخيص مرفقة مع اللعبة في مجلد licenses.", "IBM Plex Sans Arabic — © 2017 IBM Corp., SIL Open Font License 1.1.\nAref Ruqaa — © 2015–2020 The Aref Ruqaa Project Authors, SIL OFL 1.1.\nFull licence texts ship with the game in the licenses folder."),
+    L("البرمجيات مفتوحة المصدر", "Open-source software") to L("Kotlin و Compose Multiplatform و kotlinx.serialization و kotlinx.coroutines (رخصة Apache 2.0)، و JNA على سطح المكتب (Apache 2.0 / LGPL 2.1)، و AndroidX (Apache 2.0)، و Skia عبر Skiko (BSD-3).", "Kotlin, Compose Multiplatform, kotlinx.serialization and kotlinx.coroutines (Apache 2.0); JNA on desktop (Apache 2.0 / LGPL 2.1); AndroidX (Apache 2.0); Skia via Skiko (BSD-3)."),
+    L("ملاحظة", "Note") to L("العالم والأماكن والشخصيات من الخيال. أي تشابه مع أشخاص أو قبائل أو مدن حقيقية غير مقصود.", "The world, places and characters are fictional. Any resemblance to real people, tribes or cities is unintended."),
+    L("الخصوصية", "Privacy") to L("لا تجمع اللعبة أي بيانات ولا تتصل بالإنترنت. الحفظ محلي على جهازك فقط.", "The game collects no data and never connects to the internet. Saves stay on your device."),
+)
+
+@Composable
+fun SummaryScreen(app: AppState, session: GameSession) {
+    val s = session.observe()
+    val r = s.result ?: return
+    val first = remember { FocusRequester() }
+    BackHandlerQ { app.leaveToTitle() }
+    Box(Modifier.fillMaxSize()) {
+        DesertBackdrop(hour = if (r.reason.victory) 7f else 19f, caravan = if (r.reason.victory) 7 else 1, weather = if (r.reason == EndReason.THIRST) qafila.model.Weather.SCORCHING else qafila.model.Weather.CLEAR)
+        Panel(Modifier.align(Alignment.Center).width(620.dp)) {
+            Txt(t(if (r.reason.victory) S.victory else S.defeat), Type.title(40f, if (r.reason.victory) Pal.brass else Pal.dear), align = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Txt(t(r.reason.label), Type.body(18f, FontWeight.SemiBold), align = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            PatternBand(Modifier.fillMaxWidth().padding(vertical = 8.dp).height(10.dp))
+            KV(t(S.day), "${n(r.day)} / ${n(s.seasonDays)}")
+            KV(t(S.netWorth), n(r.netWorth))
+            KV(t(S.score), n(r.score), Pal.brass)
+            KV(t(S.renown), "+${n(r.renown)}", Pal.brass)
+            KV(t(L("مراحل السفر", "Legs travelled")), n(s.stats.legs))
+            KV(t(L("ربح التجارة", "Trade profit")), n(s.stats.tradeProfit.roundToInt()))
+            KV(t(L("عقود منجزة", "Contracts fulfilled")), n(s.stats.contractsDone))
+            KV(t(L("مواجهات (نصر/سلم/فرار)", "Encounters (won/peaceful/fled)")), "${n(s.stats.encounters)} (${n(s.stats.victories)}/${n(s.stats.negotiated + s.stats.bribed)}/${n(s.stats.fled)})")
+            KV(t(S.rival), if (r.beatRival) t(L("تفوّقت عليه", "You out-traded them")) else t(L("تفوّق عليك", "They out-traded you")))
+            if (app.lastUnlocks.isNotEmpty()) {
+                Spacer(Modifier.height(6.dp))
+                Txt(t(L("جديد:", "New:")), Type.label(14f, Pal.brass))
+                for (u in app.lastUnlocks) Txt("• " + unlockLabel(u), Type.body(14f))
+            }
+            Spacer(Modifier.height(10.dp))
+            QButton(t(S.toTitle), { app.leaveToTitle() }, Modifier.fillMaxWidth(), primary = true, focusRequester = first)
+        }
+    }
+    AutoFocus(first)
+}
+
+@Composable
+fun unlockLabel(id: String): String {
+    val db = Content.db
+    return when {
+        id.startsWith("ach:") -> "🏅 " + (db.achievementById[id.removePrefix("ach:")]?.let { t(it.name) } ?: id)
+        id.startsWith("unlock:caravan_") -> "🐪 " + (db.caravanById[id.removePrefix("unlock:caravan_")]?.let { t(it.name) } ?: id)
+        else -> id
+    }
+}

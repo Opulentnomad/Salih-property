@@ -61,6 +61,8 @@ class WorldMap(
     val routes: List<Route>,
     val greatMarket: Int,
     val start: Int,
+    /** seed of the terrain field (renderer reconstructs biomes from it) */
+    val geoSeed: Long = 0L,
 ) {
     @Transient
     private var adj: List<List<Route>>? = null

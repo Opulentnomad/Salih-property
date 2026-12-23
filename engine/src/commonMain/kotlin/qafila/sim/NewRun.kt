@@ -37,7 +37,7 @@ object NewRun {
         val sorted = candidates.sortedByDescending { distGm[it.id] }
         val farHalf = sorted.take(max(1, (sorted.size * 0.5).roundToInt()))
         val start = rng.pick(farHalf).id
-        val map = WorldMap(map0.width, map0.height, map0.coast, map0.nodes, map0.routes, map0.greatMarket, start)
+        val map = WorldMap(map0.width, map0.height, map0.coast, map0.nodes, map0.routes, map0.greatMarket, start, map0.geoSeed)
 
         // fog of war
         val fog = mods.any { it.fogOfWar }

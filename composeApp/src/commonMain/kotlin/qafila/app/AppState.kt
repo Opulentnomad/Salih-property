@@ -1,0 +1,229 @@
+package qafila.app
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import qafila.core.L
+import qafila.core.Lang
+import qafila.meta.Meta
+import qafila.meta.Profile
+import qafila.save.SaveCodec
+import qafila.save.SaveHeader
+import qafila.sim.Action
+import qafila.sim.Engine
+import qafila.state.GameState
+import qafila.state.Phase
+
+@Serializable
+data class Settings(
+    val lang: Lang = Lang.AR,
+    val textScale: Float = 1f,
+    val reducedMotion: Boolean = false,
+    val arabicDigits: Boolean = false,
+    val master: Float = 0.7f,
+    val music: Float = 0.45f,
+    val sfx: Float = 0.7f,
+    val ambient: Float = 0.5f,
+    val muted: Boolean = false,
+    /** 0 off, 1 low (default, battery-friendly), 2 full */
+    val ambientAnim: Int = 1,
+    val fullscreen: Boolean = false,
+    val keys: Map<String, Long> = emptyMap(),
+    val lastSlot: Int = 1,
+)
+
+sealed class Screen {
+    data object Title : Screen()
+    data class NewRun(val daily: Boolean = false) : Screen()
+    data object Game : Screen()
+    data object Summary : Screen()
+    data object Settings : Screen()
+    data object Records : Screen()
+    data object Credits : Screen()
+    data class Slots(val pending: qafila.state.RunConfig? = null) : Screen()
+}
+
+class SaveManager(private val storage: Storage, private val now: () -> Long) {
+    fun name(slot: Int) = "slot$slot.json"
+
+    fun header(slot: Int): SaveHeader? =
+        storage.read(name(slot))?.let { SaveCodec.decodeHeader(it) } ?: storage.read(name(slot) + ".bak")?.let { SaveCodec.decodeHeader(it) }
+
+    class Loaded(val state: GameState, val fromBackup: Boolean)
+
+    fun load(slot: Int): Loaded? {
+        storage.read(name(slot))?.let { t -> runCatching { SaveCodec.decode(t) }.getOrNull()?.let { return Loaded(it, false) } }
+        storage.read(name(slot) + ".bak")?.let { t -> runCatching { SaveCodec.decode(t) }.getOrNull()?.let { return Loaded(it, true) } }
+        return null
+    }
+
+    fun encode(s: GameState): String = SaveCodec.encode(s, now())
+    fun writeText(slot: Int, text: String) = storage.write(name(slot), text)
+    fun delete(slot: Int) = storage.delete(name(slot))
+}
+
+/** Wraps the live run: every action goes through here, bumps [rev] for recomposition and autosaves. */
+class GameSession(val state: GameState, val slot: Int, private val autosave: (GameState) -> Unit) {
+    var rev by mutableStateOf(0)
+    var error by mutableStateOf<L?>(null)
+    var lastAction: Action? = null
+    var travelFrom: Pair<Double, Double>? = null
+
+    fun observe(): GameState { rev; return state }
+
+    fun act(a: Action): Boolean {
+        val before = markerPos()
+        val r = Engine.apply(state, a)
+        if (r.ok) {
+            lastAction = a
+            val after = markerPos()
+            travelFrom = if (before != after) before else null
+            error = null
+            rev++
+            autosave(state)
+        } else {
+            error = r.message
+            rev++
+        }
+        return r.ok
+    }
+
+    fun markerPos(): Pair<Double, Double> {
+        val s = state
+        val j = s.journey
+        if (j != null) {
+            val r = s.map.routes[j.route]
+            val a = s.map.nodes[j.from]; val b = s.map.nodes[j.to]
+            val f = (j.progress / r.length).coerceIn(0.0, 1.0)
+            return (a.x + (b.x - a.x) * f) to (a.y + (b.y - a.y) * f)
+        }
+        val n = s.map.nodes[s.caravan.node]
+        return n.x to n.y
+    }
+}
+
+class AppState(val platform: Platform) {
+    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+    val saves = SaveManager(platform.storage, platform::nowMillis)
+    var settings by mutableStateOf(loadSettings())
+        private set
+    var profile: Profile = loadProfile()
+    var profileRev by mutableStateOf(0)
+    var screen by mutableStateOf<Screen>(Screen.Title)
+    var session by mutableStateOf<GameSession?>(null)
+    var toast by mutableStateOf<L?>(null)
+    var gamePanel by mutableStateOf(GamePanel.NONE)
+    var lastUnlocks: List<String> = emptyList()
+    var focusManager: FocusManager? = null
+    var hub: InputHub? = null
+    val audio = Sfx(platform.audio)
+    private val io = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val saveQueue = Channel<Pair<Int, String>>(Channel.CONFLATED)
+
+    init {
+        io.launch { for ((slot, text) in saveQueue) runCatching { saves.writeText(slot, text) } }
+        audio.apply(settings)
+        Meta.applyAchievementUnlocks(profile)
+    }
+
+    private fun loadSettings(): Settings = platform.storage.read("settings.json")?.let { runCatching { json.decodeFromString(Settings.serializer(), it) }.getOrNull() } ?: Settings()
+    private fun loadProfile(): Profile = platform.storage.read("profile.json")?.let { runCatching { json.decodeFromString(Profile.serializer(), it) }.getOrNull() }
+        ?: platform.storage.read("profile.json.bak")?.let { runCatching { json.decodeFromString(Profile.serializer(), it) }.getOrNull() } ?: Profile()
+
+    fun updateSettings(f: (Settings) -> Settings) {
+        settings = f(settings)
+        audio.apply(settings)
+        platform.setFullscreen(settings.fullscreen)
+        runCatching { platform.storage.write("settings.json", json.encodeToString(Settings.serializer(), settings)) }
+    }
+
+    fun saveProfile() {
+        profileRev++
+        runCatching { platform.storage.write("profile.json", json.encodeToString(Profile.serializer(), profile)) }
+    }
+
+    private fun autosave(slot: Int, s: GameState) {
+        val text = saves.encode(s)
+        saveQueue.trySend(slot to text)
+        if (s.phase == Phase.ENDED) onRunEnded(s)
+    }
+
+    fun startRun(state: GameState, slot: Int) {
+        session = GameSession(state, slot) { autosave(slot, it) }
+        updateSettings { it.copy(lastSlot = slot) }
+        saveQueue.trySend(slot to saves.encode(state))
+        screen = Screen.Game
+    }
+
+    fun continueRun(slot: Int): Boolean {
+        val loaded = saves.load(slot) ?: return false
+        if (loaded.fromBackup) toast = S.slotCorrupt
+        session = GameSession(loaded.state, slot) { autosave(slot, it) }
+        updateSettings { it.copy(lastSlot = slot) }
+        screen = if (loaded.state.phase == Phase.ENDED) Screen.Summary else Screen.Game
+        return true
+    }
+
+    private var recordedFor: GameState? = null
+
+    private fun onRunEnded(s: GameState) {
+        if (recordedFor === s) return
+        recordedFor = s
+        lastUnlocks = Meta.recordRun(profile, s, platform.nowMillis())
+        saveProfile()
+    }
+
+    fun leaveToTitle() {
+        session = null
+        screen = Screen.Title
+    }
+
+    fun newConfig(seedText: String, difficulty: qafila.model.Difficulty, caravan: String, modifiers: List<String>, daily: Boolean = false, tutorial: Boolean = false) =
+        qafila.state.RunConfig(qafila.core.Rng.hashString(seedText), seedText, difficulty, caravan, modifiers, daily, tutorial)
+
+    fun createState(cfg: qafila.state.RunConfig): GameState {
+        val unlockedGoods = qafila.content.Content.db.goods.mapNotNull { it.unlock }.filter { it in profile.unlocked }.toSet()
+        val s = qafila.sim.NewRun.create(cfg, unlockedGoods = unlockedGoods)
+        for (u in profile.unlocked) s.flags.add("unlock:$u")
+        return s
+    }
+
+    fun startTutorial() {
+        val cfg = newConfig("TUTORIAL-1", qafila.model.Difficulty.EASY, "peddler", emptyList(), tutorial = true)
+        startRun(createState(cfg), 3)
+    }
+
+    /** Gamepad/keyboard dispatch shared by both platforms. */
+    fun onPad(p: Pad) {
+        val h = hub ?: return
+        h.navMode = true
+        if (h.pad(p)) return
+        when (p) {
+            Pad.UP -> moveFocus(FocusDirection.Up)
+            Pad.DOWN -> moveFocus(FocusDirection.Down)
+            Pad.LEFT -> moveFocus(FocusDirection.Left)
+            Pad.RIGHT -> moveFocus(FocusDirection.Right)
+            Pad.A -> { val f = h.focused; if (f != null) { audio.play("click"); f() } else moveFocus(FocusDirection.Next) }
+            Pad.B -> h.back()
+            Pad.LB -> h.shoulder(-1)
+            Pad.RB -> h.shoulder(1)
+            Pad.START -> h.pad(Pad.START)
+            else -> {}
+        }
+    }
+
+    // ---- input routing (keyboard & gamepad)
+    fun moveFocus(dir: FocusDirection) {
+        val fm = focusManager ?: return
+        if (!fm.moveFocus(dir)) fm.moveFocus(FocusDirection.Next)
+    }
+}
