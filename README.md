@@ -27,7 +27,7 @@ python3 -m http.server 8765        # أو: npx serve .
 ### النشر على GitHub Pages
 
 1. في المستودع على GitHub: **Settings ← Pages**.
-2. **Source:** ‏Deploy from a branch ← اختر الفرع ‎`claude/peaceful-dirac-qeb0fc`‎ (أو `main` بعد الدمج) والمجلد ‎`/ (root)`‎ ← **Save**.
+2. **Source:** ‏Deploy from a branch ← اختر الفرع ‎`main`‎ والمجلد ‎`/ (root)`‎ ← **Save**. (كل دفع إلى `main` يحدّث الموقع تلقائياً خلال دقيقة تقريباً.)
 3. بعد دقيقة تقريباً يصبح التطبيق متاحاً على: **https://opulentnomad.github.io/Salih-property/**
 
 ملف ‎`.nojekyll`‎ موجود ليُقدَّم الموقع كما هو. البيانات تبقى على جهاز كل مستخدم (IndexedDB) — الموقع العام يحتوي الكود فقط، لا بياناتك.
