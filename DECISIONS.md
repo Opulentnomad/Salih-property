@@ -40,3 +40,15 @@ Choices made autonomously during the build, with the reasoning. Newest at the bo
   south incense coast). Place names are invented or generic Arabic words; no real cities, no religious sites.
 - **Tone guardrails**: no religious figures/rituals as mechanics, no alcohol, no tobacco, no slavery or ivory;
   the coral description avoids prayer beads.
+
+## Presentation (Phase 5)
+- **Ambient motion default = "low": 20 seconds of motion after a screen appears, then rest.** Measured 0.4% idle
+  CPU after rest vs 34% for continuous animation in software rendering. Players can choose off/low/full.
+- **Audio is synthesised at runtime** (Karplus–Strong, FM, filtered noise) instead of shipping files: zero
+  licensing questions, ~0 bytes of install size, and quarter-tone maqam scales come for free. Default volumes are
+  moderate (master 70%, music 35%); a missing audio device degrades to silence.
+- **Gender agreement token `[[m|f]]`** in content text, because crew are women and men and Arabic verbs agree.
+- **Landscape orientation on Android** (sensorLandscape): the map and side panel need width; handhelds, tablets
+  and phones held sideways all fit 16:9/16:10 layouts.
+- **Maven Central mirrors** in settings: the build proxy here returned spurious 404s; mirrors make builds
+  reproducible anyway.

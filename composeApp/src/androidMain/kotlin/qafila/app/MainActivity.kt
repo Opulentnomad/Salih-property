@@ -19,6 +19,7 @@ class AndroidAudio : AudioOut {
     override val sampleRate = 22050
     private val pool = Executors.newSingleThreadExecutor()
     @Volatile private var loopTrack: AudioTrack? = null
+    @Volatile private var musicTrack: AudioTrack? = null
 
     private fun attrs() = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
     private fun fmt() = AudioFormat.Builder().setSampleRate(sampleRate).setEncoding(AudioFormat.ENCODING_PCM_16BIT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build()
@@ -53,7 +54,27 @@ class AndroidAudio : AudioOut {
     }
 
     override fun setLoopVolume(volume: Float) { runCatching { loopTrack?.setVolume(volume) } }
-    override fun release() { runCatching { loopTrack?.release() } }
+
+    override fun music(pcm: ShortArray?, volume: Float) {
+        pool.execute {
+            runCatching { musicTrack?.stop(); musicTrack?.release() }
+            musicTrack = null
+            if (pcm == null || pcm.isEmpty() || volume <= 0f) return@execute
+            runCatching {
+                val t = AudioTrack.Builder().setAudioAttributes(attrs()).setAudioFormat(fmt()).setBufferSizeInBytes(pcm.size * 2).setTransferMode(AudioTrack.MODE_STATIC).build()
+                t.write(pcm, 0, pcm.size)
+                t.setLoopPoints(0, pcm.size, -1)
+                t.setVolume(volume)
+                t.play()
+                musicTrack = t
+            }
+        }
+    }
+
+    override fun setMusicVolume(volume: Float) { runCatching { musicTrack?.setVolume(volume) } }
+    override fun release() { runCatching { loopTrack?.release(); musicTrack?.release() } }
+    fun pause() { runCatching { loopTrack?.pause(); musicTrack?.pause() } }
+    fun resume() { runCatching { loopTrack?.play(); musicTrack?.play() } }
 }
 
 class MainActivity : ComponentActivity() {
@@ -86,7 +107,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON.inv() and 0)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowInsetsControllerCompat(window, window.decorView).apply {
             hide(WindowInsetsCompat.Type.systemBars())
@@ -124,5 +144,7 @@ class MainActivity : ComponentActivity() {
         return super.dispatchKeyEvent(event)
     }
 
+    override fun onPause() { (platform.audio as? AndroidAudio)?.pause(); super.onPause() }
+    override fun onResume() { super.onResume(); (platform.audio as? AndroidAudio)?.resume() }
     override fun onDestroy() { platform.audio.release(); super.onDestroy() }
 }

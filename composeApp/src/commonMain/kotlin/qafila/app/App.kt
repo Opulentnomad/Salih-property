@@ -38,6 +38,7 @@ fun QafilaApp(app: AppState) {
         LocalInput provides hub,
         LocalReducedMotion provides st.reducedMotion,
         LocalArabicDigits provides st.arabicDigits,
+        LocalAmbientLevel provides st.ambientAnim,
         LocalLayoutDirection provides if (st.lang == Lang.AR) LayoutDirection.Rtl else LayoutDirection.Ltr,
     ) {
         app.focusManager = LocalFocusManager.current
@@ -56,6 +57,7 @@ fun QafilaApp(app: AppState) {
                 Screen.Records -> RecordsScreen(app)
                 Screen.Credits -> CreditsScreen(app)
             }
+            PadHints(Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 40.dp))
             app.toast?.let { msg ->
                 LaunchedEffect(msg) { delay(3500); app.toast = null }
                 Box(Modifier.fillMaxSize().padding(bottom = 28.dp), contentAlignment = Alignment.BottomCenter) {
@@ -70,18 +72,41 @@ fun QafilaApp(app: AppState) {
 @Composable
 fun DesertBackdrop(modifier: Modifier = Modifier, biome: Biome = Biome.SAND, seed: Long = 7, hour: Float = 17.6f, weather: Weather = Weather.CLEAR, caravan: Int = 6, palms: Boolean = true) {
     val reduced = LocalReducedMotion.current
+    val level = LocalAmbientLevel.current
     var phase by remember { mutableStateOf(0.35f) }
-    if (!reduced) {
-        // ~12 fps drift: gentle on battery, enough to feel alive
-        LaunchedEffect(Unit) { while (true) { delay(83); phase = (phase + 0.0012f) % 1f } }
+    if (!reduced && level > 0) {
+        // low (default): ~12 fps for 20 s after the screen appears, then rest — near-zero idle power.
+        // full: continuous ~30 fps.
+        val frame = if (level >= 2) 33L else 83L
+        LaunchedEffect(level) {
+            var t = 0L
+            while (level >= 2 || t < 20_000L) { delay(frame); t += frame; phase = (phase + 0.0012f * frame / 83f) % 1f }
+        }
     }
     val pal = remember(biome, hour, weather) { Art.palette(biome, hour, weather) }
-    Canvas(modifier.fillMaxSize()) { Art.scene(this, pal, biome, seed, phase, caravan, palms) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val dir = LocalLayoutDirection.current
+    var cache by remember { mutableStateOf<Pair<androidx.compose.ui.unit.IntSize, androidx.compose.ui.graphics.ImageBitmap>?>(null) }
+    Canvas(modifier.fillMaxSize()) {
+        // the landscape is painted once into a bitmap; each frame only blits it and moves the caravan
+        val sz = androidx.compose.ui.unit.IntSize(size.width.toInt().coerceAtLeast(1), size.height.toInt().coerceAtLeast(1))
+        val img = cache?.takeIf { it.first == sz }?.second ?: run {
+            val bmp = androidx.compose.ui.graphics.ImageBitmap(sz.width, sz.height)
+            androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(density, dir, androidx.compose.ui.graphics.Canvas(bmp), size) {
+                Art.scene(this, pal, biome, seed, phase, caravan = 0, palms = palms)
+            }
+            cache = sz to bmp
+            bmp
+        }
+        drawImage(img)
+        if (caravan > 0) Art.caravanOnly(this, phase, caravan)
+    }
 }
 
 @Composable
 fun TitleScreen(app: AppState) {
     val first = remember { FocusRequester() }
+    LaunchedEffect(Unit) { app.audio.ambient("wind"); app.audio.music(true) }
     val hasSave = remember(app.profileRev) { (1..3).any { app.saves.header(it)?.ended == false } }
     Box(Modifier.fillMaxSize()) {
         DesertBackdrop()

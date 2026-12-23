@@ -30,7 +30,7 @@ data class Settings(
     val reducedMotion: Boolean = false,
     val arabicDigits: Boolean = false,
     val master: Float = 0.7f,
-    val music: Float = 0.45f,
+    val music: Float = 0.35f,
     val sfx: Float = 0.7f,
     val ambient: Float = 0.5f,
     val muted: Boolean = false,
@@ -72,22 +72,39 @@ class SaveManager(private val storage: Storage, private val now: () -> Long) {
 }
 
 /** Wraps the live run: every action goes through here, bumps [rev] for recomposition and autosaves. */
-class GameSession(val state: GameState, val slot: Int, private val autosave: (GameState) -> Unit) {
+/** A short travel animation request: days elapsed on a leg, shown over the map. */
+data class JourneyShow(val id: Int, val fromDay: Int, val toDay: Int, val biome: qafila.model.Biome, val weather: qafila.model.Weather, val dest: Int, val arrived: Boolean)
+
+class GameSession(val state: GameState, val slot: Int, private val sound: (String) -> Unit = {}, private val autosave: (GameState) -> Unit) {
     var rev by mutableStateOf(0)
     var error by mutableStateOf<L?>(null)
     var lastAction: Action? = null
     var travelFrom: Pair<Double, Double>? = null
+    var journey by mutableStateOf<JourneyShow?>(null)
+    private var journeyIds = 0
 
     fun observe(): GameState { rev; return state }
 
     fun act(a: Action): Boolean {
         val before = markerPos()
+        val dayBefore = state.day
+        val phaseBefore = state.phase
+        val routeBefore = state.journey?.route
+        val gold = state.caravan.gold
         val r = Engine.apply(state, a)
         if (r.ok) {
             lastAction = a
             val after = markerPos()
             travelFrom = if (before != after) before else null
             error = null
+            // travel vignette when road days passed
+            val route = state.journey?.route ?: (a as? Action.Travel)?.route ?: routeBefore
+            if (state.day > dayBefore && route != null && (a is Action.Travel || phaseBefore == Phase.EVENT || phaseBefore == Phase.ENCOUNTER || phaseBefore == Phase.TRAVELING)) {
+                val rt = state.map.routes[route]
+                val dest = state.journey?.to ?: state.caravan.node
+                journey = JourneyShow(++journeyIds, dayBefore, state.day, rt.biome, state.weather[rt.biome] ?: qafila.model.Weather.CLEAR, dest, state.journey == null)
+            }
+            soundFor(a, phaseBefore, gold)
             rev++
             autosave(state)
         } else {
@@ -95,6 +112,20 @@ class GameSession(val state: GameState, val slot: Int, private val autosave: (Ga
             rev++
         }
         return r.ok
+    }
+
+    private fun soundFor(a: Action, phaseBefore: Phase, goldBefore: Int) {
+        val s = state
+        when {
+            s.phase == Phase.ENDED -> sound(if (s.result?.reason?.victory == true) "victory" else "defeat")
+            s.phase == Phase.ENCOUNTER && phaseBefore != Phase.ENCOUNTER -> sound("danger")
+            s.phase == Phase.EVENT && phaseBefore != Phase.EVENT -> sound("event")
+            a is Action.Travel -> sound("depart")
+            s.phase == Phase.AT_NODE && phaseBefore != Phase.AT_NODE -> sound("arrive")
+            a is Action.Buy || a is Action.Sell || a is Action.DeliverContract || a is Action.DeliverGrand -> sound("coin")
+            a is Action.Combat -> sound(if (a.move in setOf(qafila.sim.CombatMove.STRIKE, qafila.sim.CombatMove.VOLLEY)) "strike" else "click")
+            s.caravan.gold != goldBefore -> sound("coin")
+        }
     }
 
     fun markerPos(): Pair<Double, Double> {
@@ -122,6 +153,8 @@ class AppState(val platform: Platform) {
     var session by mutableStateOf<GameSession?>(null)
     var toast by mutableStateOf<L?>(null)
     var gamePanel by mutableStateOf(GamePanel.NONE)
+    /** desktop: the action whose key is being re-bound (next key press is captured) */
+    var captureKeyFor by mutableStateOf<Pad?>(null)
     var lastUnlocks: List<String> = emptyList()
     var focusManager: FocusManager? = null
     var hub: InputHub? = null
@@ -158,7 +191,7 @@ class AppState(val platform: Platform) {
     }
 
     fun startRun(state: GameState, slot: Int) {
-        session = GameSession(state, slot) { autosave(slot, it) }
+        session = GameSession(state, slot, { audio.play(it) }) { autosave(slot, it) }
         updateSettings { it.copy(lastSlot = slot) }
         saveQueue.trySend(slot to saves.encode(state))
         screen = Screen.Game
@@ -167,7 +200,7 @@ class AppState(val platform: Platform) {
     fun continueRun(slot: Int): Boolean {
         val loaded = saves.load(slot) ?: return false
         if (loaded.fromBackup) toast = S.slotCorrupt
-        session = GameSession(loaded.state, slot) { autosave(slot, it) }
+        session = GameSession(loaded.state, slot, { audio.play(it) }) { autosave(slot, it) }
         updateSettings { it.copy(lastSlot = slot) }
         screen = if (loaded.state.phase == Phase.ENDED) Screen.Summary else Screen.Game
         return true

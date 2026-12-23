@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
 import qafila.core.Rng
 import qafila.model.Biome
@@ -98,14 +99,22 @@ object Art {
             for (k in 0 until 4) palm(this, Offset(w * (0.1f + k * 0.08f + r.range(0.0, 0.03).toFloat()), h * 0.7f), h * r.range(0.16, 0.24).toFloat(), lerp(pal.near, Color(0xFF1E2A12), 0.75f))
         }
         if (biome == Biome.HARRAH) repeat(40) { drawCircle(Color(0xFF221E1B), r.range(1.0, 3.0).toFloat(), Offset(r.range(0.0, w.toDouble()).toFloat(), r.range(h * 0.72, h * 0.98).toFloat())) }
-        if (caravan > 0) {
+        if (caravan > 0) caravanOnly(this, phase, caravan)
+        if (pal.haze != Color.Transparent) drawRect(pal.haze)
+    }
+
+    /** Just the walking caravan, for animating over a cached landscape. */
+    fun caravanOnly(d: DrawScope, phase: Float, caravan: Int) = with(d) {
+        val w = size.width
+        val h = size.height
+        run {
             val baseX = w * (0.15f + 0.7f * phase)
             for (k in 0 until caravan) {
                 val bob = sin((phase * 40 + k) * 1.0).toFloat() * h * 0.004f
-                camel(this, Offset(baseX - k * w * 0.055f, h * 0.8f + bob), h * 0.07f, Color(0xFF2A1D12), k == 0)
+                val cs = h * 0.06f
+                camel(this, Offset(baseX - k * cs * 2.9f, h * 0.82f + bob), cs, Color(0xFF2A1D12), k == 0, walk = (phase * 30 + k * 0.37f) % 1f)
             }
         }
-        if (pal.haze != Color.Transparent) drawRect(pal.haze)
     }
 
     fun palm(d: DrawScope, base: Offset, height: Float, color: Color) = with(d) {
@@ -131,29 +140,91 @@ object Art {
         }
     }
 
-    /** Side-view camel silhouette; [lead] adds a rider. */
-    fun camel(d: DrawScope, feet: Offset, s: Float, color: Color, lead: Boolean = false) = with(d) {
-        val p = Path().apply {
-            moveTo(feet.x - s * 0.9f, feet.y - s * 1.0f)
-            cubicTo(feet.x - s * 0.8f, feet.y - s * 1.7f, feet.x - s * 0.2f, feet.y - s * 1.8f, feet.x - s * 0.05f, feet.y - s * 1.35f) // hump
-            cubicTo(feet.x + s * 0.2f, feet.y - s * 1.5f, feet.x + s * 0.5f, feet.y - s * 1.45f, feet.x + s * 0.6f, feet.y - s * 1.15f)
-            lineTo(feet.x + s * 0.85f, feet.y - s * 1.65f) // neck
-            lineTo(feet.x + s * 1.15f, feet.y - s * 1.62f) // head
-            lineTo(feet.x + s * 1.18f, feet.y - s * 1.5f)
-            lineTo(feet.x + s * 0.95f, feet.y - s * 1.47f)
-            lineTo(feet.x + s * 0.72f, feet.y - s * 0.95f)
-            lineTo(feet.x + s * 0.55f, feet.y - s * 0.9f)
+    /** Side-view camel silhouette; [walk] 0..1 animates the legs, [lead] adds a rider. */
+    fun camel(d: DrawScope, feet: Offset, s: Float, color: Color, lead: Boolean = false, walk: Float = 0f) = with(d) {
+        fun P(x: Float, y: Float) = Offset(feet.x + x * s, feet.y + y * s)
+        // legs (two-segment, swinging in diagonal pairs)
+        val legW = s * 0.11f
+        val legs = listOf(-0.62f to 0.0f, -0.42f to 0.5f, 0.5f to 0.5f, 0.68f to 0.0f)
+        for ((x, ph) in legs) {
+            val a = sin(((walk + ph) * 2 * PI)).toFloat() * 0.32f
+            val hip = P(x, -1.05f)
+            val knee = P(x + a * 0.45f, -0.55f)
+            val foot = P(x + a * 0.8f, 0f)
+            drawLine(color, hip, knee, legW, StrokeCap.Round)
+            drawLine(color, knee, foot, legW * 0.85f, StrokeCap.Round)
+            drawOval(color, Offset(foot.x - s * 0.08f, foot.y - s * 0.04f), Size(s * 0.18f, s * 0.07f))
+        }
+        val bob = sin(walk * 4 * PI).toFloat() * 0.02f
+        val body = Path().apply {
+            moveTo(P(0.78f, -1.08f + bob).x, P(0.78f, -1.08f + bob).y)
+            cubicTo(P(0.3f, -0.95f + bob).x, P(0.3f, -0.95f + bob).y, P(-0.5f, -0.95f + bob).x, P(-0.5f, -0.95f + bob).y, P(-0.82f, -1.1f + bob).x, P(-0.82f, -1.1f + bob).y)
+            cubicTo(P(-1.0f, -1.25f + bob).x, P(-1.0f, -1.25f + bob).y, P(-0.95f, -1.55f + bob).x, P(-0.95f, -1.55f + bob).y, P(-0.7f, -1.68f + bob).x, P(-0.7f, -1.68f + bob).y)
+            cubicTo(P(-0.45f, -2.12f + bob).x, P(-0.45f, -2.12f + bob).y, P(0.15f, -2.12f + bob).x, P(0.15f, -2.12f + bob).y, P(0.42f, -1.62f + bob).x, P(0.42f, -1.62f + bob).y)
+            // neck rising forward
+            cubicTo(P(0.7f, -1.55f + bob).x, P(0.7f, -1.55f + bob).y, P(0.9f, -1.8f + bob).x, P(0.9f, -1.8f + bob).y, P(1.05f, -2.08f + bob).x, P(1.05f, -2.08f + bob).y)
+            // head
+            lineTo(P(1.18f, -2.2f + bob).x, P(1.18f, -2.2f + bob).y)
+            lineTo(P(1.5f, -2.12f + bob).x, P(1.5f, -2.12f + bob).y)
+            lineTo(P(1.52f, -2.0f + bob).x, P(1.52f, -2.0f + bob).y)
+            lineTo(P(1.22f, -1.95f + bob).x, P(1.22f, -1.95f + bob).y)
+            cubicTo(P(1.05f, -1.7f + bob).x, P(1.05f, -1.7f + bob).y, P(0.95f, -1.35f + bob).x, P(0.95f, -1.35f + bob).y, P(0.78f, -1.08f + bob).x, P(0.78f, -1.08f + bob).y)
             close()
         }
-        drawPath(p, color)
-        val leg = s * 0.07f
-        for (lx in listOf(-0.75f, -0.55f, 0.35f, 0.55f)) drawLine(color, Offset(feet.x + s * lx, feet.y - s * 0.95f), Offset(feet.x + s * lx, feet.y), leg * 1.6f, StrokeCap.Round)
-        // pack load
-        drawRoundRect(lerp(color, Color(0xFF8C5A2B), 0.55f), Offset(feet.x - s * 0.62f, feet.y - s * 1.62f), Size(s * 0.6f, s * 0.42f), androidx.compose.ui.geometry.CornerRadius(s * 0.08f))
+        drawPath(body, color)
+        // tail
+        drawLine(color, P(-0.9f, -1.45f + bob), P(-1.02f, -1.05f + bob), s * 0.05f, StrokeCap.Round)
+        // saddle bags
+        val pack = lerp(color, Color(0xFF8C5A2B), 0.6f)
+        drawRoundRect(pack, P(-0.62f, -1.88f + bob), Size(s * 0.62f, s * 0.5f), androidx.compose.ui.geometry.CornerRadius(s * 0.1f))
+        drawLine(lerp(pack, Color.Black, 0.3f), P(-0.62f, -1.62f + bob), P(0.0f, -1.62f + bob), s * 0.04f)
         if (lead) {
-            drawCircle(color, s * 0.13f, Offset(feet.x - s * 0.15f, feet.y - s * 2.15f))
-            drawLine(color, Offset(feet.x - s * 0.15f, feet.y - s * 2.0f), Offset(feet.x - s * 0.2f, feet.y - s * 1.6f), s * 0.16f, StrokeCap.Round)
+            val c = P(-0.28f, -2.38f + bob)
+            drawCircle(color, s * 0.13f, Offset(c.x, c.y - s * 0.25f))
+            val robe = Path().apply {
+                moveTo(c.x - s * 0.14f, c.y + s * 0.22f); lineTo(c.x - s * 0.08f, c.y - s * 0.14f)
+                lineTo(c.x + s * 0.08f, c.y - s * 0.14f); lineTo(c.x + s * 0.16f, c.y + s * 0.22f); close()
+            }
+            drawPath(robe, color)
         }
+    }
+
+    /** Standing robed figure with headcloth; [staff] adds a stick. */
+    fun person(d: DrawScope, feet: Offset, h: Float, color: Color, staff: Boolean = false) = with(d) {
+        val robe = Path().apply {
+            moveTo(feet.x - h * 0.17f, feet.y); lineTo(feet.x - h * 0.1f, feet.y - h * 0.72f)
+            lineTo(feet.x + h * 0.1f, feet.y - h * 0.72f); lineTo(feet.x + h * 0.17f, feet.y); close()
+        }
+        drawPath(robe, color)
+        drawCircle(color, h * 0.11f, Offset(feet.x, feet.y - h * 0.82f))
+        val cloth = Path().apply {
+            moveTo(feet.x - h * 0.13f, feet.y - h * 0.86f); lineTo(feet.x + h * 0.13f, feet.y - h * 0.86f)
+            lineTo(feet.x + h * 0.16f, feet.y - h * 0.62f); lineTo(feet.x - h * 0.16f, feet.y - h * 0.62f); close()
+        }
+        drawPath(cloth, color)
+        if (staff) drawLine(color, Offset(feet.x + h * 0.22f, feet.y), Offset(feet.x + h * 0.26f, feet.y - h * 1.05f), h * 0.03f)
+    }
+
+    /** A loping wolf/hyena silhouette for beast encounters. */
+    fun beast(d: DrawScope, feet: Offset, s: Float, color: Color, walk: Float = 0f) = with(d) {
+        fun P(x: Float, y: Float) = Offset(feet.x + x * s, feet.y + y * s)
+        for ((x, ph) in listOf(-0.5f to 0f, -0.35f to 0.5f, 0.35f to 0.5f, 0.5f to 0f)) {
+            val a = sin(((walk + ph) * 2 * PI)).toFloat() * 0.3f
+            drawLine(color, P(x, -0.45f), P(x + a * 0.4f, 0f), s * 0.08f, StrokeCap.Round)
+        }
+        val body = Path().apply {
+            moveTo(P(-0.6f, -0.45f).x, P(-0.6f, -0.45f).y)
+            cubicTo(P(-0.6f, -0.75f).x, P(-0.6f, -0.75f).y, P(0.4f, -0.8f).x, P(0.4f, -0.8f).y, P(0.55f, -0.6f).x, P(0.55f, -0.6f).y)
+            lineTo(P(0.75f, -0.82f).x, P(0.75f, -0.82f).y) // ear
+            lineTo(P(0.8f, -0.7f).x, P(0.8f, -0.7f).y)
+            lineTo(P(1.05f, -0.6f).x, P(1.05f, -0.6f).y) // snout
+            lineTo(P(0.85f, -0.48f).x, P(0.85f, -0.48f).y)
+            cubicTo(P(0.6f, -0.4f).x, P(0.6f, -0.4f).y, P(0.0f, -0.38f).x, P(0.0f, -0.38f).y, P(-0.6f, -0.45f).x, P(-0.6f, -0.45f).y)
+            close()
+        }
+        drawPath(body, color)
+        drawLine(color, P(-0.58f, -0.6f), P(-0.95f, -0.35f), s * 0.09f, StrokeCap.Round)
+        drawCircle(Color(0xFFFFE07A), s * 0.035f, P(0.82f, -0.62f))
     }
 
     /** Map icon for a node kind, centred at c with radius r. */
@@ -270,20 +341,25 @@ object Art {
                     drawCircle(Color(0xFFFFB347).copy(alpha = 0.35f), h * 0.08f, Offset(wd * 0.45f, h * 0.8f))
                     drawCircle(Color(0xFFFFB347), h * 0.018f, Offset(wd * 0.45f, h * 0.8f))
                 }
-                "raiders", "toll" -> {
-                    for (k in 0 until 5) {
-                        val x = wd * (0.62f + k * 0.07f); val y = h * 0.62f
-                        drawLine(Color(0xFF14100C), Offset(x, y), Offset(x, y + h * 0.12f), wd * 0.012f, StrokeCap.Round)
-                        drawCircle(Color(0xFF14100C), wd * 0.012f, Offset(x, y - wd * 0.008f))
-                        if (art == "raiders") drawLine(Color(0xFF14100C), Offset(x + wd * 0.01f, y + h * 0.02f), Offset(x + wd * 0.03f, y - h * 0.08f), 2f)
+                "raiders" -> {
+                    // mounted riders cresting a dune, facing the caravan
+                    for (k in 0 until 4) {
+                        val fx = wd * (0.66f + k * 0.075f); val fy = h * (0.72f - (k % 2) * 0.03f)
+                        withTransform({ scale(-1f, 1f, Offset(fx, fy)) }) {
+                            camel(this, Offset(fx, fy), h * 0.07f, Color(0xFF14100C), lead = true, walk = k * 0.21f)
+                        }
+                        drawLine(Color(0xFF14100C), Offset(fx + h * 0.02f, fy - h * 0.2f), Offset(fx - h * 0.02f, fy - h * 0.33f), 2.2f)
                     }
                 }
+                "toll" -> {
+                    val ink = Color(0xFF14100C)
+                    drawRect(ink, Offset(wd * 0.62f, h * 0.5f), Size(wd * 0.012f, h * 0.3f))
+                    drawRect(ink, Offset(wd * 0.86f, h * 0.5f), Size(wd * 0.012f, h * 0.3f))
+                    drawRect(ink, Offset(wd * 0.62f, h * 0.53f), Size(wd * 0.25f, h * 0.018f))
+                    for (k in 0 until 3) person(this, Offset(wd * (0.67f + k * 0.07f), h * 0.8f), h * 0.12f, ink, staff = k == 1)
+                }
                 "beast" -> {
-                    for (k in 0 until 3) {
-                        val x = wd * (0.65f + k * 0.08f); val y = h * 0.74f
-                        drawOval(Color(0xFF1C1712), Offset(x, y), Size(wd * 0.06f, h * 0.04f))
-                        drawCircle(Color(0xFFFFE07A), 2.5f, Offset(x + wd * 0.055f, y + h * 0.008f))
-                    }
+                    for (k in 0 until 3) beast(this, Offset(wd * (0.62f + k * 0.1f), h * (0.8f + (k % 2) * 0.02f)), h * 0.09f, Color(0xFF1C1712), k * 0.3f)
                 }
                 "sea", "coast" -> {
                     val hull = Path().apply { moveTo(wd * 0.6f, h * 0.6f); lineTo(wd * 0.8f, h * 0.6f); lineTo(wd * 0.76f, h * 0.65f); lineTo(wd * 0.63f, h * 0.65f); close() }

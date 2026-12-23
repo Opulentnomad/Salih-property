@@ -18,7 +18,22 @@ fun TutorialLayer(app: AppState, session: GameSession, panel: GamePanel) {}
 @Composable
 fun KeyBindingsSection(app: AppState) {
     SectionTitle(t(L("لوحة المفاتيح", "Keyboard")))
-    Txt(t(L("الأسهم أو WASD للتنقل · Enter/Space للاختيار · Esc للرجوع · Q/E للتبويبات", "Arrows or WASD to move · Enter/Space to select · Esc to go back · Q/E to switch tabs")), Type.body(13f))
+    Txt(t(L("الأسهم تعمل دائمًا. اضغط «غيّر» ثم المفتاح الجديد (Esc للإلغاء).", "Arrow keys always work. Press “Change”, then the new key (Esc cancels).")), Type.label(12f))
+    val names = listOf(
+        Pad.UP to L("أعلى", "Up"), Pad.DOWN to L("أسفل", "Down"), Pad.LEFT to L("يسار", "Left"), Pad.RIGHT to L("يمين", "Right"),
+        Pad.A to L("اختيار", "Select"), Pad.B to L("رجوع", "Back"), Pad.LB to L("التبويب السابق", "Previous tab"),
+        Pad.RB to L("التبويب التالي", "Next tab"), Pad.START to L("القائمة", "Menu"),
+    )
+    val defaults = mapOf(Pad.UP to "W", Pad.DOWN to "S", Pad.LEFT to "A", Pad.RIGHT to "D", Pad.A to "Enter / Space", Pad.B to "Esc / Backspace", Pad.LB to "Q", Pad.RB to "E", Pad.START to "M / F10")
+    for ((pad, label) in names) {
+        val custom = app.settings.keys[pad.name]
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
+            Txt(t(label), Type.body(14f), Modifier.width(150.dp))
+            Txt(if (app.captureKeyFor == pad) "…" else custom?.let { app.platform.keyName(it) } ?: (defaults[pad] ?: ""), Type.num(14f, Pal.brass), Modifier.weight(1f))
+            QButton(t(L("غيّر", "Change")), { app.captureKeyFor = pad }, small = true, selected = app.captureKeyFor == pad)
+        }
+    }
+    QButton(t(L("استعادة الافتراضي", "Restore defaults")), { app.updateSettings { it.copy(keys = emptyMap()) } }, Modifier.fillMaxWidth().padding(top = 4.dp), small = true)
 }
 
 @Composable

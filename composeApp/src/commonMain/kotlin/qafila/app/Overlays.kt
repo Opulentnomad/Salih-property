@@ -34,6 +34,8 @@ fun MarketOverlay(app: AppState, session: GameSession, onClose: () -> Unit) {
     val market = Engine.market(s) ?: run { onClose(); return }
     val first = remember { FocusRequester() }
     Overlay("${t(S.market)} — ${t(Names.node(s, s.caravan.node))}", onClose) {
+        MarketBustle(s.caravan.node.toLong() * 31 + s.map.geoSeed, session.rev)
+        Spacer(Modifier.height(6.dp))
         Row(Modifier.weight(1f)) {
             Column(Modifier.weight(1f)) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp)) {

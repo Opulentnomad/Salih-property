@@ -68,9 +68,11 @@ fun main(args: Array<String>) {
     app.gamePanel = GamePanel.NONE
     // play with a bot until an event and an encounter have been seen
     val bot = makeBot(BotKind.GREEDY, 4)
-    var gotEvent = false; var gotEnc = false; var steps = 0
-    while (steps++ < 3000 && session.state.phase != Phase.ENDED && !(gotEvent && gotEnc)) {
+    var gotEvent = false; var gotEnc = false; var gotJourney = false; var steps = 0
+    while (steps++ < 3000 && session.state.phase != Phase.ENDED && !(gotEvent && gotEnc && gotJourney)) {
         val s = session.state
+        if (session.journey != null && !gotJourney) { shot("07a_journey"); gotJourney = true }
+        session.journey = null
         if (s.phase == Phase.EVENT && !gotEvent && s.event!!.chosen < 0) { session.rev++; shot("07_event"); gotEvent = true }
         if (s.phase == Phase.ENCOUNTER && !gotEnc && !s.encounter!!.finished) { session.rev++; shot("08_encounter"); gotEnc = true }
         session.act(bot.decide(s))

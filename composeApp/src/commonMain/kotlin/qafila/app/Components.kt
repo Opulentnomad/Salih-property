@@ -57,6 +57,7 @@ class InputHub {
 
 val LocalInput = staticCompositionLocalOf { InputHub() }
 val LocalReducedMotion = compositionLocalOf { false }
+val LocalAmbientLevel = compositionLocalOf { 1 }
 
 @Composable
 fun BackHandlerQ(enabled: Boolean = true, onBack: () -> Unit) {

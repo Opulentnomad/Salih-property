@@ -15,16 +15,48 @@ import javax.sound.sampled.AudioSystem
 import javax.sound.sampled.SourceDataLine
 import kotlin.concurrent.thread
 
+/** One looping PCM channel on its own line; idles (sleeps, no line open) while silent. */
+private class LoopChannel(private val format: AudioFormat, name: String) {
+    @Volatile var pcm: ShortArray? = null
+    @Volatile var vol = 0f
+    @Volatile var running = true
+
+    init {
+        thread(isDaemon = true, name = name) {
+            var line: SourceDataLine? = null
+            var pos = 0
+            val chunk = ByteArray(2048)
+            while (running) {
+                val p = pcm
+                if (p == null || p.isEmpty() || vol <= 0.001f) {
+                    line?.let { runCatching { it.drain(); it.stop(); it.close() } }; line = null
+                    Thread.sleep(250) // idle: no CPU spent on silence
+                    continue
+                }
+                if (line == null) line = runCatching { AudioSystem.getSourceDataLine(format).apply { open(format, 8192); start() } }.getOrNull() ?: run { Thread.sleep(1000); null }
+                val l = line ?: continue
+                if (pos >= p.size) pos = 0
+                val v = vol
+                for (i in 0 until chunk.size / 2) {
+                    val s = (p[pos] * v).toInt().coerceIn(-32768, 32767)
+                    chunk[2 * i] = (s and 0xFF).toByte(); chunk[2 * i + 1] = ((s shr 8) and 0xFF).toByte()
+                    pos = (pos + 1) % p.size
+                }
+                runCatching { l.write(chunk, 0, chunk.size) }
+            }
+        }
+    }
+}
+
 class DesktopAudio : AudioOut {
     override val sampleRate = 22050
     private val format = AudioFormat(sampleRate.toFloat(), 16, 1, true, false)
-    @Volatile private var loopPcm: ShortArray? = null
-    @Volatile private var loopVol = 0f
     @Volatile private var running = true
     private val oneShots = java.util.concurrent.LinkedBlockingQueue<ByteArray>()
+    private val ambient = LoopChannel(format, "qafila-amb")
+    private val musicCh = LoopChannel(format, "qafila-music")
 
     init {
-        // one thread for one-shots, one for the ambient loop; both fail silently without a device
         thread(isDaemon = true, name = "qafila-sfx") {
             val line = runCatching { AudioSystem.getSourceDataLine(format).apply { open(format, 4096); start() } }.getOrNull() ?: return@thread
             while (running) {
@@ -32,33 +64,14 @@ class DesktopAudio : AudioOut {
                 runCatching { line.write(b, 0, b.size) }
             }
         }
-        thread(isDaemon = true, name = "qafila-amb") {
-            var line: SourceDataLine? = null
-            var pos = 0
-            val chunk = ByteArray(2048)
-            while (running) {
-                val pcm = loopPcm
-                if (pcm == null || loopVol <= 0.001f) {
-                    line?.let { it.drain(); it.stop(); it.close() }; line = null
-                    Thread.sleep(250) // idle: no CPU spent on silence
-                    continue
-                }
-                if (line == null) line = runCatching { AudioSystem.getSourceDataLine(format).apply { open(format, 8192); start() } }.getOrNull() ?: run { Thread.sleep(1000); null }
-                val l = line ?: continue
-                for (i in 0 until chunk.size / 2) {
-                    val v = (pcm[pos] * loopVol).toInt().coerceIn(-32768, 32767)
-                    chunk[2 * i] = (v and 0xFF).toByte(); chunk[2 * i + 1] = ((v shr 8) and 0xFF).toByte()
-                    pos = (pos + 1) % pcm.size
-                }
-                runCatching { l.write(chunk, 0, chunk.size) }
-            }
-        }
     }
 
     override fun play(pcm: ShortArray, volume: Float) { if (oneShots.size < 8) oneShots.offer(pcm.toLeBytes(volume)) }
-    override fun loop(pcm: ShortArray?, volume: Float) { loopPcm = pcm; loopVol = volume }
-    override fun setLoopVolume(volume: Float) { loopVol = volume }
-    override fun release() { running = false }
+    override fun loop(pcm: ShortArray?, volume: Float) { ambient.pcm = pcm; ambient.vol = volume }
+    override fun setLoopVolume(volume: Float) { ambient.vol = volume }
+    override fun music(pcm: ShortArray?, volume: Float) { musicCh.pcm = pcm; musicCh.vol = volume }
+    override fun setMusicVolume(volume: Float) { musicCh.vol = volume }
+    override fun release() { running = false; ambient.running = false; musicCh.running = false }
 }
 
 class DesktopPlatform(private val onQuit: () -> Unit) : Platform {
@@ -90,6 +103,7 @@ class DesktopPlatform(private val onQuit: () -> Unit) : Platform {
     override fun quit() = onQuit()
     override fun setPadListener(listener: ((Pad) -> Unit)?) { padCallback = listener }
     override fun setFullscreen(on: Boolean) { fullscreenListener?.invoke(on) }
+    override fun keyName(code: Long): String = java.awt.event.KeyEvent.getKeyText((code and 0xffffffffL).toInt())
 }
 
 fun keyToPad(e: KeyEvent, typing: Boolean, binds: KeyBinds): Pad? {
@@ -99,7 +113,14 @@ fun keyToPad(e: KeyEvent, typing: Boolean, binds: KeyBinds): Pad? {
 
 fun main() = application {
     val platform = remember0 { DesktopPlatform(::exitApplication) }
-    val app = remember0 { AppState(platform) }
+    val app = remember0 {
+        AppState(platform).also { a ->
+            // developer/measurement hook: -Dqafila.autostart=SEED jumps straight onto the map
+            System.getProperty("qafila.autostart")?.let { seed ->
+                a.startRun(a.createState(a.newConfig(seed, qafila.model.Difficulty.NORMAL, "peddler", emptyList())), 3)
+            }
+        }
+    }
     val state = rememberWindowState(size = DpSize(1280.dp, 800.dp))
     platform.fullscreenListener = { on -> state.placement = if (on) WindowPlacement.Fullscreen else WindowPlacement.Floating }
     if (app.settings.fullscreen) state.placement = WindowPlacement.Fullscreen
@@ -109,6 +130,12 @@ fun main() = application {
         title = "قافلة · Qafila",
         state = state,
         onPreviewKeyEvent = { e ->
+            val capture = app.captureKeyFor
+            if (capture != null && e.type == KeyEventType.KeyDown) {
+                if (e.key != Key.Escape) app.updateSettings { it.copy(keys = it.keys + (capture.name to e.key.keyCode)) }
+                app.captureKeyFor = null
+                return@Window true
+            }
             val binds = KeyBinds.from(app.settings.keys)
             val pad = keyToPad(e, app.hub?.typing == true, binds)
             if (pad != null) { app.onPad(pad); true } else false

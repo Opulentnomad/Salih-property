@@ -104,3 +104,29 @@ Verified
   2.6 encounters per run; no crashes.
 - Money flow (bot average): trade +1,854, contracts +567, events +51; spend gear 821, food 555, wages 551,
   water 283 → too little growth for the grand contract; this is the main Phase 7 target.
+
+## Checkpoint 5 — Phase 5: Presentation ✅
+Shipped
+- Art pass: new walking camel silhouettes (two-segment legs, hump, neck, packs, rider), wolf/hyena silhouettes,
+  mounted raiders, robed toll-takers at a gate, palms, per-biome landscape palettes with dawn/day/dusk/night and
+  weather (sandstorm, rain, fog, scorching haze), geometric star bands and ornamental frames.
+- Animations: journey vignette per leg (landscape of the route's terrain, sky cycling through the day while the
+  day counter runs, sandstorm particles; skippable with tap/A/B), market bustle strip (awnings and passers-by,
+  animates ~6 s after opening or trading), map caravan movement, title caravan. All respect reduced motion.
+- Audio, 100% synthesised at runtime (no audio files): Karplus–Strong oud-like plucks, FM camel bells and coins,
+  frame drum, filtered-noise wind/storm/sea/town murmur, crickets at night, and a 31 s music loop that walks
+  maqam Bayati with its three-quarter-tone second over a drone. 10 effects + 5 ambient beds + music; separate
+  master/effects/ambience/music volumes and mute; ambience follows context (town, port, camp, storm, road).
+  Generation of all 16 clips: 245 ms total on the build host.
+- Gamepad-first: visible focus ring only when navigating by pad/keyboard, pad hint bar, shoulder buttons switch
+  tabs, Start opens the menu, XInput polling on Windows, Android gamepad keys; remappable desktop keys
+  (Settings → Keyboard, press "Change" then a key).
+- Text: `[[m|f]]` gender agreement, choice labels resolve placeholders, readable "A or B" requirement text,
+  English pluralisation fixes, coin glyph for prices, coastal place names restricted to coastal towns.
+
+Measured (packaged desktop app, Linux, Xvfb, **software** Skia rasterizer — a GPU is cheaper)
+- Idle on the map screen: **0.5 %** of one core; RSS 292 MiB.
+- Title with ambient motion "low" (default): 18.6 % while animating for the first 20 s, **0.4 %** after it rests.
+  "Full" (continuous 30 fps): 34 %. Off: 0.5 %.
+- Before caching the static landscape, "low" cost 38 %; the cached-bitmap backdrop halved it.
+- Android debug APK 10.5 MB; desktop app image (with bundled runtime) 138 MB.

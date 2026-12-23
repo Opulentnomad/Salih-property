@@ -36,7 +36,17 @@ fun GameScreen(app: AppState, session: GameSession) {
         if (s.phase != Phase.AT_NODE) app.gamePanel = GamePanel.NONE
     }
     LaunchedEffect(s.caravan.node, s.journey == null) { selectedRoute = null; selectedNode = null }
-    LaunchedEffect(Unit) { app.audio.ambient(if (s.node.kind == NodeKind.TOWN || s.node.kind == NodeKind.CITY) "town" else "wind") }
+    val ambientKey = when {
+        s.journey != null && s.weather[s.map.routes[s.journey!!.route].biome] == qafila.model.Weather.SANDSTORM -> "storm"
+        s.journey != null -> "wind"
+        s.node.kind == NodeKind.PORT -> "sea"
+        s.node.kind in setOf(NodeKind.TOWN, NodeKind.CITY, NodeKind.GREAT_MARKET, NodeKind.KHAN) -> "town"
+        s.node.kind in setOf(NodeKind.CAMP, NodeKind.WELL, NodeKind.PASS, NodeKind.RUINS) -> "night"
+        s.weather[s.node.biome] == qafila.model.Weather.SANDSTORM -> "storm"
+        else -> "wind"
+    }
+    LaunchedEffect(ambientKey) { app.audio.ambient(ambientKey); app.audio.music(true) }
+    LaunchedEffect(app.gamePanel) { if (app.gamePanel != GamePanel.NONE) app.audio.play("page") }
     DisposableEffect(Unit) {
         val h: (Pad) -> Boolean = { p -> if (p == Pad.START) { app.gamePanel = if (app.gamePanel == GamePanel.MENU) GamePanel.NONE else GamePanel.MENU; true } else false }
         hub.pushPad(h)
@@ -82,6 +92,7 @@ fun GameScreen(app: AppState, session: GameSession) {
         }
     }
     TutorialLayer(app, session, app.gamePanel)
+    session.journey?.let { js -> JourneyVignette(s, js) { session.journey = null } }
 }
 
 @Composable
@@ -205,13 +216,13 @@ fun SidePanel(app: AppState, session: GameSession, selectedNode: Int?, selectedR
             if (Service.WATER in svc) {
                 val room = (Calc.maxWater(s) - s.caravan.water).roundToInt()
                 val cost = ceil(room * Engine.waterUnitPrice(s)).toInt()
-                buttons += { QButton("${t(S.buyWater)} (+${n(room)})", { session.act(Action.BuyWater(room)) }, Modifier.fillMaxWidth().padding(vertical = 2.dp), enabled = room > 0, sub = if (cost > 0) "${n(cost)} ${t(S.dinarsShort)}" else t(L("مجانًا", "free"))) }
+                buttons += { QButton("${t(S.buyWater)} (+${n(room)})", { session.act(Action.BuyWater(room)) }, Modifier.fillMaxWidth().padding(vertical = 2.dp), enabled = room > 0, sub = if (cost > 0) "◈ ${n(cost)}" else t(L("مجانًا", "free"))) }
             }
             if (Service.COFFEEHOUSE in svc) buttons += { QButton(t(S.coffeehouse), { session.act(Action.HearRumors) }, Modifier.fillMaxWidth().padding(vertical = 2.dp), enabled = s.counter("rumor_${node.id}") < s.day) }
             if (node.kind == NodeKind.RUINS) buttons += { QButton(t(S.explore), { session.act(Action.Explore) }, Modifier.fillMaxWidth().padding(vertical = 2.dp), enabled = !s.flag("explored_${node.id}"), focusRequester = if (Service.MARKET !in svc) first else null) }
             if (Service.REST in svc) buttons += {
                 Row(Modifier.fillMaxWidth()) {
-                    QButton(tf(S.restDays, "d" to n(1)), { session.act(Action.Rest(1)) }, Modifier.weight(1f).padding(2.dp), small = true)
+                    QButton(t(S.restOne), { session.act(Action.Rest(1)) }, Modifier.weight(1f).padding(2.dp), small = true)
                     QButton(tf(S.restDays, "d" to n(3)), { session.act(Action.Rest(3)) }, Modifier.weight(1f).padding(2.dp), small = true)
                 }
             }

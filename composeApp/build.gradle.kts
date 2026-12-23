@@ -112,3 +112,12 @@ tasks.register<JavaExec>("screenshots") {
     workingDir = rootProject.projectDir
     jvmArgs("-Djava.awt.headless=true")
 }
+
+tasks.register<JavaExec>("audioCheck") {
+    group = "qafila"
+    dependsOn("desktopMainClasses")
+    val main = kotlin.jvm("desktop").compilations.getByName("main")
+    classpath = files(main.output.allOutputs, main.runtimeDependencyFiles)
+    mainClass.set("qafila.app.AudioCheckKt")
+    workingDir = rootProject.projectDir
+}

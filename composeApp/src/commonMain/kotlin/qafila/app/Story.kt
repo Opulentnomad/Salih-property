@@ -37,7 +37,7 @@ object Describe {
         is Cond.CrewAtLeast -> L("يتطلب {n} من الرجال", "Needs {n} crew").fillRaw("n" to "${c.n}")
         is Cond.HasFlag -> L("يتطلب ما فعلته سابقًا", "Depends on an earlier choice")
         is Cond.MoraleAtLeast -> L("معنويات ≥ {n}", "Morale ≥ {n}").fillRaw("n" to "${c.value}")
-        is Cond.AnyOf -> L("أحد الشروط", "One of several conditions")
+        is Cond.AnyOf -> c.conds.map { cond(it) }.let { parts -> L(parts.joinToString(" أو ") { it.ar }, parts.joinToString(" or ") { it.en }) }
         else -> L("شرط", "Condition")
     }
 }

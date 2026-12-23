@@ -28,6 +28,8 @@ interface Platform {
     /** Register a listener for gamepad buttons (desktop XInput). Android delivers pads as key events instead. */
     fun setPadListener(listener: ((Pad) -> Unit)?) {}
     fun setFullscreen(on: Boolean) {}
+    /** Human-readable name of a key code (desktop key remapping). */
+    fun keyName(code: Long): String = code.toString()
 }
 
 /** PCM output sink implemented per platform; the synthesizer lives in common code. */
@@ -38,6 +40,9 @@ interface AudioOut {
     /** Start/replace a looping ambient bed. */
     fun loop(pcm: ShortArray?, volume: Float)
     fun setLoopVolume(volume: Float)
+    /** Second looping channel for music. */
+    fun music(pcm: ShortArray?, volume: Float) {}
+    fun setMusicVolume(volume: Float) {}
     fun release()
 }
 
