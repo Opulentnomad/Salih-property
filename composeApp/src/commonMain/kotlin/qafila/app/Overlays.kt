@@ -262,8 +262,14 @@ fun ContractsOverlay(app: AppState, session: GameSession, onClose: () -> Unit) {
         ScrollCol(Modifier.weight(1f)) {
             Panel(Modifier.fillMaxWidth(), padding = 10.dp) {
                 Txt(t(S.grand), Type.title(18f))
-                Txt(t(L("سلّم هذه البضائع وادفع رسم الميثاق في {gm} قبل نهاية الموسم.", "Deliver these goods and pay the charter fee at {gm} before the season ends.")).replace("{gm}", t(Names.node(s, s.grand.target))), Type.body(14f))
-                for ((g, q) in s.grand.goods) KV(t(db.good(g).name), "${n(s.grand.delivered[g] ?: 0)} / ${n(q)}")
+                Txt(t(L("سلّم هذه البضائع وادفع رسم الميثاق في {gm} قبل نهاية الموسم. يجوز التسليم على دفعات — سلّم ما تملك مبكرًا ليأمن من الغزاة والتلف — ويُدفع الرسم حين تكتمل البضائع.",
+                    "Deliver these goods and pay the charter fee at {gm} before the season ends. You may deliver in several trips — hand goods over early to keep them safe from raiders and spoilage — and the fee is paid once every good is in.")).replace("{gm}", t(Names.node(s, s.grand.target))), Type.body(14f))
+                for ((g, q) in s.grand.goods) {
+                    KV(t(db.good(g).name), "${n(s.grand.delivered[g] ?: 0)} / ${n(q)}")
+                    val src = s.knownPrices.filter { it.value.buy.containsKey(g) }.minByOrNull { it.value.buy[g]!! }
+                    Txt(if (src != null) "  ↘ ${t(L("أرخص مصدر معروف", "Cheapest known source"))}: ${t(Names.node(s, src.key))} — ◈${n(src.value.buy[g]!!)}"
+                        else "  ↘ ${t(L("لا مصدر معروف بعد — اسأل في المقاهي أو استكشف", "No known source yet — ask in coffeehouses or explore"))}", Type.label(12f, Pal.cheap))
+                }
                 KV(t(S.grandFee), if (s.grand.feePaid) "✓" else n(s.grand.fee))
                 KV(t(S.grandReward), n(if (s.grand.rivalFirst) s.grand.reward / 2 else s.grand.reward), Pal.brass)
             }

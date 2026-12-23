@@ -14,10 +14,13 @@ import kotlin.math.roundToInt
 object Rival {
     private val db get() = Content.db
     private const val SPREAD = 0.11
+    private const val UPKEEP = 7
 
     fun daily(s: GameState) {
         val r = s.rival
         if (r.finished) return
+        // the rival pays wages and supplies too
+        r.gold = (r.gold - UPKEEP).coerceAtLeast(0)
         if (r.restDays > 0) { r.restDays--; return }
         if (r.route >= 0) {
             r.progress += r.speed * s.map.routes[r.route].biome.speed

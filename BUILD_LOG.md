@@ -151,3 +151,15 @@ Shipped
 
 Verified: engine tests green (achievements, share-code round trip, meta recording); desktop + Android compile;
 New Season and tutorial screens rendered offscreen.
+
+## Checkpoint 7 — Phase 7: Balance by simulation ✅
+- Bots: greedy, cautious, contractor, gambler (route planners using only UI-visible information) and random.
+- 10,000-run baseline vs 10,000-run final, full reports in `balance/`; summary and tuning rationale in
+  `balance/BALANCE.md`.
+- Result: greedy wins 55% easy / 31% normal / 7% hard (was 1.8 / 0.1 / 0.0); contractor 52 / 33 / 13;
+  random 0%. Winning seasons end around day 125–130 of 150; losses are mostly "season over" with the contract
+  partly done (the intended tension).
+- Tuning: grand contract sizes, market depth ×1.8, rival upkeep and capacity, encounter defeat rule, partial
+  delivery UX + cheapest-known-source hints, starting caravan boosts.
+- Simulator also reports money flow, legs by terrain, rival performance, goods profitability and event-choice
+  distributions. Engine tests all green after tuning.

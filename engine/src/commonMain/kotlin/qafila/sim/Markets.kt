@@ -18,6 +18,8 @@ object Markets {
 
     /** Daily mean-reversion rate of stocks towards equilibrium. */
     const val RECOVERY = 0.045
+    /** Global market depth: scales stocks and the price reference together (same prices, less slippage). */
+    const val DEPTH = 1.8
     const val MIN_RATIO = 0.04
 
     fun create(node: MapNode, rng: Rng, productionMul: Double, unlockedGoods: Set<String>?): Market? {
@@ -33,7 +35,7 @@ object Markets {
             if (id in seen || !allowed(id)) return
             seen.add(id)
             val g = db.good(id)
-            val eq = g.refStock * arch.size * mul * rng.range(0.85, 1.15) * (if (mul > 1.0) productionMul else 1.0)
+            val eq = g.refStock * arch.size * DEPTH * mul * rng.range(0.85, 1.15) * (if (mul > 1.0) productionMul else 1.0)
             goods.add(MarketGood(id, eq * rng.range(0.8, 1.2), eq))
         }
         for ((id, m) in arch.produces) add(id, m)
@@ -56,7 +58,7 @@ object Markets {
         return p.coerceIn(max(1.2, g.basePrice * 0.22), g.basePrice * 4.5)
     }
 
-    fun sizeOf(s: GameState, market: Market): Double = db.archetype(s.map.nodes[market.node].archetype).size
+    fun sizeOf(s: GameState, market: Market): Double = db.archetype(s.map.nodes[market.node].archetype).size * DEPTH
 
     fun mid(s: GameState, market: Market, mg: MarketGood): Double =
         midAt(db.good(mg.good), mg.stock, sizeOf(s, market), mg.shockMul)

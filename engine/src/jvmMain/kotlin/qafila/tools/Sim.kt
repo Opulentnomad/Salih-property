@@ -24,14 +24,21 @@ data class RunRecord(
     val victories: Int, val defeats: Int, val events: Int, val contracts: Int, val legs: Int,
     val goodProfit: Map<String, Double>, val routeUse: Map<Int, Int>, val choices: List<String>, val turns: Int,
     val money: Map<String, Int> = emptyMap(), val tradeProfit: Double = 0.0,
+    val grandFrac: Double = 0.0, val feePaid: Boolean = false, val grandValue: Int = 0, val worthAt100: Int = 0,
 )
 
 object Sim {
+    var dumpDeaths = 0
+    private var dumped = 0
     fun record(bot: BotKind, s: GameState) = RunRecord(
         bot, s.config.difficulty, s.config.caravan, s.result!!.reason, s.day, s.result!!.netWorth, s.result!!.score,
         Rival.netWorth(s), s.rival.finished, s.stats.encounters, s.stats.victories, s.stats.defeats, s.stats.events,
         s.stats.contractsDone, s.stats.legs, s.stats.goodProfit.toMap(), s.stats.routeUse.toMap(), s.stats.choices.toList(), s.turn,
-        s.counters.filterKeys { it.startsWith("spend_") || it.startsWith("income_") || it == "event_gold" }, s.stats.tradeProfit,
+        s.counters.filterKeys { it.startsWith("spend_") || it.startsWith("income_") || it == "event_gold" || it.startsWith("legs_") }, s.stats.tradeProfit,
+        s.grand.goods.entries.sumOf { (g, q) -> minOf(q, s.grand.delivered[g] ?: 0) }.toDouble() / s.grand.goods.values.sum().coerceAtLeast(1),
+        s.grand.feePaid,
+        (s.grand.goods.entries.sumOf { (g, q) -> q * (Content.db.goodById[g]?.basePrice ?: 0.0) } + s.grand.fee).toInt(),
+        s.counter("worth_d100"),
     )
 
     fun run(runs: Int, threads: Int, difficulties: List<Difficulty>, bots: List<BotKind>, caravans: List<String>, seedBase: Long): List<RunRecord> {
@@ -44,6 +51,15 @@ object Sim {
             val seed = seedBase + i * 104729L
             futures += pool.submit<RunRecord> {
                 val s = playSeason(RunConfig(seed, "S$seed", diff, caravan), makeBot(bot, seed))
+                if (dumpDeaths > 0 && bot != BotKind.RANDOM && (s.result!!.reason == EndReason.THIRST || s.result!!.reason == EndReason.STARVATION)) {
+                    synchronized(this) {
+                        if (dumped < dumpDeaths) {
+                            dumped++
+                            println("---- ${s.result!!.reason} seed=$seed bot=$bot caravan=$caravan day=${s.day} gold=${s.caravan.gold} camels=${s.caravan.camels.size} crew=${s.caravan.crew.size} maxWater=${qafila.sim.Calc.maxWater(s).toInt()}")
+                            for (e in s.log.takeLast(12)) println("   d${e.day} ${e.text.en}")
+                        }
+                    }
+                }
                 record(bot, s)
             }
         }
@@ -70,7 +86,15 @@ object Sim {
         sb.append("\n")
         val traders = records.filter { it.bot != BotKind.RANDOM }
         sb.append("Encounters per run: ${"%.2f".format(traders.map { it.encounters }.average())}, victories ${"%.2f".format(traders.map { it.victories }.average())}, defeats ${"%.2f".format(traders.map { it.defeats }.average())}; events per run ${"%.1f".format(traders.map { it.events }.average())}; contracts done ${"%.2f".format(traders.map { it.contracts }.average())}; legs ${"%.1f".format(traders.map { it.legs }.average())}; actions ${"%.0f".format(traders.map { it.turns }.average())}\n\n")
-        val keys = traders.flatMap { it.money.keys }.toSortedSet()
+        val seasonOver = traders.filter { it.reason == EndReason.SEASON_OVER }
+        for (d in qafila.model.Difficulty.entries) {
+            val so = seasonOver.filter { it.difficulty == d }
+            if (so.isNotEmpty()) sb.append("  ${d.name.lowercase()}: ${so.size} season-over losses, grand goods ${"%.0f".format(so.map { it.grandFrac }.average() * 100)}%, net worth ${so.map { it.netWorth }.average().roundToInt()} vs cost ${so.map { it.grandValue }.average().roundToInt()}\n")
+        }
+        if (seasonOver.isNotEmpty()) sb.append("Season-over losses (${seasonOver.size}): avg grand goods delivered ${"%.0f".format(seasonOver.map { it.grandFrac }.average() * 100)}%, fee paid ${"%.0f".format(seasonOver.count { it.feePaid } * 100.0 / seasonOver.size)}%, avg net worth ${seasonOver.map { it.netWorth }.average().roundToInt()} vs grand cost ${seasonOver.map { it.grandValue }.average().roundToInt()}\n\n")
+        val keys = traders.flatMap { it.money.keys }.filter { !it.startsWith("legs_") }.toSortedSet()
+        val legKeys = traders.flatMap { it.money.keys }.filter { it.startsWith("legs_") }.toSortedSet()
+        sb.append("Legs by terrain per trader run: " + legKeys.joinToString(" · ") { k -> "${k.removePrefix("legs_").lowercase()} ${"%.1f".format(traders.map { it.money[k] ?: 0 }.average())}" } + "\n\n")
         sb.append("Money flow per trader run: trade profit ${traders.map { it.tradeProfit }.average().roundToInt()}; " + keys.joinToString("; ") { k -> "$k ${traders.map { it.money[k] ?: 0 }.average().roundToInt()}" } + "\n\n")
         sb.append("Rival: finished the charter in ${"%.1f".format(records.count { it.rivalFinished } * 100.0 / records.size)}% of runs; avg rival net worth ${records.map { it.rivalWorth }.average().roundToInt()}\n\n")
         // goods profitability
@@ -83,6 +107,15 @@ object Sim {
         val choiceCounts = traders.flatMap { it.choices }.groupingBy { it.substringBeforeLast(":") }.eachCount()
         val eventsSeen = traders.flatMap { it.choices }.map { it.substringBefore(":") }.toSet()
         val failRate = traders.flatMap { it.choices }.let { all -> if (all.isEmpty()) 0.0 else all.count { it.endsWith(":f") } * 100.0 / all.size }
+        val byEvent = traders.flatMap { it.choices }.groupBy { it.substringBefore(":") }
+        sb.append("Most frequent events and how bots chose (choice index: share, failed checks in brackets):\n\n")
+        for ((ev, list) in byEvent.entries.sortedByDescending { it.value.size }.take(10)) {
+            val dist = list.groupBy { it.split(":")[1] }.toSortedMap().entries.joinToString(" · ") { (idx, l) ->
+                "#$idx ${"%.0f".format(l.size * 100.0 / list.size)}%" + (l.count { it.endsWith(":f") }.takeIf { it > 0 }?.let { " [${"%.0f".format(it * 100.0 / l.size)}% fail]" } ?: "")
+            }
+            sb.append("- `$ev` (${list.size}): $dist\n")
+        }
+        sb.append("\n")
         sb.append("Event choices recorded: ${choiceCounts.values.sum()} across ${eventsSeen.size}/${Content.db.events.size} distinct events; skill-check failure share ${"%.1f".format(failRate)}%\n\n")
         return sb.toString()
     }
@@ -97,6 +130,7 @@ fun main(args: Array<String>) {
     val bots = opts["bots"]?.split(",")?.map { BotKind.valueOf(it.uppercase()) } ?: BotKind.entries
     val diffs = opts["diff"]?.split(",")?.map { Difficulty.valueOf(it.uppercase()) } ?: Difficulty.entries
     val caravans = opts["caravans"]?.split(",") ?: Content.db.caravans.map { it.id }
+    Sim.dumpDeaths = opts["deaths"]?.toInt() ?: 0
     val t0 = System.currentTimeMillis()
     val recs = Sim.run(runs, threads, diffs, bots, caravans, seed)
     val dt = (System.currentTimeMillis() - t0) / 1000.0

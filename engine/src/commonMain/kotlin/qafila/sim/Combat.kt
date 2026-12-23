@@ -267,7 +267,7 @@ object Combat {
                         } else { t.health = 8.0; t.wounded += 6 }
                     }
                 } else {
-                    s.caravan.leaderHealth -= dmg * 0.6
+                    s.caravan.leaderHealth -= dmg * 0.8
                     for (m in s.caravan.crew) m.morale -= dmg * 0.3
                     enc.log += L("لا حارس يصدّهم! −{d}", "No guard stops them! −{d}").fillRaw("d" to "${dmg.roundToInt()}")
                 }
@@ -306,12 +306,8 @@ object Combat {
             }
             IntentType.PROWL -> enc.log += L("يدورون حولكم.", "They circle you.")
         }
-        // defeat check: the line breaks
-        val g = guards(s)
-        val leaderDown = s.caravan.leaderHealth < 20
-        if ((g.isEmpty() && enc.round >= 3 && def.kind != EnemyKind.TOLL) || leaderDown) {
-            defeat(s, def)
-        }
+        // defeat check: the line breaks when the caravan master is beaten down
+        if (s.caravan.leaderHealth < 25 && def.kind != EnemyKind.TOLL) defeat(s, def)
     }
 
     private fun rollIntent(s: GameState, enc: Encounter, def: EnemyDef) {

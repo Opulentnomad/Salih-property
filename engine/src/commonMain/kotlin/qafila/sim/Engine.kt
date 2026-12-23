@@ -175,6 +175,7 @@ object Engine {
         s.phase = Phase.AT_NODE
         s.stats.legs++
         if (s.map.routes[j.route].biome == Biome.SAND) s.counters["sand_legs"] = s.counter("sand_legs") + 1
+        s.counters["legs_${s.map.routes[j.route].biome.name}"] = s.counter("legs_${s.map.routes[j.route].biome.name}") + 1
         val firstVisit = !node.visited
         node.visited = true
         node.known = true

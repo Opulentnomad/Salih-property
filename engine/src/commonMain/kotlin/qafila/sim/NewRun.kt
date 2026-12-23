@@ -79,7 +79,7 @@ object NewRun {
             nameIdx = rng.nextInt(qafila.content.base.RIVAL_NAMES.size),
             node = rivalStart,
             gold = (560 * rivalBoost * (if (config.difficulty == Difficulty.HARD) 1.2 else if (config.difficulty == Difficulty.EASY) 0.8 else 1.0)).roundToInt(),
-            capacity = 360.0 * rivalBoost,
+            capacity = 300.0 * rivalBoost,
             speed = 80.0 * (0.9 + 0.1 * rivalBoost),
         )
 
@@ -129,13 +129,13 @@ object NewRun {
             picks.add(g); cats.add(g.category)
         }
         if (picks.size < 3) for (g in rng.shuffled(valuable)) { if (picks.size >= 3) break; if (g !in picks) picks.add(g) }
-        val valueTarget = when (difficulty) { Difficulty.EASY -> 1500.0; Difficulty.NORMAL -> 2200.0; Difficulty.HARD -> 2900.0 }
+        val valueTarget = when (difficulty) { Difficulty.EASY -> 1300.0; Difficulty.NORMAL -> 1600.0; Difficulty.HARD -> 2200.0 }
         val goods = linkedMapOf<String, Int>()
         for (g in picks) {
             val share = valueTarget / picks.size
             goods[g.id] = max(2, (share / g.basePrice).roundToInt())
         }
-        val fee = when (difficulty) { Difficulty.EASY -> 1200; Difficulty.NORMAL -> 2000; Difficulty.HARD -> 2800 }
+        val fee = when (difficulty) { Difficulty.EASY -> 900; Difficulty.NORMAL -> 1200; Difficulty.HARD -> 1800 }
         val reward = (valueTarget * 1.2 + fee * 0.5).roundToInt()
         return GrandContract(gm, goods, fee, reward)
     }
