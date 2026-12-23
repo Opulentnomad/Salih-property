@@ -11,8 +11,8 @@
 - All content workstreams are merged; their worktrees under `.claude/worktrees/` can be deleted.
 
 ## Build / run
-`release/*.apk|*.aab|*.zip` are Git LFS files (`.gitattributes`); `git lfs pull` fetches them. Older builds
-(0.9.0, 0.10.0, and 0.10.1 before the LFS switch) remain as ordinary blobs in history (~250 MB).
+`release/*.apk|*.aab|*.zip` are Git LFS files (`.gitattributes`), throughout the branch history (rewritten with
+`git lfs migrate import`); `git lfs pull` fetches them. A fresh clone's history is ~11 MB.
 ```
 ./gradlew :engine:jvmTest                         # all engine tests (determinism, economy, content, maps)
 ./gradlew :engine:runSim --args="runs=2000"       # balance simulation report (add out=balance/report.md)

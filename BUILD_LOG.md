@@ -269,4 +269,6 @@ event/encounter illustrations scale with screen height.
 ## Release binaries moved to Git LFS
 - `.gitattributes` tracks `release/*.apk`, `*.aab`, `*.zip`; the v0.10.1 files were re-added as LFS objects
   (91 MB uploaded). Verified from a fresh clone: `git lfs pull` restores all three, `sha256sum -c` OK.
-- History was not rewritten: earlier builds stay as normal blobs (`.git` ≈ 270 MB locally).
+- History then rewritten (on request) with `git lfs migrate import` for this branch only (`main` untouched):
+  27 commits, identical code and messages in every commit, all 9 release binaries (0.9.0, 0.10.0, 0.10.1)
+  became LFS objects (271 MB uploaded); force-pushed with lease. Fresh-clone history: ~270 MB → 11 MB.
