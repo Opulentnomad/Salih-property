@@ -119,6 +119,7 @@ fun TitleScreen(app: AppState) {
                 PatternBand(Modifier.width(320.dp).height(12.dp), Pal.brass)
             }
             Panel(Modifier.width(340.dp)) {
+              ScrollCol {
                 val last = app.settings.lastSlot
                 if (hasSave) QButton(t(S.cont), { if (!app.continueRun(last)) app.screen = Screen.Slots(null) }, Modifier.fillMaxWidth(), primary = true, focusRequester = first)
                 Spacer(Modifier.height(8.dp))
@@ -143,6 +144,7 @@ fun TitleScreen(app: AppState) {
                 }
                 Spacer(Modifier.height(10.dp))
                 Txt("${t(S.renown)}: ${n(app.profile.renown)}", Type.label(13f), align = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+              }
             }
         }
     }

@@ -47,7 +47,11 @@ fun main(args: Array<String>) {
     val app = AppState(ShotPlatform())
     app.updateSettings { it.copy(lang = lang, reducedMotion = true) }
 
+    val stopAfter = opts["stop"]?.toInt() ?: Int.MAX_VALUE
+    var taken = 0
     fun shot(name: String) {
+        if (taken >= stopAfter) { println("stopping after $taken shots"); kotlin.system.exitProcess(0) }
+        taken++
         ImageComposeScene(w, h, Density(dens)) { QafilaApp(app) }.use { scene ->
             var img = scene.render(0)
             repeat(6) { i -> Thread.sleep(120); img = scene.render((i + 1) * 100_000_000L) }

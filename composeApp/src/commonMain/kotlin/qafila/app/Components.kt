@@ -180,6 +180,8 @@ fun starPath(c: Offset, outer: Float, inner: Float, points: Int): Path {
 fun PatternBand(modifier: Modifier = Modifier.fillMaxWidth().height(14.dp), color: Color = Pal.brassDim) {
     Canvas(modifier) {
         val h = size.height
+        // when layout squeezes the band to nothing, step would be 0 and the loop would never end
+        if (h < 2f || size.width < 1f) return@Canvas
         val step = h * 1.6f
         var x = step / 2
         while (x < size.width) {

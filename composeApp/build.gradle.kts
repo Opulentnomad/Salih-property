@@ -9,7 +9,7 @@ plugins {
     alias(libs.plugins.kotlinSerialization)
 }
 
-val appVersion = "0.10.1"
+val appVersion = "0.10.2"
 
 kotlin {
     androidTarget {
@@ -53,7 +53,7 @@ android {
         applicationId = "app.qafila.game"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
+        versionCode = 4
         versionName = appVersion
     }
     compileOptions {
@@ -113,7 +113,7 @@ tasks.register<JavaExec>("screenshots") {
     classpath = files(main.output.allOutputs, main.runtimeDependencyFiles)
     mainClass.set("qafila.app.ShotsKt")
     workingDir = rootProject.projectDir
-    jvmArgs("-Djava.awt.headless=true")
+    jvmArgs("-Djava.awt.headless=true", "-Xmx1536m")
 }
 
 tasks.register<JavaExec>("audioCheck") {

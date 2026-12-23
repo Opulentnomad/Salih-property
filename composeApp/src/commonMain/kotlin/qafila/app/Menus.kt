@@ -116,6 +116,8 @@ fun NewRunScreen(app: AppState, daily: Boolean) {
                 }
                 Spacer(Modifier.width(12.dp))
                 Panel(Modifier.weight(1f).fillMaxHeight()) {
+                  // settings scroll as one column (phones are short); the Start button below stays pinned
+                  ScrollCol(Modifier.weight(1f)) {
                     SectionTitle(t(S.difficulty))
                     Row { for (d in Difficulty.entries) { QButton(t(d.label), { difficulty = d }, Modifier.weight(1f).padding(2.dp), selected = difficulty == d, small = true) } }
                     Spacer(Modifier.height(4.dp))
@@ -133,7 +135,7 @@ fun NewRunScreen(app: AppState, daily: Boolean) {
                         }
                     }
                     SectionTitle(t(S.modifiers))
-                    ScrollCol(Modifier.weight(1f)) {
+                    Column {
                         for (m in db.modifiers) {
                             val on = m.id in mods
                             val ok = Meta.isUnlocked(profile, m.unlock)
@@ -158,6 +160,7 @@ fun NewRunScreen(app: AppState, daily: Boolean) {
                         Spacer(Modifier.width(6.dp))
                         QButton("⟳", { seedText = randomSeedText(app) }, small = true)
                     }
+                  }
                     Spacer(Modifier.height(8.dp))
                     val code = qafila.meta.ShareCode.decode(seedText)
                     val codeRegion = code?.let { c -> qafila.sim.Regions.all.firstOrNull { it.id == c.region } }

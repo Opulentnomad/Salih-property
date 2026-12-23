@@ -59,6 +59,8 @@ object Art {
     fun scene(d: DrawScope, pal: ScenePalette, biome: Biome, seed: Long, phase: Float = 0f, caravan: Int = 5, palms: Boolean = false) = with(d) {
         val w = size.width
         val h = size.height
+        // a squeezed (zero-size) canvas would make the dune loop below step by 0 forever
+        if (w < 1f || h < 1f) return@with
         drawRect(Brush.verticalGradient(listOf(pal.skyTop, pal.skyBottom), 0f, h * 0.7f))
         val r = Rng.seeded(seed)
         if (pal.night) {

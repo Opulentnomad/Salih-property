@@ -70,7 +70,7 @@ fun EventOverlay(app: AppState, session: GameSession) {
             } }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.width(380.dp)) {
-                if (inst.chosen < 0) {
+                if (inst.chosen < 0) ScrollCol(Modifier.weight(1f)) {
                     for ((i, ch) in def.choices.withIndex()) {
                         val ok = Events.choiceAvailable(s, ch)
                         if (!ok && ch.hiddenIfLocked) continue
