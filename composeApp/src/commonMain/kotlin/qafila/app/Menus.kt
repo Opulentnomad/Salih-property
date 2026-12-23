@@ -40,7 +40,8 @@ fun dateKey(millis: Long): String {
     val d = doy - (153 * mp + 2) / 5 + 1
     val m = if (mp < 10) mp + 3 else mp - 9
     if (m <= 2) y++
-    return "%04d-%02d-%02d".format(y, m, d)
+    fun pad(v: Long, w: Int) = v.toString().padStart(w, '0')
+    return "${pad(y, 4)}-${pad(m, 2)}-${pad(d, 2)}"
 }
 
 private object Math {

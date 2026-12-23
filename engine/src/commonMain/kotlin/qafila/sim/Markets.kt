@@ -54,7 +54,7 @@ object Markets {
     /** Mid price for the next unit given a stock level. */
     fun midAt(g: GoodDef, stock: Double, size: Double, shock: Double): Double {
         val r = max(MIN_RATIO, stock / (g.refStock * max(0.3, size)))
-        val p = g.basePrice * r.pow(-g.elasticity) * shock
+        val p = g.basePrice * qafila.core.DetMath.pow(r, -g.elasticity) * shock
         return p.coerceIn(max(1.2, g.basePrice * 0.22), g.basePrice * 4.5)
     }
 

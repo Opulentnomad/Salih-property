@@ -209,7 +209,7 @@ class TraderBot(private val kind: BotKind, private val rng: Rng) : Bot {
     private fun estTotal(g: GoodDef, unit: Int, sizeOf: Double, q: Int, selling: Boolean, spread: Double): Double {
         if (q <= 0) return 0.0
         val mid = unit / (if (selling) (1 - spread / 2) else (1 + spread / 2))
-        val r0 = (mid / g.basePrice).coerceAtLeast(0.05).pow(-1.0 / g.elasticity)
+        val r0 = qafila.core.DetMath.pow((mid / g.basePrice).coerceAtLeast(0.05), -1.0 / g.elasticity)
         val stock0 = r0 * g.refStock * sizeOf
         val stockMid = if (selling) stock0 + q / 2.0 else (stock0 - q / 2.0).coerceAtLeast(g.refStock * sizeOf * 0.05)
         val p = Markets.midAt(g, stockMid, sizeOf, 1.0) * (if (selling) (1 - spread / 2) else (1 + spread / 2))

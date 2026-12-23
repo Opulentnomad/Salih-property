@@ -127,7 +127,10 @@ object NewRun {
                 it.restrictedBy.isEmpty() && it.basePrice >= 18 }
         val picks = mutableListOf<qafila.content.GoodDef>()
         val cats = mutableSetOf<GoodCategory>()
-        for (g in rng.shuffled(valuable).sortedByDescending { (producedFar[it.id] ?: 0) + rng.nextDouble() }) {
+        // draw each jitter once: a selector that calls the RNG would draw a sort-algorithm-dependent number of
+        // times and desynchronize seeds across platforms
+        val order = rng.shuffled(valuable).map { it to (producedFar[it.id] ?: 0) + rng.nextDouble() }
+        for (g in order.sortedByDescending { it.second }.map { it.first }) {
             if (picks.size >= 3) break
             if (g.category in cats) continue
             picks.add(g); cats.add(g.category)

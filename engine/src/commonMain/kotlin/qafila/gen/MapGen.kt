@@ -1,5 +1,7 @@
 package qafila.gen
 
+import qafila.core.DetMath
+
 import qafila.content.ArchetypeDef
 import qafila.content.ContentDb
 import qafila.content.FactionKind
@@ -11,7 +13,6 @@ import qafila.state.MapNode
 import qafila.state.Route
 import qafila.state.WorldMap
 import kotlin.math.abs
-import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -112,7 +113,7 @@ object MapGen {
             val y = rng.range(60.0, HEIGHT - 60.0)
             if (geo.isSea(x, y)) continue
             if (geo.inland(x, y) < geo.seaEdge(x, y) + 14) continue
-            if (pts.any { hypot(it.first - x, it.second - y) < radius }) continue
+            if (pts.any { DetMath.dist(it.first - x, it.second - y) < radius }) continue
             pts.add(x to y)
         }
         val n = pts.size
@@ -134,7 +135,7 @@ object MapGen {
             if (geo.isSea(mx, my)) continue
             edges.add(i to j)
         }
-        fun len(e: Pair<Int, Int>) = hypot(pts[e.first].first - pts[e.second].first, pts[e.first].second - pts[e.second].second)
+        fun len(e: Pair<Int, Int>) = DetMath.dist(pts[e.first].first - pts[e.second].first, pts[e.first].second - pts[e.second].second)
         val maxLen = radius * 2.6
         val kept = edges.filter { len(it) <= maxLen }.toMutableList()
         connect(n, kept, edges, ::len)
@@ -280,7 +281,7 @@ object MapGen {
                 counts[bb.ordinal]++
             }
             val biome = Biome.entries[counts.indices.maxBy { counts[it] }]
-            val l = hypot(xa - xb, ya - yb)
+            val l = DetMath.dist(xa - xb, ya - yb)
             val wind = when (biome) { Biome.MOUNTAIN -> 1.3; Biome.HARRAH -> 1.2; Biome.SAND -> 1.1; else -> 1.0 }
             val settled = listOf(a, b).count { nodes[it].kind in setOf(NodeKind.CITY, NodeKind.GREAT_MARKET, NodeKind.TOWN, NodeKind.PORT, NodeKind.KHAN) }
             var danger = biome.danger + (l / radius - 1.0) * 1.5 + rng.range(-0.5, 2.0) - settled * 0.7
@@ -288,7 +289,7 @@ object MapGen {
             Route(idx, a, b, l * wind, biome, danger.roundToInt().coerceIn(1, 9))
         }.toMutableList()
         for ((a, b) in seaEdges) {
-            val l = hypot(nodes[a].x - nodes[b].x, nodes[a].y - nodes[b].y)
+            val l = DetMath.dist(nodes[a].x - nodes[b].x, nodes[a].y - nodes[b].y)
             routes += Route(routes.size, a, b, l, Biome.COAST, rng.range(2, 5), sea = true)
         }
 
@@ -312,8 +313,8 @@ object MapGen {
             if (!geo.isSea(x, y)) continue
             val d = geo.inland(x, y)
             if (d < 25 || d > geo.seaEdge(x, y) - 30) continue
-            if (placed.any { hypot(it.first - x, it.second - y) < 150 }) continue
-            if (coastal.none { hypot(it.x - x, it.y - y) < 380 }) continue
+            if (placed.any { DetMath.dist(it.first - x, it.second - y) < 150 }) continue
+            if (coastal.none { DetMath.dist(it.x - x, it.y - y) < 380 }) continue
             placed += x to y
         }
         placed.sortBy { (x, y) -> if (geo.coast == CoastSide.SOUTH) x else y }
@@ -328,26 +329,26 @@ object MapGen {
             usedNames.add(name.id)
             nodes += MapNode(id, pt.first, pt.second, arch.kind, arch.id, Biome.COAST, name.id)
             // lanes to the nearest coastal stops (prefer ports)
-            coastal.sortedBy { hypot(it.x - pt.first, it.y - pt.second) * (if (it.kind == NodeKind.PORT) 0.7 else 1.0) }
+            coastal.sortedBy { DetMath.dist(it.x - pt.first, it.y - pt.second) * (if (it.kind == NodeKind.PORT) 0.7 else 1.0) }
                 .take(if (village) 2 else 1)
-                .filter { hypot(it.x - pt.first, it.y - pt.second) < 400 }
+                .filter { DetMath.dist(it.x - pt.first, it.y - pt.second) < 400 }
                 .forEach { seaEdges += it.id to id }
         }
         // chain the offshore stops along the coast
         for (i in landCount until nodes.size - 1) {
             val a = nodes[i]; val b = nodes[i + 1]
-            if (hypot(a.x - b.x, a.y - b.y) < 420) seaEdges += a.id to b.id
+            if (DetMath.dist(a.x - b.x, a.y - b.y) < 420) seaEdges += a.id to b.id
         }
         // coastal sailing lanes between mainland ports that no road joins directly
         val ports = nodes.filter { it.id < landCount && it.kind == NodeKind.PORT }
         for (i in ports.indices) for (j in i + 1 until ports.size) {
             val a = ports[i]; val b = ports[j]
-            val dd = hypot(a.x - b.x, a.y - b.y)
+            val dd = DetMath.dist(a.x - b.x, a.y - b.y)
             if (dd < 460 && landEdges.none { (p, q) -> (p == a.id && q == b.id) || (p == b.id && q == a.id) }) seaEdges += a.id to b.id
         }
         // every offshore stop must be reachable
         for (i in landCount until nodes.size) if (seaEdges.none { it.first == i || it.second == i }) {
-            val near = coastal.minByOrNull { hypot(it.x - nodes[i].x, it.y - nodes[i].y) } ?: nodes.minBy { hypot(it.x - nodes[i].x, it.y - nodes[i].y) }
+            val near = coastal.minByOrNull { DetMath.dist(it.x - nodes[i].x, it.y - nodes[i].y) } ?: nodes.minBy { DetMath.dist(it.x - nodes[i].x, it.y - nodes[i].y) }
             seaEdges += near.id to i
         }
     }

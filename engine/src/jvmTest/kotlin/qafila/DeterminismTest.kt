@@ -75,3 +75,29 @@ class DeterminismTest {
         assertTrue(size < 600_000)
     }
 }
+
+class CrossPlatformTest {
+    @Test
+    fun printCrossCheckHashes() {
+        java.io.File("build/crosscheck-jvm-initial.txt").writeText(qafila.tools.CrossCheck.initial().joinToString("\n") + "\n")
+        val lines = qafila.tools.CrossCheck.run()
+        java.io.File("build/crosscheck-jvm.txt").writeText(lines.joinToString("\n") + "\n")
+        kotlin.test.assertEquals(lines, qafila.tools.CrossCheck.run(), "same JVM run twice differs")
+        println("CROSSCHECK jvm: ${lines.size} seasons, first ${lines.first()}")
+    }
+
+    @Test
+    fun detMathMatchesLibraryMath() {
+        var worst = 0.0
+        var x = 0.013
+        while (x < 60.0) {
+            for (y in listOf(-1.6, -1.3, -1.0, -0.7, -0.45, 0.33, 0.8, 1.5, 2.5)) {
+                val a = qafila.core.DetMath.pow(x, y); val b = Math.pow(x, y)
+                worst = maxOf(worst, kotlin.math.abs(a - b) / b)
+            }
+            x *= 1.0137
+        }
+        println("DETMATH worst relative error vs Math.pow: $worst")
+        kotlin.test.assertTrue(worst < 1e-14)
+    }
+}

@@ -216,3 +216,11 @@ event/encounter illustrations scale with screen height.
 - Docs `docs/MODDING.md`; example pack `docs/mods/saffron_route.json` (2 goods, 3 events with a chain).
 - Tests: the example pack validates, its goods appear in 7 generated markets, a bot season completes with it;
   malformed JSON, id collisions and dead-end events are rejected with reasons.
+
+## Stretch S5 — iOS (engine verified; app shell documented) and cross-platform determinism ✅
+- Engine compiles for **iosArm64 / iosSimulatorArm64** (klib cross-compilation) and **linuxX64** native.
+- **Cross-platform determinism check**: 40 fixed bot seasons, bit-exact end-state hashes identical between JVM
+  and a native binary. The first run diverged in 39/40 seasons; cause: `makeGrand` sorted with a key that called
+  the RNG (draws depended on the sort algorithm). Fixed (jitter drawn once per element); `pow`/`hypot` replaced by
+  `DetMath` (basic IEEE operations only; worst relative error vs `Math.pow` 1.75e-15).
+- iOS app shell not built (no macOS/Xcode host): exact remaining steps in `docs/IOS.md`.

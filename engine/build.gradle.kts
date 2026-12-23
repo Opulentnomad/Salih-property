@@ -14,6 +14,14 @@ kotlin {
             testLogging { events("failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL; showStandardStreams = true }
         }
     }
+    // Native targets (opt-in: -Pqafila.native=true). linuxX64 proves the shared engine is pure Kotlin on this
+    // host; the iOS targets build on macOS with Xcode installed (see docs/IOS.md).
+    if (providers.gradleProperty("qafila.native").orNull == "true") {
+        linuxX64 { binaries.executable { entryPoint = "qafila.tools.main" } }
+        iosArm64()
+        iosSimulatorArm64()
+        iosX64()
+    }
     sourceSets {
         commonMain.dependencies {
             implementation(libs.kotlinx.serialization.json)
