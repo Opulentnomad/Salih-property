@@ -11,9 +11,55 @@ import qafila.content.Content
 import qafila.core.L
 import qafila.meta.Meta
 
-/** Tutorial guidance layer (implemented fully in the meta/modes phase). */
+/**
+ * Interactive tutorial: shows the current step and advances when the player performs its goal
+ * (detected from the last engine action and the open screen). "Next" always skips ahead.
+ */
 @Composable
-fun TutorialLayer(app: AppState, session: GameSession, panel: GamePanel) {}
+fun TutorialLayer(app: AppState, session: GameSession, panel: GamePanel, selectedRoute: Int?) {
+    val s = session.observe()
+    if (!s.config.tutorial) return
+    val steps = Content.db.tutorial
+    val idx = s.tutorialStep
+    if (idx >= steps.size) return
+    val step = steps[idx]
+    fun advance() { s.tutorialStep = idx + 1; session.rev++ }
+    // goal detection
+    val last = session.lastAction
+    val done = when (step.goal) {
+        qafila.content.TutorialGoal.CONTINUE -> false
+        qafila.content.TutorialGoal.OPEN_MARKET -> panel == GamePanel.MARKET
+        qafila.content.TutorialGoal.BUY_ANY -> last is qafila.sim.Action.Buy
+        qafila.content.TutorialGoal.BUY_WATER -> last is qafila.sim.Action.BuyWater
+        qafila.content.TutorialGoal.CLOSE_SCREEN -> panel == GamePanel.NONE
+        qafila.content.TutorialGoal.OPEN_CARAVAN -> panel == GamePanel.CARAVAN
+        qafila.content.TutorialGoal.OPEN_CONTRACTS -> panel == GamePanel.CONTRACTS
+        qafila.content.TutorialGoal.ACCEPT_CONTRACT -> last is qafila.sim.Action.AcceptContract
+        qafila.content.TutorialGoal.SELECT_ROUTE -> selectedRoute != null
+        qafila.content.TutorialGoal.TRAVEL -> last is qafila.sim.Action.Travel
+        qafila.content.TutorialGoal.RESOLVE_EVENT -> last is qafila.sim.Action.Choose
+        qafila.content.TutorialGoal.ARRIVE -> s.phase == qafila.state.Phase.AT_NODE && s.stats.legs >= 1
+        qafila.content.TutorialGoal.SELL_ANY -> last is qafila.sim.Action.Sell
+        qafila.content.TutorialGoal.DELIVER_CONTRACT -> last is qafila.sim.Action.DeliverContract
+        qafila.content.TutorialGoal.REST -> last is qafila.sim.Action.Rest
+        qafila.content.TutorialGoal.OPEN_JOURNAL -> panel == GamePanel.JOURNAL
+        qafila.content.TutorialGoal.WIN_ENCOUNTER_OR_EXIT -> s.encounter?.finished == true
+        qafila.content.TutorialGoal.HIRE_OR_SKIP -> last is qafila.sim.Action.Hire
+    }
+    LaunchedEffect(done, idx) { if (done) advance() }
+    Box(Modifier.fillMaxSize().padding(bottom = 54.dp), contentAlignment = Alignment.BottomCenter) {
+        Panel(Modifier.widthIn(max = 640.dp), padding = 12.dp) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Txt("${t(S.tutorial)} · ${n(idx + 1)}/${n(steps.size)}", Type.label(12f, Pal.brass), Modifier.weight(1f))
+                QButton(t(S.tutorialSkip), { s.tutorialStep = steps.size; session.rev++ }, small = true)
+            }
+            Spacer(Modifier.height(4.dp))
+            Txt(t(step.text), Type.body(15f))
+            Spacer(Modifier.height(6.dp))
+            QButton(t(S.next), { advance() }, Modifier.align(Alignment.End), small = true, primary = step.goal == qafila.content.TutorialGoal.CONTINUE)
+        }
+    }
+}
 
 @Composable
 fun KeyBindingsSection(app: AppState) {
@@ -75,6 +121,7 @@ fun RecordsScreen(app: AppState) {
                     2 -> {
                         Txt("${t(S.renown)}: ${n(p.renown)}", Type.title(18f))
                         for (c in db.caravans) KV(t(c.name), if (Meta.caravanUnlocked(p, c.id)) "✓" else t(c.unlockHint))
+                        for (r in qafila.sim.Regions.all) KV(t(r.name), if (Meta.isUnlocked(p, r.unlock)) "✓" else t(r.unlockHint))
                         Spacer(Modifier.height(8.dp))
                         for (id in Meta.shopItems(p)) {
                             val label = unlockName(id)
@@ -109,5 +156,6 @@ fun unlockName(id: String): String {
     db.items.firstOrNull { it.unlock == id }?.let { return "⚒ " + t(it.name) }
     db.contracts.firstOrNull { it.unlock == id }?.let { return "📜 " + t(it.title) }
     db.goods.firstOrNull { it.unlock == id }?.let { return "◈ " + t(it.name) }
+    db.modifiers.firstOrNull { it.unlock == id }?.let { return "⚑ " + t(it.name) }
     return id
 }

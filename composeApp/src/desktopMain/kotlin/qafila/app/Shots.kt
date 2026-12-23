@@ -82,6 +82,7 @@ fun main(args: Array<String>) {
     if (session.state.phase != Phase.ENDED) { session.act(qafila.sim.Action.AbandonRun) }
     app.screen = Screen.Summary; shot("10_summary")
     app.screen = Screen.Records; shot("11_records")
+    app.startTutorial(); app.gamePanel = GamePanel.NONE; shot("12_tutorial")
     println("day=${session.state.day} result=${session.state.result?.reason}")
     kotlin.system.exitProcess(0)
 }

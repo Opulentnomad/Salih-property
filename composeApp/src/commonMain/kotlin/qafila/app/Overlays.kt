@@ -476,6 +476,7 @@ fun PauseMenu(app: AppState, session: GameSession, onClose: () -> Unit) {
             }
             Spacer(Modifier.height(8.dp))
             Txt("${t(S.seed)}: ${session.state.config.seedText} · ${t(session.state.config.difficulty.label)}", Type.label(12f))
+            Txt("${t(L("رمز المشاركة", "Share code"))}: ${qafila.meta.ShareCode.encode(session.state.config.seedText, session.state.config.caravan, session.state.config.difficulty, session.state.config.modifiers)}", Type.label(12f, Pal.cheap))
             Txt(t(S.autosaved), Type.label(11f, Pal.textFaint))
         }
     }

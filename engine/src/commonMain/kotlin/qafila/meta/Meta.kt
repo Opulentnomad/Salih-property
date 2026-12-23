@@ -18,7 +18,7 @@ object Meta {
         unlockId.startsWith("item_") -> 35
         unlockId.startsWith("contract_") -> 25
         unlockId.startsWith("good_") -> 60
-        unlockId.startsWith("mod_") -> 0
+        unlockId.startsWith("mod_") -> 30
         else -> 50
     }
 
@@ -28,6 +28,7 @@ object Meta {
         db.items.mapNotNullTo(ids) { it.unlock }
         db.contracts.mapNotNullTo(ids) { it.unlock }
         db.goods.mapNotNullTo(ids) { it.unlock }
+        db.modifiers.mapNotNullTo(ids) { it.unlock }
         return ids.distinct().filter { it !in p.unlocked && shopPrice(it) > 0 }
     }
 
@@ -94,6 +95,8 @@ object Meta {
             "caravan_heir" to (lt.bestNetWorth >= 8000),
             "caravan_warden" to (lt.victories >= 10),
             "caravan_nomad" to (lt.sandLegs >= 50),
+            "region_gulf" to (lt.wins >= 1),
+            "region_incense" to (p.history.any { it.victory && it.difficulty != "EASY" }),
         )
         val out = mutableListOf<String>()
         for ((id, ok) in rules) if (ok && id !in p.unlocked) { p.unlocked.add(id); out += "unlock:$id" }

@@ -61,6 +61,8 @@ fun NewRunScreen(app: AppState, daily: Boolean) {
     var caravan by remember { mutableStateOf("peddler") }
     var difficulty by remember { mutableStateOf(Difficulty.NORMAL) }
     var mods by remember { mutableStateOf(setOf<String>()) }
+    var region by remember { mutableStateOf("peninsula") }
+    var mapSize by remember { mutableStateOf(50) }
     var seedText by remember { mutableStateOf(randomSeedText(app)) }
     val hub = LocalInput.current
     val hubTyping: (Boolean) -> Unit = { hub.typing = it }
@@ -113,26 +115,44 @@ fun NewRunScreen(app: AppState, daily: Boolean) {
                     SectionTitle(t(S.difficulty))
                     Row { for (d in Difficulty.entries) { QButton(t(d.label), { difficulty = d }, Modifier.weight(1f).padding(2.dp), selected = difficulty == d, small = true) } }
                     Spacer(Modifier.height(4.dp))
+                    SectionTitle(t(L("المنطقة والخريطة", "Region & map")))
+                    Row {
+                        for (r in qafila.sim.Regions.all) {
+                            val ok = Meta.isUnlocked(profile, r.unlock)
+                            QButton(t(r.name), { if (ok) region = r.id }, Modifier.weight(1f).padding(2.dp), small = true, enabled = ok, selected = region == r.id,
+                                sub = if (ok) null else t(r.unlockHint))
+                        }
+                    }
+                    Row {
+                        for ((sz, lab) in listOf(40 to L("صغيرة", "Small"), 50 to L("متوسطة", "Medium"), 60 to L("كبيرة", "Large"))) {
+                            QButton(t(lab), { mapSize = sz }, Modifier.weight(1f).padding(2.dp), small = true, selected = mapSize == sz, sub = "${n(sz)}")
+                        }
+                    }
                     SectionTitle(t(S.modifiers))
                     ScrollCol(Modifier.weight(1f)) {
                         for (m in db.modifiers) {
                             val on = m.id in mods
-                            QButton("${if (on) "◆ " else "◇ "}${t(m.name)}  (+${m.renownPct}%)", { mods = if (on) mods - m.id else mods + m.id },
-                                Modifier.fillMaxWidth().padding(vertical = 2.dp), small = true, selected = on, sub = t(m.desc))
+                            val ok = Meta.isUnlocked(profile, m.unlock)
+                            QButton("${if (on) "◆ " else "◇ "}${t(m.name)}  (+${m.renownPct}%)", { if (ok) mods = if (on) mods - m.id else mods + m.id },
+                                Modifier.fillMaxWidth().padding(vertical = 2.dp), small = true, selected = on, enabled = ok,
+                                sub = if (ok) t(m.desc) else t(L("يُفتح من السجلات بالسمعة", "Unlock in Records with renown")))
                         }
                     }
                     Spacer(Modifier.height(6.dp))
                     Txt(t(S.seed), Type.label())
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        BasicTextField(seedText, { seedText = it.take(24).uppercase() }, singleLine = true, textStyle = Type.num(15f),
+                        BasicTextField(seedText, { seedText = it.take(48).uppercase() }, singleLine = true, textStyle = Type.num(15f),
                             cursorBrush = SolidColor(Pal.brass),
                             modifier = Modifier.weight(1f).onFocusChanged { hubTyping(it.isFocused) }.clip(RoundedCornerShape(6.dp)).background(Pal.bg2).border(1.dp, Pal.line, RoundedCornerShape(6.dp)).padding(8.dp))
                         Spacer(Modifier.width(6.dp))
                         QButton("⟳", { seedText = randomSeedText(app) }, small = true)
                     }
                     Spacer(Modifier.height(8.dp))
+                    val code = qafila.meta.ShareCode.decode(seedText)
+                    if (code != null) Txt(t(L("رمز موسم مشترك: ستُطبّق قافلته وصعوبته وشروطه.", "Shared season code: its caravan, difficulty and conditions will apply.")), Type.label(12f, Pal.cheap))
                     QButton(t(S.start), {
-                        val cfg = app.newConfig(seedText.ifBlank { randomSeedText(app) }, difficulty, caravan, mods.toList())
+                        val cfg = if (code != null && Meta.caravanUnlocked(profile, code.caravan)) app.newConfig(code.seed, code.difficulty, code.caravan, code.modifiers)
+                            else app.newConfig((code?.seed ?: seedText).ifBlank { randomSeedText(app) }, difficulty, caravan, mods.toList(), region = region, nodeTarget = mapSize)
                         app.screen = Screen.Slots(cfg)
                     }, Modifier.fillMaxWidth(), primary = true)
                 }
@@ -276,11 +296,26 @@ fun CreditsScreen(app: AppState) {
                 Txt(t(S.credits), Type.title(28f), Modifier.weight(1f))
                 QButton(t(S.back), { app.screen = Screen.Title }, small = true, focusRequester = first)
             }
+            var license by remember { mutableStateOf<String?>(null) }
+            var licenseText by remember { mutableStateOf("") }
+            LaunchedEffect(license) {
+                licenseText = license?.let { name -> runCatching { qafila.app.res.Res.readBytes("files/licenses/$name").decodeToString() }.getOrDefault("") } ?: ""
+            }
             ScrollCol(Modifier.weight(1f)) {
+                if (license != null) {
+                    QButton(t(S.back), { license = null }, small = true)
+                    Txt(licenseText, Type.body(12.5f).copy(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr))
+                    return@ScrollCol
+                }
                 for ((h, b) in CREDITS) {
                     Txt(t(h), Type.title(18f))
                     Txt(t(b), Type.body(14f))
                     Spacer(Modifier.height(8.dp))
+                }
+                SectionTitle(t(L("نصوص التراخيص", "Licence texts")))
+                for ((file, label) in listOf("OFL-IBMPlexSansArabic.txt" to "IBM Plex Sans Arabic — SIL OFL 1.1", "OFL-ArefRuqaa.txt" to "Aref Ruqaa — SIL OFL 1.1",
+                    "Apache-2.0.txt" to "Apache License 2.0 (Kotlin, Compose, kotlinx, AndroidX, JNA)", "Skia-BSD-3.txt" to "Skia — BSD 3-Clause")) {
+                    QButton(label, { license = file }, Modifier.fillMaxWidth().padding(vertical = 2.dp), small = true)
                 }
             }
         }
@@ -318,6 +353,7 @@ fun SummaryScreen(app: AppState, session: GameSession) {
             KV(t(L("عقود منجزة", "Contracts fulfilled")), n(s.stats.contractsDone))
             KV(t(L("مواجهات (نصر/سلم/فرار)", "Encounters (won/peaceful/fled)")), "${n(s.stats.encounters)} (${n(s.stats.victories)}/${n(s.stats.negotiated + s.stats.bribed)}/${n(s.stats.fled)})")
             KV(t(S.rival), if (r.beatRival) t(L("تفوّقت عليه", "You out-traded them")) else t(L("تفوّق عليك", "They out-traded you")))
+            KV(t(L("رمز المشاركة", "Share code")), qafila.meta.ShareCode.encode(s.config.seedText, s.config.caravan, s.config.difficulty, s.config.modifiers), Pal.cheap)
             if (app.lastUnlocks.isNotEmpty()) {
                 Spacer(Modifier.height(6.dp))
                 Txt(t(L("جديد:", "New:")), Type.label(14f, Pal.brass))

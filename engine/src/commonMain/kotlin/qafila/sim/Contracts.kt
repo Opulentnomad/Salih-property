@@ -142,6 +142,7 @@ object Contracts {
         }
         if (c.good != null && db.goodById[c.good]?.category == qafila.model.GoodCategory.TEXTILE) Events.changeRep(s, "weavers", 2, null)
         s.stats.contractsDone++
+        c.faction?.let { s.flags.add("cfac:$it") }
         s.log(L("أنجزت عقدًا: {t} (+{r} دينار)", "Contract fulfilled: {t} (+{r} dinars)").fill("t" to title(s, c)).fillRaw("r" to "${c.reward}"), LogKind.GOOD)
     }
 

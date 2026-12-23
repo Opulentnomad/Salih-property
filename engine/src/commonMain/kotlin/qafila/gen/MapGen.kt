@@ -91,9 +91,10 @@ object MapGen {
     const val WIDTH = 1600.0
     const val HEIGHT = 1000.0
 
-    fun generate(seed: Long, nodeTarget: Int, db: ContentDb): Pair<WorldMap, Geography> {
+    fun generate(seed: Long, nodeTarget: Int, db: ContentDb, forcedCoast: CoastSide? = null): Pair<WorldMap, Geography> {
         val rng = Rng.seeded(seed xor 0x6D61704C)
-        val coast = CoastSide.entries[rng.nextInt(CoastSide.entries.size)]
+        val rolled = CoastSide.entries[rng.nextInt(CoastSide.entries.size)]
+        val coast = forcedCoast ?: rolled
         val geoSeed = rng.nextLong()
         val geo = Geography(WIDTH, HEIGHT, coast, geoSeed)
         val target = nodeTarget.coerceIn(40, 60)

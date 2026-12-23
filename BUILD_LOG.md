@@ -130,3 +130,24 @@ Measured (packaged desktop app, Linux, Xvfb, **software** Skia rasterizer — a 
   "Full" (continuous 30 fps): 34 %. Off: 0.5 %.
 - Before caching the static landscape, "low" cost 38 %; the cached-bitmap backdrop halved it.
 - Android debug APK 10.5 MB; desktop app image (with bundled runtime) 138 MB.
+
+## Checkpoint 6 — Phase 6: Meta + modes ✅
+Shipped
+- **40 achievements** with predicates evaluated at season end (wins by difficulty, peaceful/combat styles,
+  speed, fortune, goods specialities, contracts, exploration, standings, crew stories, lifetime milestones,
+  hidden ones); renown rewards; MetaTest checks every achievement has a rule and vice versa.
+- Meta-progression: renown currency; deed-based unlocks (7 caravans, 2 map regions) and a renown shop for crew
+  (16), items (12), contract templates, goods (astrolabes) and 5 season conditions; history (60 seasons),
+  lifetime statistics, achievements and unlocks screens.
+- Modes: daily season (date-derived seed, caravan and conditions; best score kept), custom seeds,
+  **share codes** `QF1-SEED-caravan-difficulty-conditions` that reproduce a season exactly, 4 map regions
+  (any / western escarpment / gulf coast / incense coast), 3 map sizes (40/50/60 stops), 10 season conditions.
+- **20-step interactive tutorial** (fixed easy season; steps advance on the real action — open market, buy,
+  fill water, accept contract, pick a road, travel, resolve an event, sell, rest, open journal — and can be
+  skipped at any time).
+- Settings (language, text size 90–150%, volumes + mute, reduced motion, Arabic-Indic digits, ambient motion,
+  fullscreen, key remapping), credits screen with an in-app viewer for the full licence texts (OFL ×2,
+  Apache-2.0, Skia BSD-3).
+
+Verified: engine tests green (achievements, share-code round trip, meta recording); desktop + Android compile;
+New Season and tutorial screens rendered offscreen.

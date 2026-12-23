@@ -49,3 +49,39 @@ class EventTextTest {
         assertTrue(db.crew.all { it.story.size >= 2 }, "crew without stories: ${db.crew.filter { it.story.size < 2 }.map { it.id }}")
     }
 }
+
+class MetaTest {
+    @Test
+    fun achievementsAllHaveRules() {
+        val db = Content.db
+        println("ACHIEVEMENTS ${db.achievements.size}")
+        assertTrue(db.achievements.size == 40)
+        val missing = db.achievements.map { it.id }.filter { it !in qafila.meta.Achievements.rules }
+        assertTrue(missing.isEmpty(), "no rule for $missing")
+        val orphan = qafila.meta.Achievements.rules.keys.filter { db.achievementById[it] == null }
+        assertTrue(orphan.isEmpty(), "rule without def: $orphan")
+    }
+
+    @Test
+    fun recordingRunsGrantsRenownAndHistory() {
+        val p = qafila.meta.Profile()
+        val s = qafila.bot.playSeason(qafila.state.RunConfig(5, "M5", qafila.model.Difficulty.EASY, "peddler"), qafila.bot.makeBot(qafila.bot.BotKind.GREEDY, 5))
+        val newly = qafila.meta.Meta.recordRun(p, s, 0)
+        assertTrue(p.history.size == 1 && p.renown > 0 && p.lifetime.runs == 1)
+        println("META renown=${p.renown} newly=$newly")
+    }
+}
+
+class ShareCodeTest {
+    @Test
+    fun roundTrip() {
+        val code = qafila.meta.ShareCode.encode("dune42", "nomad", qafila.model.Difficulty.HARD, listOf("storms", "raiders"))
+        val p = qafila.meta.ShareCode.decode(code)!!
+        println("SHARECODE $code")
+        kotlin.test.assertEquals("DUNE42", p.seed)
+        kotlin.test.assertEquals("nomad", p.caravan)
+        kotlin.test.assertEquals(qafila.model.Difficulty.HARD, p.difficulty)
+        kotlin.test.assertEquals(setOf("storms", "raiders"), p.modifiers.toSet())
+        kotlin.test.assertNull(qafila.meta.ShareCode.decode("hello"))
+    }
+}

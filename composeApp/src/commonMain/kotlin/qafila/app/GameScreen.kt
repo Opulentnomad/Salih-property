@@ -91,7 +91,7 @@ fun GameScreen(app: AppState, session: GameSession) {
             GamePanel.NONE -> {}
         }
     }
-    TutorialLayer(app, session, app.gamePanel)
+    TutorialLayer(app, session, app.gamePanel, selectedRoute)
     session.journey?.let { js -> JourneyVignette(s, js) { session.journey = null } }
 }
 

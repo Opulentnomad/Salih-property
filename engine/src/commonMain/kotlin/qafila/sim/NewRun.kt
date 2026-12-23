@@ -7,6 +7,7 @@ import qafila.core.Rng
 import qafila.gen.MapGen
 import qafila.model.*
 import qafila.state.*
+import qafila.state.CoastSide
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -18,7 +19,7 @@ object NewRun {
         val caravanDef = db.caravan(config.caravan)
         val mods = config.modifiers.mapNotNull { db.modifierById[it] }
         val seasonDays = config.difficulty.seasonDays + mods.sumOf { it.seasonDays }
-        val (map0, _) = MapGen.generate(config.seed, config.nodeTarget, db)
+        val (map0, _) = MapGen.generate(config.seed, config.nodeTarget, db, Regions.coast(config.region))
         val rng = Rng.seeded(config.seed xor 0x52554E)
         val productionMul = mods.fold(1.0) { a, m -> a * m.productionMul }
 
@@ -181,4 +182,18 @@ object Weather0 {
         }
         return Weather.CLEAR
     }
+}
+
+/** Selectable map regions (meta-progression unlocks). "peninsula" = any coast, rolled from the seed. */
+object Regions {
+    data class Region(val id: String, val name: L, val desc: L, val coast: CoastSide?, val unlock: String?, val unlockHint: L)
+
+    val all = listOf(
+        Region("peninsula", L("الجزيرة كلها", "The Whole Peninsula"), L("الساحل يختاره البذر.", "The seed chooses the coast."), null, null, L.EMPTY),
+        Region("escarpment", L("سراة الغرب", "The Western Escarpment"), L("ساحل غربي تحرسه جبال شاهقة وحرّات سوداء.", "A western coast guarded by high mountains and black lava fields."), CoastSide.WEST, null, L.EMPTY),
+        Region("gulf", L("ساحل الخليج", "The Gulf Coast"), L("سباخ ومغاصات لؤلؤ وجبل يشق النفود.", "Salt flats, pearl banks and a ridge splitting the sands."), CoastSide.EAST, "region_gulf", L("أنجز أي موسم بنجاح.", "Win any season.")),
+        Region("incense", L("ساحل اللبان", "The Incense Coast"), L("جنوب تكسوه بساتين اللبان خلف الجبال.", "A south of frankincense groves behind the mountains."), CoastSide.SOUTH, "region_incense", L("انتصر على الصعوبة العادية.", "Win on Normal.")),
+    )
+
+    fun coast(id: String): CoastSide? = all.firstOrNull { it.id == id }?.coast
 }

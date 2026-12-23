@@ -220,8 +220,9 @@ class AppState(val platform: Platform) {
         screen = Screen.Title
     }
 
-    fun newConfig(seedText: String, difficulty: qafila.model.Difficulty, caravan: String, modifiers: List<String>, daily: Boolean = false, tutorial: Boolean = false) =
-        qafila.state.RunConfig(qafila.core.Rng.hashString(seedText), seedText, difficulty, caravan, modifiers, daily, tutorial)
+    fun newConfig(seedText: String, difficulty: qafila.model.Difficulty, caravan: String, modifiers: List<String>, daily: Boolean = false, tutorial: Boolean = false,
+                  region: String = "peninsula", nodeTarget: Int = 50) =
+        qafila.state.RunConfig(qafila.core.Rng.hashString(seedText), seedText, difficulty, caravan, modifiers, daily, tutorial, nodeTarget, region)
 
     fun createState(cfg: qafila.state.RunConfig): GameState {
         val unlockedGoods = qafila.content.Content.db.goods.mapNotNull { it.unlock }.filter { it in profile.unlocked }.toSet()

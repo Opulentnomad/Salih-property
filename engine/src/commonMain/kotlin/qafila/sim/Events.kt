@@ -108,6 +108,7 @@ object Events {
             if (!ev.conds.filter { it !is Cond.Chance }.all { eval(s, it) }) continue
             if (!s.rngEvents.chance(0.3)) continue
             m.storyStage++
+            if (m.storyStage >= def.story.size) s.counters["stories_completed"] = s.counter("stories_completed") + 1
             s.counters["story_cd"] = s.day + 6
             return ev to m.id
         }

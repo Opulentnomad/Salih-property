@@ -245,6 +245,7 @@ object Engine {
 
         // --- spoilage & breakage
         if (traveling) spoil(s, biome ?: Biome.GRAVEL)
+        if (traveling && biome != null && s.weather[biome] == Weather.SANDSTORM) s.counters["storm_days"] = s.counter("storm_days") + 1
 
         // --- camels
         val weather = (if (traveling) biome else here?.biome)?.let { s.weather[it] } ?: Weather.CLEAR
@@ -520,6 +521,7 @@ object Engine {
         if (qty > Markets.available(s, m, mg)) return ActionResult.fail("لا يوجد في السوق ما يكفي.", "The market doesn't have that many.")
         val cost = Markets.quoteBuy(s, m, mg, qty, goodSpread(s, good))
         if (cost > s.caravan.gold) return ActionResult.fail("لا تكفي الدنانير.", "Not enough dinars.")
+        if (cost.toDouble() / qty < db.good(good).basePrice * 0.5) s.counters["bargains"] = s.counter("bargains") + 1
         s.caravan.gold -= cost
         mg.stock -= qty
         val lot = s.caravan.cargo.getOrPut(good) { CargoLot(0, 0.0) }
@@ -667,7 +669,7 @@ object Engine {
         s.counters["spend_camels"] = s.counter("spend_camels") + price
         m.camelsForSale.remove(breed)
         s.caravan.camels.add(Camel(s.caravan.nextCamelId++, breed, s.rngWorld.nextInt(qafila.content.base.CAMEL_NAMES.size), 90.0))
-        if (s.caravan.camels.size >= 10) s.counters["max_camels"] = max(s.counter("max_camels"), s.caravan.camels.size)
+        s.counters["max_camels"] = max(s.counter("max_camels"), s.caravan.camels.size)
         return ActionResult.OK
     }
 
@@ -700,6 +702,7 @@ object Engine {
         s.counters["spend_hire"] = s.counter("spend_hire") + cost
         m.crewForHire.remove(crewId)
         s.caravan.crew.add(CrewMember(crewId, morale = 70.0, joinedDay = s.day))
+        s.counters["max_crew"] = max(s.counter("max_crew"), s.caravan.crew.size)
         s.log(L("انضم {n} إلى القافلة.", "{n} joined the caravan.").fill("n" to Names.crew(crewId)), LogKind.GOOD)
         return ActionResult.OK
     }
@@ -787,7 +790,10 @@ object Engine {
         if (a <= 0) return ActionResult.fail("لا شيء لتسديده.", "Nothing to repay.")
         s.caravan.gold -= a
         s.caravan.debt -= a
-        if (s.caravan.debt == 0) s.reputation["money_changers"] = (s.reputation["money_changers"] ?: 0) + 3
+        if (s.caravan.debt == 0) {
+            s.reputation["money_changers"] = (s.reputation["money_changers"] ?: 0) + 3
+            s.counters["loan_repaid"] = s.counter("loan_repaid") + 1
+        }
         return ActionResult.OK
     }
 

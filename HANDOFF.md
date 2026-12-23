@@ -1,9 +1,9 @@
 # HANDOFF — «قافلة: دروب الجزيرة»
 
 ## Exact state (latest checkpoint)
-- Phases 1–4 complete and committed on `claude/gracious-sagan-y759rp`.
+- Phases 1–6 complete and committed on `claude/gracious-sagan-y759rp`.
 - Content: 252 events, 40 crew (+stories), 80 items, 30 enemies, 60 contract templates, 40 goods, 12 factions,
-  8 caravans, 10 modifiers. Achievements (2 of 40) and tutorial (1 of 20 steps) are Phase 6 work.
+  8 caravans, 10 modifiers, 40 achievements, 20-step tutorial, 4 regions.
 - All content workstreams are merged or superseded; their worktrees under `.claude/worktrees/` can be deleted.
 
 ## Build / run
@@ -18,11 +18,11 @@ Android SDK: `local.properties` → `sdk.dir=/opt/android-sdk` (platform 36, bui
 If Gradle reports "Could not find …" for a Maven Central artifact, rerun with `--refresh-dependencies` (proxy
 returns spurious 404s; mirrors are configured).
 
-## Next phase: 5 — Presentation
-Art pass per biome/time of day, journey/market/sandstorm animations, synthesized audio bank (SynthBank is a
-minimal stub), gamepad button hints, RTL polish, accessibility. Then 6 (40 achievements, 20-step tutorial,
-unlock shop UI exists), 7 (balance by simulation — the economy currently grows too slowly for the grand
-contract; see BUILD_LOG money flow), 8 (release pack).
+## Next phase: 7 — Balance by simulation
+Run `./gradlew :engine:runSim --args="runs=10000 out=balance/report.md"`. Current state: bots rarely complete the
+grand contract because net growth ≈ 0 (see Checkpoint 4 money flow). Levers: grand-contract size/fee per
+difficulty, supply prices, wages, bot gear spending, contract rewards, event frequency (~36/run), market depth.
+Targets: greedy bot ≥50% wins on easy, 20–35% on normal; random bot ~0%. Then Phase 8 (release pack).
 
 ## Open risks
 - Balance is early: greedy bot ≈20% wins on easy, ≈5% normal; thirst/hunger still common bot deaths.
