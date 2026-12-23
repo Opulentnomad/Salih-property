@@ -54,6 +54,10 @@ class Profile(
     val history: MutableList<RunSummary> = mutableListOf(),
     val lifetime: Lifetime = Lifetime(),
     var tutorialDone: Boolean = false,
+    /** first-launch introduction completed */
+    var onboardingDone: Boolean = false,
+    /** first-time tips already shown */
+    val tipsSeen: MutableSet<String> = linkedSetOf(),
     val dailyBest: MutableMap<String, Int> = linkedMapOf(),
     val eventsSeen: MutableSet<String> = linkedSetOf(),
     /** New Game+ */

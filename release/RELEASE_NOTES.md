@@ -1,4 +1,9 @@
-# Qafila 0.10.1 — test builds (not published)
+# Qafila 0.10.3 — test builds (not published)
+
+New in 0.10.3: a first-launch introduction (language, text size, seven illustrated pages, then the guided season),
+the Caravan Guide (17 topics explaining every system, with tables built from the game's own data, opened from
+the menu, the pause menu and a "?" on every screen) and first-time tips. Fixed a freeze on phone-sized screens
+(New Season) and screens cut off on phones.
 
 Fixed in 0.10.1 (code review): a soft-lock when overloaded away from a market (new Caravan → Load tab),
 unsafe mod-pack import, silent overwrite on season import, lost saves under load, crashes when continuing a daily
@@ -12,9 +17,9 @@ seeds now produce bit-identical seasons on every platform (JVM/native verified).
 
 | File | What it is |
 |---|---|
-| `Qafila-0.10.1-android-release-test.apk` | Android, R8-minified release build, **signed with the debug key** for sideloading tests (minSdk 26, targetSdk 36, landscape). |
-| `Qafila-0.10.1-android-release-test.aab` | Android App Bundle of the same build, debug-signed. Re-sign with the [OWNER] upload key before any store upload. |
-| `Qafila-0.10.1-windows-x64-portable.zip` | Windows 10/11 x64 portable build: unzip anywhere and run `Qafila.bat`. Bundles Eclipse Temurin JRE 21.0.13.1 (SHA-256 verified against Adoptium) and Skia's Windows natives. Saves go to `%APPDATA%\Qafila`. |
+| `Qafila-0.10.3-android-release-test.apk` | Android, R8-minified release build, **signed with the debug key** for sideloading tests (minSdk 26, targetSdk 36, landscape). |
+| `Qafila-0.10.3-android-release-test.aab` | Android App Bundle of the same build, debug-signed. Re-sign with the [OWNER] upload key before any store upload. |
+| `Qafila-0.10.3-windows-x64-portable.zip` | Windows 10/11 x64 portable build: unzip anywhere and run `Qafila.bat`. Bundles Eclipse Temurin JRE 21.0.13.1 (SHA-256 verified against Adoptium) and Skia's Windows natives. Saves go to `%APPDATA%\Qafila`. |
 | `SHA256SUMS` | Checksums of the files above. |
 
 Installers (`.msi` / `.exe`) are produced on a Windows machine with `./gradlew :composeApp:packageMsi` or

@@ -295,6 +295,11 @@ fun SettingsBody(app: AppState, first: FocusRequester? = null) {
     QButton(if (st.muted) t(L("الصوت مكتوم — تشغيل", "Muted — unmute")) else t(L("كتم الصوت", "Mute all")), { app.updateSettings { it.copy(muted = !it.muted) } }, Modifier.fillMaxWidth().padding(2.dp), small = true, selected = st.muted)
     SectionTitle(t(L("العرض والراحة", "Display & comfort")))
     QButton("${if (st.reducedMotion) "◆" else "◇"} ${t(S.reducedMotion)}", { app.updateSettings { it.copy(reducedMotion = !it.reducedMotion) } }, Modifier.fillMaxWidth().padding(2.dp), small = true, selected = st.reducedMotion)
+    QButton("${if (st.showTips) "◆" else "◇"} ${t(L("تلميحات المرة الأولى", "First-time tips"))}", { app.updateSettings { it.copy(showTips = !it.showTips) } }, Modifier.fillMaxWidth().padding(2.dp), small = true, selected = st.showTips)
+    Row {
+        QButton(t(L("أعد عرض التعريف", "Replay the introduction")), { app.session = null; app.gamePanel = GamePanel.NONE; app.screen = Screen.Onboarding }, Modifier.weight(1f).padding(2.dp), small = true)
+        QButton(t(L("أعد التلميحات", "Reset tips")), { app.profile.tipsSeen.clear(); app.saveProfile(); app.updateSettings { it.copy(showTips = true) }; app.toast = L("ستظهر التلميحات من جديد.", "Tips will show again.") }, Modifier.weight(1f).padding(2.dp), small = true)
+    }
     QButton("${if (st.arabicDigits) "◆" else "◇"} ${t(S.arabicDigits)}", { app.updateSettings { it.copy(arabicDigits = !it.arabicDigits) } }, Modifier.fillMaxWidth().padding(2.dp), small = true, selected = st.arabicDigits)
     Row {
         val labels = listOf(L("حركة الخلفية: إيقاف", "Ambient motion: off"), L("حركة الخلفية: خفيفة", "Ambient motion: low"), L("حركة الخلفية: كاملة", "Ambient motion: full"))

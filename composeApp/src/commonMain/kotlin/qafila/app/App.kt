@@ -39,6 +39,7 @@ fun QafilaApp(app: AppState) {
         LocalReducedMotion provides st.reducedMotion,
         LocalArabicDigits provides st.arabicDigits,
         LocalAmbientLevel provides st.ambientAnim,
+        LocalOpenGuide provides { topic: String -> app.guideTopic = topic },
         LocalLayoutDirection provides if (st.lang == Lang.AR) LayoutDirection.Rtl else LayoutDirection.Ltr,
     ) {
         app.focusManager = LocalFocusManager.current
@@ -57,7 +58,9 @@ fun QafilaApp(app: AppState) {
                 Screen.Records -> RecordsScreen(app)
                 Screen.Credits -> CreditsScreen(app)
                 Screen.Challenges -> ChallengesScreen(app)
+                Screen.Onboarding -> OnboardingScreen(app)
             }
+            GuideOverlay(app)
             PadHints(Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 40.dp))
             app.toast?.let { msg ->
                 LaunchedEffect(msg) { delay(3500); app.toast = null }
@@ -128,6 +131,8 @@ fun TitleScreen(app: AppState) {
                 QButton(t(S.daily), { app.screen = Screen.NewRun(true) }, Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
                 QButton(t(S.tutorial), { app.startTutorial() }, Modifier.fillMaxWidth())
+                Spacer(Modifier.height(8.dp))
+                QButton(t(qafila.core.L("دليل القافلة", "Caravan Guide")), { app.guideTopic = "basics" }, Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
                 QButton(t(qafila.core.L("سلّم التحديات", "Challenge Ladder")), { app.screen = Screen.Challenges }, Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))

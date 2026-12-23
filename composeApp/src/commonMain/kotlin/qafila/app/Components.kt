@@ -220,14 +220,18 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     }
 }
 
+/** Opens a page of the Caravan Guide (provided at the app root). */
+val LocalOpenGuide = staticCompositionLocalOf<(String) -> Unit> { {} }
+
 /** Full-screen modal layer with a title bar; Back/Esc/B closes it. */
 @Composable
-fun Overlay(title: String, onClose: (() -> Unit)?, wide: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
+fun Overlay(title: String, onClose: (() -> Unit)?, wide: Boolean = true, help: String? = null, content: @Composable ColumnScope.() -> Unit) {
     if (onClose != null) BackHandlerQ { onClose() }
     Box(Modifier.fillMaxSize().background(Color(0xCC0B0907)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}, contentAlignment = Alignment.Center) {
         Panel(Modifier.fillMaxWidth(if (wide) 0.96f else 0.7f).fillMaxHeight(0.94f), padding = 16.dp) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Txt(title, Type.title(24f), Modifier.weight(1f))
+                if (help != null) { val open = LocalOpenGuide.current; QButton(t(qafila.core.L("؟", "?")), { open(help) }, small = true); Spacer(Modifier.width(6.dp)) }
                 if (onClose != null) QButton(t(S.close), onClose, small = true)
             }
             PatternBand(Modifier.fillMaxWidth().padding(vertical = 6.dp).height(10.dp))

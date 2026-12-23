@@ -40,6 +40,7 @@ data class Settings(
     val keys: Map<String, Long> = emptyMap(),
     val lastSlot: Int = 1,
     val enabledMods: Set<String> = emptySet(),
+    val showTips: Boolean = true,
 )
 
 sealed class Screen {
@@ -51,6 +52,7 @@ sealed class Screen {
     data object Records : Screen()
     data object Credits : Screen()
     data object Challenges : Screen()
+    data object Onboarding : Screen()
     data class Slots(val pending: qafila.state.RunConfig? = null) : Screen()
 }
 
@@ -151,7 +153,10 @@ class AppState(val platform: Platform) {
         private set
     var profile: Profile = loadProfile()
     var profileRev by mutableStateOf(0)
-    var screen by mutableStateOf<Screen>(Screen.Title)
+    var screen by mutableStateOf<Screen>(if (profile.onboardingDone) Screen.Title else Screen.Onboarding)
+    /** open guide page (null = closed); the guide can be opened from any screen */
+    var guideTopic by mutableStateOf<String?>(null)
+    var onboardingPage by mutableStateOf(0)
     var session by mutableStateOf<GameSession?>(null)
     var toast by mutableStateOf<L?>(null)
     var gamePanel by mutableStateOf(GamePanel.NONE)

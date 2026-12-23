@@ -61,6 +61,14 @@ fun main(args: Array<String>) {
         }
     }
 
+    // first launch: the introduction
+    if (opts["onboarding"] != "no") {
+        app.screen = Screen.Onboarding
+        for (i in listOf(0, 1, 2, 4, 6, 8)) { app.onboardingPage = i; shot("00_onboarding_$i") }
+    }
+    app.profile.onboardingDone = true
+    app.updateSettings { it.copy(showTips = false) }
+    app.screen = Screen.Title
     shot("01_title")
     app.screen = Screen.NewRun(false); shot("02_new_season")
     val cfg = app.newConfig(opts["seed"] ?: "SHOWCASE", Difficulty.NORMAL, opts["caravan"] ?: "peddler", emptyList(), region = opts["region"] ?: "peninsula")
@@ -88,6 +96,13 @@ fun main(args: Array<String>) {
     app.screen = Screen.Summary; shot("10_summary")
     app.screen = Screen.Records; shot("11_records")
     app.startTutorial(); app.gamePanel = GamePanel.NONE; shot("12_tutorial")
+    // the Caravan Guide and a first-time tip
+    app.screen = Screen.Title
+    for (topic in listOf("basics", "map", "combat")) { app.guideTopic = topic; shot("13_guide_$topic") }
+    app.guideTopic = null
+    app.updateSettings { it.copy(showTips = true) }
+    app.startRun(app.createState(app.newConfig("TIPS", Difficulty.NORMAL, "peddler", emptyList())), 2)
+    app.gamePanel = GamePanel.MARKET; shot("14_tip_market")
     println("day=${session.state.day} result=${session.state.result?.reason}")
     kotlin.system.exitProcess(0)
 }

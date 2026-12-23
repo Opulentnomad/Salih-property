@@ -23,6 +23,7 @@ codebase. Fully offline — no accounts, ads, purchases or tracking.
   history and statistics, 20-step interactive tutorial.
 - Procedural vector art, synthesised audio and maqam music, gamepad-first navigation (ROG Ally X via XInput),
   remappable keys, text scaling, reduced motion, colour-blind-safe price markers.
+- Onboarding: first-launch introduction, the Caravan Guide (17 topics, "?" on every screen) and first-time tips.
 - Mods: JSON content packs (goods, events, items, enemies, crew) with a validator — see `docs/MODDING.md`.
 
 ## Controls

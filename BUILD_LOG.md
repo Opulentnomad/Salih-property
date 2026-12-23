@@ -272,3 +272,18 @@ event/encounter illustrations scale with screen height.
 - History then rewritten (on request) with `git lfs migrate import` for this branch only (`main` untouched):
   27 commits, identical code and messages in every commit, all 9 release binaries (0.9.0, 0.10.0, 0.10.1)
   became LFS objects (271 MB uploaded); force-pushed with lease. Fresh-clone history: ~270 MB → 11 MB.
+
+## Onboarding, Caravan Guide, first-time tips — v0.10.3
+- **Phone freeze fixed**: at phone size (~873×393 dp) a squeezed `PatternBand` had height 0, so its star loop
+  stepped by 0 forever — the New Season screen froze and native memory grew without bound (13 GB in the
+  renderer). Same guard for zero-size landscape canvases. Found by rendering every screen at phone size.
+- Phone layout: New Season settings scroll with a pinned Start button; title menu and event choices scroll.
+- **First-launch introduction**: language and text size, seven illustrated pages (goal, trade, survival, crew,
+  dangers, after the season), then: guided season (recommended), normal season, the guide, or the menu.
+  Replayable from Settings.
+- **Caravan Guide**: 17 topics covering every system; terrain, weather, breeds, roles, seasons, difficulties,
+  standing, check odds, intents and moves are generated from game data. Opened from the title, the pause menu,
+  a "?" on every game screen, and from tips.
+- **First-time tips** (15): event, encounter, market, caravan, contracts, journal, low water, overload, sea lanes,
+  pearl bed, Great Market, debt, contraband, low morale, rival. Remembered per profile; switch in Settings.
+- Verified by rendering all screens at phone size (Arabic) and desktop size (English); all tests green.

@@ -33,7 +33,7 @@ fun MarketOverlay(app: AppState, session: GameSession, onClose: () -> Unit) {
     val db = Content.db
     val market = Engine.market(s) ?: run { onClose(); return }
     val first = remember { FocusRequester() }
-    Overlay("${t(S.market)} — ${t(Names.node(s, s.caravan.node))}", onClose) {
+    Overlay("${t(S.market)} — ${t(Names.node(s, s.caravan.node))}", onClose, help = "market") {
         MarketBustle(s.caravan.node.toLong() * 31 + s.map.geoSeed, session.rev)
         Spacer(Modifier.height(6.dp))
         Row(Modifier.weight(1f)) {
@@ -187,7 +187,7 @@ fun CaravanOverlay(app: AppState, session: GameSession, onClose: () -> Unit) {
     val s = session.observe()
     val db = Content.db
     var tab by remember { mutableStateOf(0) }
-    Overlay(t(S.caravan), onClose) {
+    Overlay(t(S.caravan), onClose, help = "crew") {
         val overloaded = Calc.loadRatio(s) > qafila.sim.Engine.MAX_LOAD
         Tabs(listOf(t(S.crew), t(S.camels), t(S.items), t(S.skills), (if (overloaded) "⚠ " else "") + t(L("الحمولة", "Load"))), tab) { tab = it }
         ScrollCol(Modifier.weight(1f)) {
@@ -260,7 +260,7 @@ fun CaravanOverlay(app: AppState, session: GameSession, onClose: () -> Unit) {
 fun ContractsOverlay(app: AppState, session: GameSession, onClose: () -> Unit) {
     val s = session.observe()
     val db = Content.db
-    Overlay(t(S.contracts), onClose) {
+    Overlay(t(S.contracts), onClose, help = "contracts") {
         ScrollCol(Modifier.weight(1f)) {
             Panel(Modifier.fillMaxWidth(), padding = 10.dp) {
                 Txt(t(S.grand), Type.title(18f))
@@ -315,7 +315,7 @@ fun HallOverlay(app: AppState, session: GameSession, onClose: () -> Unit) {
     val db = Content.db
     val m = Engine.market(s)
     val svc = Engine.services(s)
-    Overlay(t(S.hall), onClose) {
+    Overlay(t(S.hall), onClose, help = "crew") {
         ScrollCol(Modifier.weight(1f)) {
             if (Service.HIRE in svc && m != null) {
                 SectionTitle(t(L("رجال يطلبون العمل", "People looking for work")))
@@ -379,7 +379,7 @@ fun OutfitterOverlay(app: AppState, session: GameSession, onClose: () -> Unit) {
     val s = session.observe()
     val db = Content.db
     val m = Engine.market(s) ?: run { onClose(); return }
-    Overlay(t(S.outfitter), onClose) {
+    Overlay(t(S.outfitter), onClose, help = "camels") {
         ScrollCol(Modifier.weight(1f)) {
             if (m.itemsForSale.isEmpty()) Txt(t(S.nothingHere), Type.body(13f))
             for (id in m.itemsForSale.toList()) {
@@ -414,7 +414,7 @@ fun JournalOverlay(app: AppState, session: GameSession, onClose: () -> Unit) {
     val s = session.observe()
     val db = Content.db
     var tab by remember { mutableStateOf(0) }
-    Overlay(t(S.journal), onClose) {
+    Overlay(t(S.journal), onClose, help = "factions") {
         Tabs(listOf(t(S.log), t(S.rumors), t(S.prices), t(S.factions), t(S.rival)), tab) { tab = it }
         ScrollCol(Modifier.weight(1f)) {
             when (tab) {
@@ -470,6 +470,7 @@ fun PauseMenu(app: AppState, session: GameSession, onClose: () -> Unit) {
             if (showSettings) { SettingsBody(app, first); QButton(t(S.back), { showSettings = false }, Modifier.fillMaxWidth()); return@ScrollCol }
             QButton(t(S.continueL), onClose, Modifier.fillMaxWidth().padding(3.dp), primary = true, focusRequester = first)
             QButton(t(S.settings), { showSettings = true }, Modifier.fillMaxWidth().padding(3.dp))
+            QButton(t(L("دليل القافلة", "Caravan Guide")), { app.guideTopic = "basics" }, Modifier.fillMaxWidth().padding(3.dp))
             QButton(t(S.export), {
                 val text = app.saves.encode(session.state)
                 app.platform.exportText("qafila-${session.state.config.seedText}-day${session.state.day}.qafila", text) { ok ->
