@@ -6,6 +6,8 @@ import qafila.content.Service
 import qafila.core.Rng
 import qafila.model.NodeKind
 import qafila.state.*
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -51,7 +53,7 @@ object Markets {
     fun midAt(g: GoodDef, stock: Double, size: Double, shock: Double): Double {
         val r = max(MIN_RATIO, stock / (g.refStock * max(0.3, size)))
         val p = g.basePrice * r.pow(-g.elasticity) * shock
-        return p.coerceIn(g.basePrice * 0.22, g.basePrice * 4.5)
+        return p.coerceIn(max(1.2, g.basePrice * 0.22), g.basePrice * 4.5)
     }
 
     fun sizeOf(s: GameState, market: Market): Double = db.archetype(s.map.nodes[market.node].archetype).size
@@ -59,35 +61,37 @@ object Markets {
     fun mid(s: GameState, market: Market, mg: MarketGood): Double =
         midAt(db.good(mg.good), mg.stock, sizeOf(s, market), mg.shockMul)
 
+    /** Price of the next unit bought (evaluated at the unit's midpoint stock, rounded up). */
     fun unitBuy(s: GameState, market: Market, mg: MarketGood, spread: Double): Int =
-        max(1, (mid(s, market, mg) * (1 + spread / 2)).roundToInt())
+        max(1, ceil(midAt(db.good(mg.good), mg.stock - 0.5, sizeOf(s, market), mg.shockMul) * (1 + spread / 2)).toInt())
 
+    /** Price of the next unit sold (midpoint stock, rounded down). */
     fun unitSell(s: GameState, market: Market, mg: MarketGood, spread: Double): Int =
-        max(1, (mid(s, market, mg) * (1 - spread / 2)).roundToInt())
+        max(1, floor(midAt(db.good(mg.good), mg.stock + 0.5, sizeOf(s, market), mg.shockMul) * (1 - spread / 2)).toInt())
 
     /** Total cost to buy qty units, walking the price up unit by unit. */
     fun quoteBuy(s: GameState, market: Market, mg: MarketGood, qty: Int, spread: Double): Int {
         val g = db.good(mg.good)
         val size = sizeOf(s, market)
-        var stock = mg.stock
+        var stock = mg.stock - 0.5
         var total = 0.0
         repeat(qty) {
-            total += max(1.0, midAt(g, stock, size, mg.shockMul) * (1 + spread / 2))
+            total += midAt(g, stock, size, mg.shockMul) * (1 + spread / 2)
             stock -= 1.0
         }
-        return total.roundToInt()
+        return ceil(total).toInt()
     }
 
     fun quoteSell(s: GameState, market: Market, mg: MarketGood, qty: Int, spread: Double): Int {
         val g = db.good(mg.good)
         val size = sizeOf(s, market)
-        var stock = mg.stock
+        var stock = mg.stock + 0.5
         var total = 0.0
         repeat(qty) {
-            total += max(1.0, midAt(g, stock, size, mg.shockMul) * (1 - spread / 2))
+            total += midAt(g, stock, size, mg.shockMul) * (1 - spread / 2)
             stock += 1.0
         }
-        return total.roundToInt()
+        return floor(total).toInt()
     }
 
     /** Units physically available to buy (markets never sell below a small floor). */

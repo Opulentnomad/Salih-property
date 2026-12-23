@@ -116,7 +116,7 @@ object Calc {
         return max(cargoWeight(s) / cap, cargoVolume(s) / max(1.0, volumeCapacity(s)))
     }
 
-    fun maxWater(s: GameState): Double = 20.0 + 14.0 * s.caravan.camels.size + stat(s, Stat.WATER_CAPACITY)
+    fun maxWater(s: GameState): Double = 24.0 + 18.0 * s.caravan.camels.size + stat(s, Stat.WATER_CAPACITY)
 
     fun people(s: GameState): Int = s.caravan.crew.size + 1 + s.contracts.count { it.status == ContractStatus.ACTIVE && it.kind == qafila.content.ContractKind.ESCORT }
 
@@ -144,7 +144,7 @@ object Calc {
     /** Map units per day on a route. */
     fun speed(s: GameState, route: Route): Double {
         val camels = s.caravan.camels
-        if (camels.isEmpty()) return 18.0
+        if (camels.isEmpty()) return 30.0
         var slowest = 9.0
         var avgHealth = 0.0
         for (c in camels) {
@@ -158,7 +158,7 @@ object Calc {
         val loadFactor = if (load <= 1.0) 1.0 else max(0.3, 1.0 - (load - 1.0) * 1.6)
         val healthFactor = 0.6 + 0.4 * (avgHealth / 100.0)
         val nav = 1.0 + 0.03 * max(0, skill(s, Skill.NAVIGATION) - 2)
-        return 44.0 * route.biome.speed * weather.speed * slowest * loadFactor * healthFactor * nav * pct(s, Stat.SPEED_PCT)
+        return 92.0 * route.biome.speed * weather.speed * slowest * loadFactor * healthFactor * nav * pct(s, Stat.SPEED_PCT)
     }
 
     fun travelDays(s: GameState, route: Route): Int = kotlin.math.ceil(route.length / speed(s, route)).toInt().coerceAtLeast(1)

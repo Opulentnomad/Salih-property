@@ -183,6 +183,13 @@ object Engine {
         }
         s.log(L("وصلت القافلة إلى {n}.", "The caravan reached {n}.").fill("n" to Names.node(s, node.id)), LogKind.TRAVEL)
         s.markets[node.id]?.let { s.knownPrices[node.id] = Markets.snapshot(s, it, KnowledgeSource.VISITED) }
+        // traders here bring word of neighbouring markets
+        for (r in s.map.routesFrom(node.id)) {
+            val o = r.other(node.id)
+            val m = s.markets[o] ?: continue
+            val known = s.knownPrices[o]
+            if (known == null || s.day - known.day > 6) s.knownPrices[o] = Markets.snapshot(s, m, KnowledgeSource.RUMOR)
+        }
         Contracts.refreshBoard(s, node.id)
         Contracts.onArrival(s)
         if (s.rival.node == node.id && s.rival.route < 0) {
@@ -219,7 +226,9 @@ object Engine {
         if (!traveling && Service.WATER in svc) {
             val price = Markets.waterPrice(s, market)
             val cost = (waterNeed * price).roundToInt()
-            if (cost <= c.gold) c.gold -= cost else consumeWater(s, waterNeed)
+            if (cost <= c.gold) c.gold -= cost
+            else if (c.water >= waterNeed) c.water -= waterNeed
+            else charity(s, here)
             c.thirstDays = 0
         } else consumeWater(s, waterNeed)
 
@@ -227,7 +236,9 @@ object Engine {
         val foodNeed = Calc.foodPerDay(s)
         if (!traveling && Service.FOOD in svc && market != null) {
             val cost = (foodNeed * market.foodPrice).roundToInt()
-            if (cost <= c.gold) { c.gold -= cost; c.hungerDays = 0 } else consumeFood(s, foodNeed)
+            if (cost <= c.gold) { c.gold -= cost; c.hungerDays = 0 }
+            else if (c.food >= foodNeed) { c.food -= foodNeed; c.hungerDays = 0 }
+            else { charity(s, here); c.hungerDays = 0 }
         } else consumeFood(s, foodNeed)
 
         // --- spoilage & breakage
@@ -326,6 +337,15 @@ object Engine {
         checkEnd(s)
     }
 
+    /** Hospitality: a town never lets travellers die of thirst or hunger, but people talk. */
+    private fun charity(s: GameState, here: MapNode?) {
+        if (s.counter("charity_day") == s.day) return
+        s.counters["charity_day"] = s.day
+        s.counters["charity"] = s.counter("charity") + 1
+        here?.faction?.let { f -> s.reputation[f] = ((s.reputation[f] ?: 0) - 1).coerceAtLeast(-100) }
+        if (s.counter("charity") % 5 == 1) s.log(L("أطعمك أهل البلد وسقوك كرمًا، لكن الألسن تتحدث عن تاجر معدم.", "The townsfolk fed and watered you out of kindness, but tongues wag about a penniless merchant."), LogKind.WARN)
+    }
+
     private fun consumeWater(s: GameState, need: Double) {
         val c = s.caravan
         if (c.water >= need) {
@@ -333,6 +353,15 @@ object Engine {
             c.thirstDays = 0
         } else {
             c.water = 0.0
+            // the guide searches for seeps, rock pools and dew traps
+            val p = 0.12 + 0.07 * Calc.skill(s, Skill.NAVIGATION) + 0.1 * Calc.stat(s, Stat.FORAGE)
+            if (s.rngWorld.chance(p.coerceAtMost(0.7))) {
+                val found = s.rngWorld.range(6, 14) + Calc.stat(s, Stat.FORAGE).roundToInt() * 3
+                c.water += found
+                s.log(L("عثر الدليل على ماء في شقوق الصخر: +{n}.", "Your guide found water in the rock cracks: +{n}.").fillRaw("n" to "$found"), LogKind.GOOD)
+                c.thirstDays = 0
+                return
+            }
             c.thirstDays++
             if (c.thirstDays == 1) s.log(L("نفد الماء! القافلة تعطش.", "The water is gone! The caravan thirsts."), LogKind.WARN)
         }
@@ -400,6 +429,12 @@ object Engine {
         if (c.thirstDays >= 5) { Scoring.finish(s, EndReason.THIRST); return }
         if (c.hungerDays >= 14) { Scoring.finish(s, EndReason.STARVATION); return }
         if (c.camels.isEmpty() && c.gold < 55 && cargoValue(s) < 60) { Scoring.finish(s, EndReason.CARAVAN_LOST); return }
+        // destitution: nothing left to trade with for ten days
+        if (s.journey == null) {
+            val destitute = c.gold < 15 && cargoValue(s) < 25 && Calc.camelValue(s) < 70
+            if (destitute) s.counters["destitute"] = s.counter("destitute") + 1 else s.counters.remove("destitute")
+            if (s.counter("destitute") >= 10) { Scoring.finish(s, EndReason.BANKRUPT); return }
+        }
         if (c.debt > 0) {
             val assets = c.gold + cargoValue(s) + Calc.camelValue(s)
             if (c.debt > 400 + assets || s.counter("debt_days") > 45) { Scoring.finish(s, EndReason.BANKRUPT); return }

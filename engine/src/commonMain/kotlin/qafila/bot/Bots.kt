@@ -178,6 +178,23 @@ class TraderBot(private val kind: BotKind, private val rng: Rng) : Bot {
         if (c.debt > 0 && svc.contains(Service.MONEYLENDER) && c.gold > c.debt + 200) return Action.Repay(c.debt)
         // 4. heal if needed
         if (svc.contains(Service.HEALER) && Engine.healCost(s) in 1..(c.gold / 6) && (c.crew.any { it.wounded > 0 } || c.leaderHealth < 60)) return Action.Heal
+        // 4b. emergency: raise cash for supplies by selling anything sellable, then camels
+        val needCash = supplyCost(s) + Calc.wagesPerWeek(s)
+        if (c.gold < needCash) {
+            if (m != null) {
+                val lot = c.cargo.entries.filter { it.value.contract < 0 && it.value.qty > 0 && m.find(it.key) != null }
+                    .maxByOrNull { Engine.unitSell(s, it.key) * it.value.qty }
+                if (lot != null) {
+                    val need = needCash - c.gold
+                    var q = 1
+                    while (q < lot.value.qty && Engine.sellQuote(s, lot.key, q) < need) q++
+                    return Action.Sell(lot.key, q)
+                }
+            }
+            if (c.camels.size > 2 && (svc.contains(Service.CAMELS) || svc.contains(Service.MARKET)) && Calc.loadRatio(s) < 0.5) {
+                return Action.SellCamel(c.camels.minBy { it.health }.id)
+            }
+        }
         // 5. sell
         if (m != null) {
             for ((g, lot) in c.cargo.toList()) {
@@ -220,7 +237,7 @@ class TraderBot(private val kind: BotKind, private val rng: Rng) : Bot {
             if (cheapest != null && Calc.loadRatio(s) > 0.0 && c.gold > reserve + Engine.camelPrice(s, cheapest) * 3 && c.camels.size < 4 + c.gold / 500) return Action.BuyCamel(cheapest)
         }
         // 8. hire missing key roles
-        if (svc.contains(Service.HIRE) && m != null && c.crew.size < 5 && c.gold > reserve(s) + 300) {
+        if (svc.contains(Service.HIRE) && m != null && c.crew.size < minOf(5, c.camels.size + 1) && c.gold > reserve(s) + 300) {
             val want = listOf(Role.GUIDE, Role.GUARD, Role.COOK, Role.NEGOTIATOR)
             for (r in want) if (!Calc.hasRole(s, r)) {
                 m.crewForHire.firstOrNull { db.crewById[it]?.role == r }?.let { return Action.Hire(it) }
@@ -264,7 +281,15 @@ class TraderBot(private val kind: BotKind, private val rng: Rng) : Bot {
         return lo
     }
 
-    private fun reserve(s: GameState): Int = Calc.wagesPerWeek(s) * 2 + 60 + (if (kind == BotKind.CAUTIOUS) 120 else 0)
+    private fun reserve(s: GameState): Int = Calc.wagesPerWeek(s) * 2 + supplyCost(s) * 2 + 40 + (if (kind == BotKind.CAUTIOUS) 120 else 0)
+
+    /** Cost of water and food for a typical 4-day leg at local prices. */
+    private fun supplyCost(s: GameState): Int {
+        val m = Engine.market(s)
+        val water = Calc.waterPerDay(s, Biome.SAND, true) * 4 * (if (Engine.services(s).contains(Service.WATER)) Engine.waterUnitPrice(s).coerceAtMost(3.0) else 0.0)
+        val food = Calc.foodPerDay(s) * 4 * (m?.foodPrice ?: 1.5)
+        return (water + food).roundToInt() + 5
+    }
 
     private fun grandKeep(s: GameState, g: String): Int {
         val need = s.grand.goods[g] ?: return 0
@@ -329,12 +354,42 @@ class TraderBot(private val kind: BotKind, private val rng: Rng) : Bot {
             plannedGood = bestGood
             return Action.Buy(bestGood, bestQty)
         }
+        // speculative: obviously cheap goods, modest quantity
+        if (kind != BotKind.CAUTIOUS && Calc.loadRatio(s) < 0.6) {
+            val cheap = m.goods.filter { mg ->
+                val g = db.goodById[mg.good] ?: return@filter false
+                g.restrictedBy.isEmpty() && g.category != GoodCategory.ANIMAL && Engine.unitBuy(s, g.id) < g.basePrice * 0.62
+            }.minByOrNull { Engine.unitBuy(s, it.good).toDouble() / db.good(it.good).basePrice }
+            if (cheap != null) {
+                val g = db.good(cheap.good)
+                val budget = (c.gold - reserve) * 0.4
+                val q = min(Engine.maxBuy(s, g.id), (budget / max(1, Engine.unitBuy(s, g.id))).toInt()).coerceAtMost(if (g.basePrice > 60) 6 else 40)
+                if (q >= 3) return Action.Buy(g.id, q)
+            }
+        }
         return null
     }
 
+    private var routeKey = ""
+    private var routeCached: Int? = null
+
     private fun chooseRoute(s: GameState): Int? {
+        val key = "${s.day}:${s.caravan.node}:$plannedDest:${s.contracts.count { it.status == ContractStatus.ACTIVE }}"
+        if (key == routeKey) return routeCached
+        routeKey = key
+        routeCached = chooseRouteFresh(s)
+        return routeCached
+    }
+
+    private fun waterable(s: GameState, r: Route): Boolean {
+        val days = Calc.travelDays(s, r) + 1
+        return Calc.waterPerDay(s, r.biome, true) * days * 1.15 <= Calc.maxWater(s)
+    }
+
+    private fun chooseRouteFresh(s: GameState): Int? {
         val here = s.caravan.node
-        val routes = s.map.routesFrom(here).filter { s.map.nodes[it.other(here)].known || true }
+        val all = s.map.routesFrom(here)
+        val routes = all.filter { waterable(s, it) }.ifEmpty { all }
         if (routes.isEmpty()) return null
         // destination preference
         val grandReady = s.grand.goods.all { (g, q) -> (s.grand.delivered[g] ?: 0) + (s.caravan.cargo[g]?.qty ?: 0) >= q }
@@ -350,7 +405,7 @@ class TraderBot(private val kind: BotKind, private val rng: Rng) : Bot {
             val path = s.map.path(here, target)
             if (path.size >= 2) {
                 val r = s.map.routeBetween(path[0], path[1])
-                if (r != null && (kind != BotKind.CAUTIOUS || r.danger <= 7)) return r.id
+                if (r != null && (kind != BotKind.CAUTIOUS || r.danger <= 7) && r in routes) return r.id
             }
         }
         if (plannedDest == here) plannedDest = -1

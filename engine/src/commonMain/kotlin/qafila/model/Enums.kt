@@ -3,7 +3,7 @@ package qafila.model
 import qafila.core.L
 
 enum class Biome(val label: L, val speed: Double, val waterUse: Double, val danger: Int) {
-    SAND(L("نفود", "Sand Sea"), 0.72, 1.35, 3),
+    SAND(L("نفود", "Sand Sea"), 0.72, 1.25, 3),
     GRAVEL(L("حماد", "Gravel Plain"), 1.0, 1.1, 2),
     MOUNTAIN(L("سراة", "Highlands"), 0.62, 0.9, 3),
     COAST(L("ساحل", "Coast"), 0.92, 1.0, 2),
@@ -30,13 +30,13 @@ enum class SeasonPhase(val label: L, val heat: Double, val stormChance: Double, 
     WASM(L("الوسم", "Wasm Rains"), 0.9, 0.03, 0.14),
     WINTER(L("المربعانية", "Deep Winter"), 0.75, 0.04, 0.07),
     SPRING(L("الصفري", "Mild Season"), 1.0, 0.08, 0.04),
-    QAYZ(L("القيظ", "High Summer"), 1.45, 0.12, 0.01);
+    QAYZ(L("القيظ", "High Summer"), 1.3, 0.12, 0.01);
 }
 
 enum class Weather(val label: L, val speed: Double, val water: Double) {
     CLEAR(L("صحو", "Clear"), 1.0, 1.0),
     HOT(L("حر", "Hot"), 0.95, 1.25),
-    SCORCHING(L("هجير", "Scorching"), 0.85, 1.6),
+    SCORCHING(L("هجير", "Scorching"), 0.85, 1.4),
     WINDY(L("رياح", "Windy"), 0.9, 1.1),
     SANDSTORM(L("عجاج", "Sandstorm"), 0.4, 1.3),
     RAIN(L("مطر", "Rain"), 0.85, 0.6),

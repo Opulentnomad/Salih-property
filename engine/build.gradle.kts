@@ -24,7 +24,27 @@ kotlin {
     }
 }
 
+tasks.register<JavaExec>("runSim") {
+    group = "qafila"
+    description = "Headless balance simulation: --args=\"runs=2000 out=balance/report.md\""
+    dependsOn("jvmMainClasses")
+    val main = kotlin.jvm().compilations.getByName("main")
+    classpath = files(main.output.allOutputs, main.runtimeDependencyFiles)
+    mainClass.set("qafila.tools.SimKt")
+    maxHeapSize = "3g"
+    workingDir = rootProject.projectDir
+}
+
 tasks.withType<JavaCompile>().configureEach {
     sourceCompatibility = "17"
     targetCompatibility = "17"
+}
+
+tasks.register<JavaExec>("runTrace") {
+    group = "qafila"
+    dependsOn("jvmMainClasses")
+    val main = kotlin.jvm().compilations.getByName("main")
+    classpath = files(main.output.allOutputs, main.runtimeDependencyFiles)
+    mainClass.set("qafila.tools.TraceKt")
+    workingDir = rootProject.projectDir
 }

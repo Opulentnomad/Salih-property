@@ -10,3 +10,4 @@ captures/
 !debug-test.keystore
 /dist/
 /out/
+.claude/

@@ -79,7 +79,7 @@ object NewRun {
             node = rivalStart,
             gold = (560 * rivalBoost * (if (config.difficulty == Difficulty.HARD) 1.2 else if (config.difficulty == Difficulty.EASY) 0.8 else 1.0)).roundToInt(),
             capacity = 360.0 * rivalBoost,
-            speed = 40.0 * (0.9 + 0.1 * rivalBoost),
+            speed = 80.0 * (0.9 + 0.1 * rivalBoost),
         )
 
         val state = GameState(
@@ -98,6 +98,8 @@ object NewRun {
         for (b in Biome.entries) state.weather[b] = Weather.CLEAR
         Weather0.initial(state)
         markets[start]?.let { state.knownPrices[start] = Markets.snapshot(state, it, KnowledgeSource.VISITED) }
+        // the caravan master knows the markets around home
+        for ((id, m) in markets) if (id != start && startHops[id] in 1..2) state.knownPrices[id] = Markets.snapshot(state, m, KnowledgeSource.RUMOR)
         state.stats.visited.add(start)
         Contracts.refreshBoard(state, start)
         state.log(L("يبدأ الموسم من {node}. العقد الكبير ينتظرك في {gm}.", "The season begins at {node}. The grand contract awaits at {gm}.")

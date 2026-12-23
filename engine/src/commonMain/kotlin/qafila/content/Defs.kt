@@ -59,8 +59,8 @@ data class ArchetypeDef(
     /** goods traded without strong bias */
     val trades: List<String> = emptyList(),
     val services: Set<Service>,
-    val waterPrice: Double = 1.0,
-    val foodPrice: Double = 2.0,
+    val waterPrice: Double = 0.3,
+    val foodPrice: Double = 1.0,
     val size: Double = 1.0,
     val weight: Double = 10.0,
 )
