@@ -18,8 +18,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap">
-<script>window.tailwind = window.tailwind || {}; tailwind.config = { corePlugins: { preflight: false } };</script>
-<script src="https://cdn.tailwindcss.com" async></script>
+<!-- Tailwind Play CDN replaces window.tailwind when it loads, so the config is applied in onload
+     (preflight off: the app's own base styles must not be reset). -->
+<script src="https://cdn.tailwindcss.com" async onload="tailwind.config = { corePlugins: { preflight: false } }"></script>
 <style>
 /* =========================================================
    DESIGN TOKENS
