@@ -19,8 +19,7 @@ If Gradle reports "Could not find …" for a Maven Central artifact, rerun with 
 returns spurious 404s; mirrors are configured).
 
 ## Next steps (stretch, in order)
-S1 coastal sea-trade region (sea routes, ports, tides, pearl diving; `Trigger.SEA` and `EnemyDef.seaOnly`
-already exist), S2 +150 events and +10 crew, S3 New Game+ legacies and a challenge ladder, S4 JSON content packs
+S1 ✅ done (Pearl Coast region). Remaining: S2 +150 events and +10 crew, S3 New Game+ legacies and a challenge ladder, S4 JSON content packs
 (`ContentPack` and `ContentValidator` already exist — needs a loader + UI), S5 iOS target.
 
 Before any store submission: run the release APK on a physical Android device and the portable build on

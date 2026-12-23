@@ -141,8 +141,14 @@ object Calc {
     fun foodPerDay(s: GameState): Double =
         max(0.0, people(s) * 1.0 * pct(s, Stat.FOOD_USE_PCT) * (1.0 - 0.05 * max(0, skill(s, Skill.PROVISION) - 2)))
 
-    /** Map units per day on a route. */
+    /** Map units per day on a route. Sea lanes depend on the wind, not on the camels. */
     fun speed(s: GameState, route: Route): Double {
+        if (route.sea) {
+            val w = when (s.weather[Biome.COAST] ?: Weather.CLEAR) {
+                Weather.WINDY -> 1.25; Weather.FOG -> 0.7; Weather.SANDSTORM -> 0.6; Weather.RAIN -> 0.85; Weather.HOT, Weather.SCORCHING -> 0.9; else -> 1.0
+            }
+            return 92.0 * 1.45 * w * (1.0 + 0.03 * max(0, skill(s, Skill.NAVIGATION) - 2)) * pct(s, Stat.SPEED_PCT)
+        }
         val camels = s.caravan.camels
         if (camels.isEmpty()) return 30.0
         var slowest = 9.0
@@ -161,6 +167,13 @@ object Calc {
         val nav = 1.0 + 0.03 * max(0, skill(s, Skill.NAVIGATION) - 2)
         return 92.0 * route.biome.speed * weatherSpeed * slowest * loadFactor * healthFactor * nav * pct(s, Stat.SPEED_PCT)
     }
+
+    /** Dhow fare for a sea lane: passengers, camels and cargo. */
+    fun seaFare(s: GameState, route: Route): Int =
+        (6 + people(s) * 2 + s.caravan.camels.size * 3 + cargoWeight(s, includeSupplies = false) * 0.03 + route.length * 0.02).roundToInt()
+
+    /** Ports have tides; a sailing from a low-tide port waits a day. */
+    fun lowTide(s: GameState, node: Int): Boolean = ((s.day + node * 3) % 6) >= 4
 
     fun travelDays(s: GameState, route: Route): Int = kotlin.math.ceil(route.length / speed(s, route)).toInt().coerceAtLeast(1)
 

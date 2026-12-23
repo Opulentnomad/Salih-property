@@ -96,6 +96,7 @@ object Meta {
             "caravan_warden" to (lt.victories >= 10),
             "caravan_nomad" to (lt.sandLegs >= 50),
             "region_gulf" to (lt.wins >= 1),
+            "region_pearl" to (lt.wins >= 1),
             "region_incense" to (p.history.any { it.victory && it.difficulty != "EASY" }),
         )
         val out = mutableListOf<String>()

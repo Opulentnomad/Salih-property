@@ -48,6 +48,7 @@ object Engine {
             is Action.HearRumors -> Rumors.hear(s)
             is Action.Heal -> heal(s)
             is Action.Explore -> explore(s)
+            is Action.Dive -> dive(s, a.days)
             is Action.Drop -> drop(s, a.good, a.qty)
             is Action.AbandonRun -> { Scoring.finish(s, EndReason.ABANDONED); ActionResult.OK }
         }
@@ -75,6 +76,7 @@ object Engine {
         if (route.a != s.caravan.node && route.b != s.caravan.node) return ActionResult.fail("هذا الدرب لا يبدأ من هنا.", "That road doesn't start here.")
         if (s.caravan.camels.isEmpty()) return ActionResult.fail("لا رواحل لديك. اشترِ جملًا أولًا.", "You have no camels. Buy one first.")
         if (Calc.loadRatio(s) > 1.6) return ActionResult.fail("الحمل ثقيل جدًا على الإبل. خفّف الحمولة.", "The load is far too heavy for your camels. Lighten it.")
+        if (route.sea && s.caravan.gold < Calc.seaFare(s, route)) return ActionResult.fail("لا تكفي الدنانير لأجرة السنبوك.", "You can't afford the dhow fare.")
         return ActionResult.OK
     }
 
@@ -84,6 +86,17 @@ object Engine {
         val route = s.map.routes[routeId]
         val from = s.caravan.node
         val to = route.other(from)
+        if (route.sea) {
+            val fare = Calc.seaFare(s, route)
+            s.caravan.gold -= fare
+            s.counters["spend_fares"] = s.counter("spend_fares") + fare
+            s.counters["sailings"] = s.counter("sailings") + 1
+            if (Calc.lowTide(s, from)) {
+                s.log(L("انتظرت القافلة المدّ حتى يطفو السنبوك.", "The caravan waited for the tide to float the dhow."), LogKind.TRAVEL)
+                advanceDay(s, null, traveling = false)
+                if (s.phase == Phase.ENDED) return ActionResult.OK
+            }
+        }
         route.known = true
         s.map.nodes[to].known = true
         s.journey = Journey(routeId, from, to)
@@ -105,7 +118,7 @@ object Engine {
             j.days++
             j.progress += speed
             s.stats.distance += speed
-            advanceDay(s, route.biome, traveling = true)
+            advanceDay(s, route.biome, traveling = true, sea = route.sea)
             if (s.phase == Phase.ENDED) return
             if (j.progress >= route.length) {
                 arrive(s)
@@ -141,7 +154,7 @@ object Engine {
         Events.crewStoryDue(s)?.let { (ev, actor) -> j.events++; Events.start(s, ev, actor); return true }
         val p = 0.24 * Calc.pct(s, Stat.EVENT_RATE_PCT) * (if (j.events == 0) 1.0 else 0.45)
         if (!s.rngEvents.chance(p)) return false
-        val ev = Events.pick(s, Trigger.TRAVEL) ?: return false
+        val ev = (if (route.sea) Events.pick(s, Trigger.SEA) else null) ?: Events.pick(s, Trigger.TRAVEL) ?: return false
         j.events++
         Events.start(s, ev, null)
         return true
@@ -216,7 +229,7 @@ object Engine {
 
     // ------------------------------------------------------------------ day tick
 
-    fun advanceDay(s: GameState, biome: Biome?, traveling: Boolean, resting: Boolean = false) {
+    fun advanceDay(s: GameState, biome: Biome?, traveling: Boolean, resting: Boolean = false, sea: Boolean = false) {
         s.day++
         Weather0.daily(s)
         val here = if (!traveling) s.node else null
@@ -257,7 +270,7 @@ object Engine {
         for (camel in c.camels) {
             val hardy = db.breedById[camel.breed]?.hardiness ?: 1.0
             if (traveling) {
-                val harsh = when (biome) { Biome.SAND -> 1.5; Biome.HARRAH -> 2.0; Biome.MOUNTAIN -> 1.4; Biome.SABKHA -> 1.2; else -> 0.7 }
+                val harsh = if (sea) 0.15 else when (biome) { Biome.SAND -> 1.5; Biome.HARRAH -> 2.0; Biome.MOUNTAIN -> 1.4; Biome.SABKHA -> 1.2; else -> 0.7 }
                 val shelter = Calc.stat(s, Stat.STORM_PROTECT)
                 val w = when (weather) { Weather.SANDSTORM -> (2.2 - 0.5 * shelter).coerceAtLeast(1.1); Weather.SCORCHING -> 1.6; Weather.HOT -> 1.2; else -> 1.0 }
                 val l = if (load > 1.0) 1.0 + (load - 1.0) * 2.5 else 0.8 + 0.2 * load
@@ -648,6 +661,41 @@ object Engine {
             s.caravan.gold += gold
             s.log(L("لم تجد في الأطلال إلا قطعًا قديمة بعتها بـ{g} دينار.", "The ruins held only old trinkets, which fetched {g} dinars.").fillRaw("g" to "$gold"), LogKind.EVENT)
         }
+        return ActionResult.OK
+    }
+
+    /** Pearl diving on a pearl bed: each day the divers may bring up pearls; the bed tires with use. */
+    private fun dive(s: GameState, days: Int): ActionResult {
+        requireNode(s)?.let { return it }
+        if (s.node.kind != NodeKind.PEARL_BANK) return ActionResult.fail("لا مغاص هنا.", "There is no pearl bed here.")
+        if (s.caravan.crew.isEmpty()) return ActionResult.fail("تحتاج رجالًا يغوصون.", "You need crew to dive.")
+        val key = "bank_${s.node.id}"
+        var found = 0
+        var amber = 0
+        repeat(days.coerceIn(1, 5)) {
+            if (s.phase != Phase.AT_NODE) return@repeat
+            advanceDay(s, null, traveling = false)
+            s.caravan.food = (s.caravan.food - Calc.foodPerDay(s) * 0.5).coerceAtLeast(0.0)
+            val tired = s.counter(key) * 0.05
+            val season = when (s.seasonPhase()) { SeasonPhase.QAYZ -> 0.15; SeasonPhase.SPRING -> 0.1; SeasonPhase.WASM -> 0.0; SeasonPhase.WINTER -> -0.15 }
+            val p = (0.22 + 0.03 * min(6, s.caravan.crew.size) + 0.06 * (Calc.skill(s, Skill.PROVISION) - 2) + season - tired).coerceIn(0.03, 0.75)
+            s.counters[key] = s.counter(key) + 1
+            if (s.rngWorld.chance(p)) {
+                val n = 1 + if (s.rngWorld.chance(0.3)) 1 else 0
+                found += n
+                s.caravan.cargo.getOrPut("pearls") { CargoLot(0, 0.0) }.qty += n
+            }
+            if (s.rngWorld.chance(0.025)) { amber++; s.caravan.cargo.getOrPut("ambergris") { CargoLot(0, 0.0) }.qty += 1 }
+            if (s.rngWorld.chance(0.08)) {
+                val m = s.rngWorld.pick(s.caravan.crew)
+                m.wounded += 3; m.health = max(10.0, m.health - 15)
+                s.log(L("خرج {n} من الماء يلهث؛ يحتاج راحة.", "{n} surfaced gasping and needs rest.").fill("n" to Names.crew(m.id)), LogKind.WARN)
+            }
+        }
+        s.counters["dive_days"] = s.counter("dive_days") + days
+        s.counters["pearls_dived"] = s.counter("pearls_dived") + found
+        s.log(L("حصيلة الغوص: {p} لؤلؤة{a}.", "Diving haul: {p} pearls{a}.").fillRaw("p" to "$found")
+            .let { if (amber > 0) it.fill("a" to L(" وقطعة عنبر!", " and a lump of ambergris!")) else it.fillRaw("a" to "") }, LogKind.GOOD)
         return ActionResult.OK
     }
 

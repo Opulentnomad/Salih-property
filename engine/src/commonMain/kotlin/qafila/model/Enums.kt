@@ -23,7 +23,8 @@ enum class NodeKind(val label: L, val hasMarket: Boolean) {
     WELL(L("بئر", "Well"), false),
     PASS(L("ثنية", "Pass"), false),
     RUINS(L("أطلال", "Ruins"), false),
-    GREAT_MARKET(L("السوق الكبير", "Great Market"), true);
+    GREAT_MARKET(L("السوق الكبير", "Great Market"), true),
+    PEARL_BANK(L("مغاص", "Pearl Bank"), false);
 }
 
 enum class SeasonPhase(val label: L, val heat: Double, val stormChance: Double, val rainChance: Double) {

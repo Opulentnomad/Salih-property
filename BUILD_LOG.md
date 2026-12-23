@@ -179,3 +179,19 @@ Assets and documents
 - Screenshot sets from the real game at 1920×1080, Arabic and English, 13 screens each (`docs/screenshots/`).
 Last fixes in this phase: place names respect their biome in every fallback (new test, 462 placements checked);
 event/encounter illustrations scale with screen height.
+
+## Stretch S1 — Second region: the Pearl Coast ✅
+- New selectable region (unlocked by a first win): a wider gulf sea with 6 offshore stops per map — island
+  villages (pearl, fish, coral producers that crave dates and rice) and pearl beds — joined to coastal towns and
+  to each other by **sea lanes**, plus coastal sailing lanes between mainland ports.
+- Sailing: a dhow fare at departure (people, camels, cargo, distance), **tides** (a low-tide port makes you wait
+  a day; shown in the road list), wind-driven speed (windy fast, fog slow) independent of camels, camels rest
+  aboard, sea-only perils (pirate dhows, wreckers), and **12 sea events** (fog, becalmed, squall, dolphins,
+  black sail, passing sambuk, flying fish, turtles, reef, oysters on the anchor, the ship-singer's chant, an
+  island spring).
+- **Pearl diving** at pearl beds: daily yield odds from crew size, provisioning skill and season; beds tire with
+  use; 2.5% chance of ambergris; 8% daily risk of a diver needing rest.
+- Renderer: islets, curved dashed sea lanes, pearl-bed icon; side panel shows fares/tides and dive buttons.
+- Tests: 60 Pearl Coast maps valid (connected, offshore stops reachable only by sea; 180 islands, 178 beds,
+  848 lanes); 24 bot seasons complete (19 easy wins, 56 sailings). Content now 264 events, 23 archetypes,
+  104 place names.

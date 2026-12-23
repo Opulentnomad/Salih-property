@@ -43,6 +43,7 @@ sealed class Action {
     @Serializable @SerialName("rumors") data object HearRumors : Action()
     @Serializable @SerialName("heal") data object Heal : Action()
     @Serializable @SerialName("explore") data object Explore : Action()
+    @Serializable @SerialName("dive") data class Dive(val days: Int) : Action()
     @Serializable @SerialName("drop") data class Drop(val good: String, val qty: Int) : Action()
     @Serializable @SerialName("abandonRun") data object AbandonRun : Action()
 }

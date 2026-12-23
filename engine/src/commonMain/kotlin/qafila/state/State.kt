@@ -48,6 +48,8 @@ class Route(
     val biome: Biome,
     val danger: Int,
     var known: Boolean = false,
+    /** sailed by dhow between ports, islands and pearl banks */
+    val sea: Boolean = false,
 ) {
     fun other(n: Int) = if (n == a) b else a
 }
@@ -63,6 +65,8 @@ class WorldMap(
     val start: Int,
     /** seed of the terrain field (renderer reconstructs biomes from it) */
     val geoSeed: Long = 0L,
+    /** extra sea width (Pearl Coast) */
+    val seaBoost: Double = 0.0,
 ) {
     @Transient
     private var adj: List<List<Route>>? = null

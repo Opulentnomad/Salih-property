@@ -19,7 +19,7 @@ object NewRun {
         val caravanDef = db.caravan(config.caravan)
         val mods = config.modifiers.mapNotNull { db.modifierById[it] }
         val seasonDays = config.difficulty.seasonDays + mods.sumOf { it.seasonDays }
-        val (map0, _) = MapGen.generate(config.seed, config.nodeTarget, db, Regions.coast(config.region))
+        val (map0, _) = MapGen.generate(config.seed, config.nodeTarget, db, Regions.coast(config.region), pearlCoast = config.region == "pearl")
         val rng = Rng.seeded(config.seed xor 0x52554E)
         val productionMul = mods.fold(1.0) { a, m -> a * m.productionMul }
 
@@ -38,7 +38,7 @@ object NewRun {
         val sorted = candidates.sortedByDescending { distGm[it.id] }
         val farHalf = sorted.take(max(1, (sorted.size * 0.5).roundToInt()))
         val start = rng.pick(farHalf).id
-        val map = WorldMap(map0.width, map0.height, map0.coast, map0.nodes, map0.routes, map0.greatMarket, start, map0.geoSeed)
+        val map = WorldMap(map0.width, map0.height, map0.coast, map0.nodes, map0.routes, map0.greatMarket, start, map0.geoSeed, map0.seaBoost)
 
         // fog of war
         val fog = mods.any { it.fogOfWar }
@@ -193,6 +193,7 @@ object Regions {
         Region("escarpment", L("سراة الغرب", "The Western Escarpment"), L("ساحل غربي تحرسه جبال شاهقة وحرّات سوداء.", "A western coast guarded by high mountains and black lava fields."), CoastSide.WEST, null, L.EMPTY),
         Region("gulf", L("ساحل الخليج", "The Gulf Coast"), L("سباخ ومغاصات لؤلؤ وجبل يشق النفود.", "Salt flats, pearl banks and a ridge splitting the sands."), CoastSide.EAST, "region_gulf", L("أنجز أي موسم بنجاح.", "Win any season.")),
         Region("incense", L("ساحل اللبان", "The Incense Coast"), L("جنوب تكسوه بساتين اللبان خلف الجبال.", "A south of frankincense groves behind the mountains."), CoastSide.SOUTH, "region_incense", L("انتصر على الصعوبة العادية.", "Win on Normal.")),
+        Region("pearl", L("ساحل اللؤلؤ", "The Pearl Coast"), L("جزر ومغاصات وممرات بحرية: أبحر بالسنابيك، واقرأ المدّ، واغطس للؤلؤ.", "Islands, pearl beds and sea lanes: sail by dhow, read the tides, dive for pearls."), CoastSide.EAST, "region_pearl", L("أنجز أي موسم بنجاح.", "Win any season.")),
     )
 
     fun coast(id: String): CoastSide? = all.firstOrNull { it.id == id }?.coast

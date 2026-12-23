@@ -270,6 +270,13 @@ object Art {
                 val m = Path().apply { moveTo(c.x - r, c.y + r * 0.6f); lineTo(c.x - r * 0.35f, c.y - r * 0.7f); lineTo(c.x, c.y); lineTo(c.x + r * 0.35f, c.y - r * 0.7f); lineTo(c.x + r, c.y + r * 0.6f); close() }
                 drawPath(m, fill); drawPath(m, ink, style = Stroke(r * 0.12f))
             }
+            NodeKind.PEARL_BANK -> {
+                drawCircle(Color(0xFF2F6F8F), r * 0.95f, c)
+                drawCircle(ink, r * 0.95f, c, style = Stroke(r * 0.12f))
+                drawArc(Color(0xFFF0E6D8), 180f, 180f, true, Offset(c.x - r * 0.6f, c.y - r * 0.45f), Size(r * 1.2f, r * 1.0f))
+                for (k in -2..2) drawLine(ink.copy(alpha = 0.6f), Offset(c.x, c.y + r * 0.05f), Offset(c.x + k * r * 0.25f, c.y - r * 0.4f), r * 0.06f)
+                drawCircle(Color.White, r * 0.16f, Offset(c.x, c.y + r * 0.15f))
+            }
             NodeKind.RUINS -> {
                 drawCircle(fill, r * 0.9f, c)
                 drawCircle(ink, r * 0.9f, c, style = Stroke(r * 0.12f))

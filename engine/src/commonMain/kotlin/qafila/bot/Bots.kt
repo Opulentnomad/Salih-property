@@ -359,8 +359,10 @@ class TraderBot(private val kind: BotKind, private val rng: Rng) : Bot {
                 if (q > 0 && m.foodPrice * q <= c.gold) return Action.BuyFood(q)
             }
         }
-        // 12. ruins and rest
+        // 12. ruins, pearl beds and rest
         if (s.node.kind == NodeKind.RUINS && !s.flag("explored_$here") && kind != BotKind.CAUTIOUS) return Action.Explore
+        if (s.node.kind == NodeKind.PEARL_BANK && !grand && c.crew.size >= 2 && s.counter("bank_$here") < 4 &&
+            c.water > Calc.waterPerDay(s, Biome.COAST, false) * 4 + 10 && c.food > Calc.foodPerDay(s) * 5) return Action.Dive(2)
         if (svc.contains(Service.REST) && (Calc.morale(s) < 30 || c.camels.any { it.health < 30 }) && s.restedHere < 2) return Action.Rest(2)
         // 13. go
         if (next != null) return Action.Travel(next)

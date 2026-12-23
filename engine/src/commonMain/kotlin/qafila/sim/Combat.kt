@@ -17,7 +17,9 @@ object Combat {
         val tierCap = 1 + (s.day * 4 / max(1, s.seasonDays)) + (if (route.danger >= 7) 1 else 0)
         val wolves = Calc.rep(s, "wolves")
         val pool = db.enemies.filter { e ->
-            !e.seaOnly && e.tier <= tierCap && s.day >= e.minDay && (e.biomes.isEmpty() || route.biome in e.biomes)
+            val terrainOk = if (route.sea) e.seaOnly || e.kind == EnemyKind.PIRATES || e.id == "wreckers"
+            else !e.seaOnly && (e.biomes.isEmpty() || route.biome in e.biomes)
+            terrainOk && e.tier <= tierCap && s.day >= e.minDay
         }
         return s.rngCombat.weighted(pool) { e ->
             var w = 10.0 / e.tier

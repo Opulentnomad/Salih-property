@@ -54,3 +54,36 @@ class MapNamesTest {
         println("NAMES biome-restricted placements checked=$checked")
     }
 }
+
+class PearlCoastTest {
+    @Test
+    fun pearlCoastMapsHaveIslandsAndSeaLanes() {
+        val db = Content.db
+        var islands = 0; var banks = 0; var lanes = 0
+        for (seed in 1L..60L) {
+            val (map, _) = MapGen.generate(seed * 7349, 50, db, qafila.state.CoastSide.EAST, pearlCoast = true)
+            kotlin.test.assertTrue(map.nodes.size in 40..60, "seed $seed size ${map.nodes.size}")
+            kotlin.test.assertTrue(map.hops(0).all { it >= 0 }, "seed $seed disconnected")
+            val off = map.nodes.filter { it.archetype == "island_village" || it.kind == NodeKind.PEARL_BANK }
+            kotlin.test.assertTrue(off.size >= 3, "seed $seed: only ${off.size} offshore stops")
+            // offshore stops are reached only by sea
+            for (n in off) kotlin.test.assertTrue(map.routesFrom(n.id).all { it.sea }, "seed $seed: land road to offshore ${n.id}")
+            islands += off.count { it.archetype == "island_village" }; banks += off.count { it.kind == NodeKind.PEARL_BANK }
+            lanes += map.routes.count { it.sea }
+        }
+        println("PEARL 60 maps: islands=$islands pearlBeds=$banks seaLanes=$lanes")
+    }
+
+    @Test
+    fun botsCanPlayPearlCoastSeasons() {
+        var wins = 0; var sailings = 0; var dives = 0
+        for (seed in 1L..24L) {
+            val cfg = qafila.state.RunConfig(seed * 31, "P$seed", qafila.model.Difficulty.EASY, "pearl_merchant", region = "pearl")
+            val s = qafila.bot.playSeason(cfg, qafila.bot.makeBot(qafila.bot.BotKind.GREEDY, seed))
+            kotlin.test.assertEquals(qafila.state.Phase.ENDED, s.phase)
+            if (s.result!!.reason.victory) wins++
+            sailings += s.counter("sailings"); dives += s.counter("dive_days")
+        }
+        println("PEARL 24 bot seasons: wins=$wins sailings=$sailings diveDays=$dives")
+    }
+}

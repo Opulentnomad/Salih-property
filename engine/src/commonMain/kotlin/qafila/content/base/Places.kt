@@ -106,6 +106,17 @@ val PLACES: List<PlaceName> = listOf(
     p("ps_rih", "فجّ الريح", "Windcut", PASS),
     p("ps_samra", "ثنية السمراء", "Dusky Pass", PASS),
     p("ps_nisr", "عقبة النسر", "Eagle Ascent", PASS),
+    // islands and pearl beds (Pearl Coast region)
+    p("i_tuyur", "جزيرة الطيور", "Isle of Birds", PORT, biomes = setOf(Biome.COAST)),
+    p("i_samak", "جزيرة السماك", "Fishers' Isle", PORT, biomes = setOf(Biome.COAST)),
+    p("i_nakhla", "جزيرة النخلة", "Palm Isle", PORT, biomes = setOf(Biome.COAST)),
+    p("i_qamar", "جزيرة القمر", "Moon Isle", PORT, biomes = setOf(Biome.COAST)),
+    p("h_dana", "هير الدانة", "Bed of the Great Pearl", PEARL_BANK),
+    p("h_shatiya", "هير الشطيّة", "Shatiya Bed", PEARL_BANK),
+    p("h_bulithama", "هير بو لثامة", "Veiled Bed", PEARL_BANK),
+    p("h_ain", "هير العين", "Spring Bed", PEARL_BANK),
+    p("h_ghubb", "هير الغُبّ", "Deep-Water Bed", PEARL_BANK),
+    p("h_hayr_bahr", "هير البحر الأخضر", "Green-Sea Bed", PEARL_BANK),
     // ruins
     p("r_naima", "المدينة النائمة", "The Sleeping City", RUINS),
     p("r_qasr", "القصر المهجور", "The Forsaken Palace", RUINS),

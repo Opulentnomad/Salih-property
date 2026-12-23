@@ -58,7 +58,7 @@ fun main(args: Array<String>) {
 
     shot("01_title")
     app.screen = Screen.NewRun(false); shot("02_new_season")
-    val cfg = app.newConfig(opts["seed"] ?: "SHOWCASE", Difficulty.NORMAL, "peddler", emptyList())
+    val cfg = app.newConfig(opts["seed"] ?: "SHOWCASE", Difficulty.NORMAL, opts["caravan"] ?: "peddler", emptyList(), region = opts["region"] ?: "peninsula")
     app.startRun(app.createState(cfg), 1)
     val session = app.session!!
     shot("03_map")

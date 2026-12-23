@@ -18,7 +18,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /** Terrain field for a generated region; also used by the renderer to paint the map. */
-class Geography(val width: Double, val height: Double, val coast: CoastSide, seed: Long) {
+class Geography(val width: Double, val height: Double, val coast: CoastSide, seed: Long, private val seaBoost: Double = 0.0) {
     private val r = Rng.seeded(seed)
     private val coastNoise = ValueNoise(r.fork(1), 180.0, 3)
     private val sandNoise = ValueNoise(r.fork(2), 320.0, 3)
@@ -40,7 +40,7 @@ class Geography(val width: Double, val height: Double, val coast: CoastSide, see
         CoastSide.SOUTH -> x
     }
 
-    fun seaEdge(x: Double, y: Double): Double = 70.0 + coastNoise.at(along(x, y), 0.0) * 90.0
+    fun seaEdge(x: Double, y: Double): Double = 70.0 + seaBoost + coastNoise.at(along(x, y), 0.0) * 90.0
 
     fun isSea(x: Double, y: Double): Boolean = inland(x, y) < seaEdge(x, y)
 
@@ -91,13 +91,15 @@ object MapGen {
     const val WIDTH = 1600.0
     const val HEIGHT = 1000.0
 
-    fun generate(seed: Long, nodeTarget: Int, db: ContentDb, forcedCoast: CoastSide? = null): Pair<WorldMap, Geography> {
+    fun generate(seed: Long, nodeTarget: Int, db: ContentDb, forcedCoast: CoastSide? = null, pearlCoast: Boolean = false): Pair<WorldMap, Geography> {
         val rng = Rng.seeded(seed xor 0x6D61704C)
         val rolled = CoastSide.entries[rng.nextInt(CoastSide.entries.size)]
         val coast = forcedCoast ?: rolled
         val geoSeed = rng.nextLong()
-        val geo = Geography(WIDTH, HEIGHT, coast, geoSeed)
-        val target = nodeTarget.coerceIn(40, 60)
+        val seaBoost = if (pearlCoast) 130.0 else 0.0
+        val geo = Geography(WIDTH, HEIGHT, coast, geoSeed, seaBoost)
+        val offshoreCount = if (pearlCoast) 6 else 0
+        val target = nodeTarget.coerceIn(40, 60) - offshoreCount
 
         // ---- 1. node placement (dart throwing with decreasing radius)
         val pts = mutableListOf<Pair<Double, Double>>()
@@ -247,7 +249,7 @@ object MapGen {
         for (i in order) {
             val kind = archetypeOf[i]!!.kind
             val b = biomes[i]
-            fun fits(p: qafila.content.PlaceName) = p.biomes.isEmpty() || b in p.biomes
+            fun fits(p: qafila.content.PlaceName) = (p.biomes.isEmpty() || b in p.biomes) && !p.id.startsWith("i_")
             val free = db.places.filter { it.id !in usedNames && NodeKind.GREAT_MARKET !in it.kinds || (kind == NodeKind.GREAT_MARKET && it.id !in usedNames) }
             var pool = free.filter { kind in it.kinds && fits(it) }
             if (pool.isEmpty()) pool = free.filter { (NodeKind.TOWN in it.kinds || NodeKind.CITY in it.kinds) && fits(it) && NodeKind.GREAT_MARKET !in it.kinds }
@@ -260,10 +262,13 @@ object MapGen {
 
         val nodes = (0 until n).map { i ->
             MapNode(i, pts[i].first, pts[i].second, archetypeOf[i]!!.kind, archetypeOf[i]!!.id, biomes[i], names[i])
-        }
+        }.toMutableList()
+        val seaEdges = mutableListOf<Pair<Int, Int>>()
+        if (pearlCoast) addOffshore(geo, rng, db, nodes, kept, seaEdges, usedNames, offshoreCount)
 
         // ---- 5. factions: multi-source BFS from seats
-        assignFactions(nodes, kept, db, rng, gm)
+        assignFactions(nodes, kept + seaEdges, db, rng, gm)
+        for (node in nodes) if (node.archetype == "island_village" || node.kind == NodeKind.PEARL_BANK) node.faction = "coast_guild"
 
         // ---- 6. routes
         val routes = kept.sortedWith(compareBy({ it.first }, { it.second })).mapIndexed { idx, (a, b) ->
@@ -281,11 +286,70 @@ object MapGen {
             var danger = biome.danger + (l / radius - 1.0) * 1.5 + rng.range(-0.5, 2.0) - settled * 0.7
             if (a == gm || b == gm) danger -= 1.5
             Route(idx, a, b, l * wind, biome, danger.roundToInt().coerceIn(1, 9))
+        }.toMutableList()
+        for ((a, b) in seaEdges) {
+            val l = hypot(nodes[a].x - nodes[b].x, nodes[a].y - nodes[b].y)
+            routes += Route(routes.size, a, b, l, Biome.COAST, rng.range(2, 5), sea = true)
         }
 
         // start is chosen per caravan later; store gm as provisional start
-        val map = WorldMap(WIDTH, HEIGHT, coast, nodes, routes, gm, gm, geoSeed)
+        val map = WorldMap(WIDTH, HEIGHT, coast, nodes, routes, gm, gm, geoSeed, seaBoost)
         return map to geo
+    }
+
+    /** Islands and pearl beds in the sea band, joined by sailing lanes to coastal stops and to each other. */
+    private fun addOffshore(
+        geo: Geography, rng: Rng, db: ContentDb, nodes: MutableList<MapNode>, landEdges: List<Pair<Int, Int>>,
+        seaEdges: MutableList<Pair<Int, Int>>, usedNames: MutableSet<String>, count: Int,
+    ) {
+        val landCount = nodes.size
+        val coastal = nodes.filter { it.biome == Biome.COAST || it.biome == Biome.SABKHA }
+        val placed = mutableListOf<Pair<Double, Double>>()
+        var tries = 0
+        while (placed.size < count && tries++ < 6000) {
+            val x = rng.range(40.0, WIDTH - 40.0)
+            val y = rng.range(70.0, HEIGHT - 70.0)
+            if (!geo.isSea(x, y)) continue
+            val d = geo.inland(x, y)
+            if (d < 25 || d > geo.seaEdge(x, y) - 30) continue
+            if (placed.any { hypot(it.first - x, it.second - y) < 150 }) continue
+            if (coastal.none { hypot(it.x - x, it.y - y) < 380 }) continue
+            placed += x to y
+        }
+        placed.sortBy { (x, y) -> if (geo.coast == CoastSide.SOUTH) x else y }
+        val villages = setOf(1, placed.size - 2).filter { it >= 0 && it < placed.size }.toMutableSet()
+        if (placed.size >= 5) villages.add(placed.size / 2)
+        for ((k, pt) in placed.withIndex()) {
+            val id = nodes.size
+            val village = k in villages
+            val arch = db.archetype(if (village) "island_village" else "pearl_bank")
+            val name = db.places.filter { it.id !in usedNames && (if (village) it.id.startsWith("i_") else NodeKind.PEARL_BANK in it.kinds) }
+                .let { rng.pickOrNull(it) } ?: db.places.first { it.id !in usedNames && NodeKind.GREAT_MARKET !in it.kinds }
+            usedNames.add(name.id)
+            nodes += MapNode(id, pt.first, pt.second, arch.kind, arch.id, Biome.COAST, name.id)
+            // lanes to the nearest coastal stops (prefer ports)
+            coastal.sortedBy { hypot(it.x - pt.first, it.y - pt.second) * (if (it.kind == NodeKind.PORT) 0.7 else 1.0) }
+                .take(if (village) 2 else 1)
+                .filter { hypot(it.x - pt.first, it.y - pt.second) < 400 }
+                .forEach { seaEdges += it.id to id }
+        }
+        // chain the offshore stops along the coast
+        for (i in landCount until nodes.size - 1) {
+            val a = nodes[i]; val b = nodes[i + 1]
+            if (hypot(a.x - b.x, a.y - b.y) < 420) seaEdges += a.id to b.id
+        }
+        // coastal sailing lanes between mainland ports that no road joins directly
+        val ports = nodes.filter { it.id < landCount && it.kind == NodeKind.PORT }
+        for (i in ports.indices) for (j in i + 1 until ports.size) {
+            val a = ports[i]; val b = ports[j]
+            val dd = hypot(a.x - b.x, a.y - b.y)
+            if (dd < 460 && landEdges.none { (p, q) -> (p == a.id && q == b.id) || (p == b.id && q == a.id) }) seaEdges += a.id to b.id
+        }
+        // every offshore stop must be reachable
+        for (i in landCount until nodes.size) if (seaEdges.none { it.first == i || it.second == i }) {
+            val near = coastal.minByOrNull { hypot(it.x - nodes[i].x, it.y - nodes[i].y) } ?: nodes.minBy { hypot(it.x - nodes[i].x, it.y - nodes[i].y) }
+            seaEdges += near.id to i
+        }
     }
 
     private fun assignFactions(nodes: List<MapNode>, edges: List<Pair<Int, Int>>, db: ContentDb, rng: Rng, gm: Int) {

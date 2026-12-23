@@ -219,6 +219,13 @@ fun SidePanel(app: AppState, session: GameSession, selectedNode: Int?, selectedR
                 buttons += { QButton("${t(S.buyWater)} (+${n(room)})", { session.act(Action.BuyWater(room)) }, Modifier.fillMaxWidth().padding(vertical = 2.dp), enabled = room > 0, sub = if (cost > 0) "◈ ${n(cost)}" else t(L("مجانًا", "free"))) }
             }
             if (Service.COFFEEHOUSE in svc) buttons += { QButton(t(S.coffeehouse), { session.act(Action.HearRumors) }, Modifier.fillMaxWidth().padding(vertical = 2.dp), enabled = s.counter("rumor_${node.id}") < s.day) }
+            if (node.kind == NodeKind.PEARL_BANK) buttons += {
+                Txt(t(L("الغوص يجلب اللؤلؤ وأحيانًا العنبر، ويُتعب الرجال، والهير يفتر مع كثرة الغوص.", "Diving brings up pearls and now and then ambergris; it tires the crew, and the bed thins with use.")), Type.label(12f))
+                Row(Modifier.fillMaxWidth()) {
+                    QButton(t(L("اغطس يومًا", "Dive 1 day")), { session.act(Action.Dive(1)) }, Modifier.weight(1f).padding(2.dp), small = true, primary = true, focusRequester = first)
+                    QButton(t(L("اغطس 3 أيام", "Dive 3 days")), { session.act(Action.Dive(3)) }, Modifier.weight(1f).padding(2.dp), small = true)
+                }
+            }
             if (node.kind == NodeKind.RUINS) buttons += { QButton(t(S.explore), { session.act(Action.Explore) }, Modifier.fillMaxWidth().padding(vertical = 2.dp), enabled = !s.flag("explored_${node.id}"), focusRequester = if (Service.MARKET !in svc) first else null) }
             if (Service.REST in svc) buttons += {
                 Row(Modifier.fillMaxWidth()) {
@@ -237,13 +244,14 @@ fun SidePanel(app: AppState, session: GameSession, selectedNode: Int?, selectedR
                 val waterNeed = (Calc.waterPerDay(s, r.biome, true) * days).roundToInt()
                 val short = waterNeed > s.caravan.water
                 QButton(
-                    t(Names.node(s, dest)),
+                    (if (r.sea) "⛵ " else "") + t(Names.node(s, dest)),
                     { onRoute(r.id) },
                     Modifier.fillMaxWidth().padding(vertical = 2.dp),
                     small = true,
                     selected = selectedRoute == r.id,
                     color = if (short) Pal.bad else null,
-                    sub = "${n(days)} ${t(S.days)} · ${t(r.biome.label)} · ${t(S.danger)} ${n(r.danger)} · 💧${n(waterNeed)}",
+                    sub = if (r.sea) "${n(days)} ${t(S.days)} · ${t(L("بحرًا", "by sea"))} · ◈${n(Calc.seaFare(s, r))} · ${t(if (Calc.lowTide(s, node.id)) L("جَزر: انتظار يوم", "low tide: wait a day") else L("مدّ", "high tide"))} · 💧${n(waterNeed)}"
+                        else "${n(days)} ${t(S.days)} · ${t(r.biome.label)} · ${t(S.danger)} ${n(r.danger)} · 💧${n(waterNeed)}",
                     focusRequester = if (buttons.isEmpty() && r == routes.first()) first else null,
                 )
             }

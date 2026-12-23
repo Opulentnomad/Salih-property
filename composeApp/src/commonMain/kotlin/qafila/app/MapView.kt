@@ -112,7 +112,7 @@ fun MapView(
     val fonts = LocalFonts.current
     val reduced = LocalReducedMotion.current
     val db = Content.db
-    val geo = remember(s.map.geoSeed) { Geography(s.map.width, s.map.height, s.map.coast, s.map.geoSeed) }
+    val geo = remember(s.map.geoSeed) { Geography(s.map.width, s.map.height, s.map.coast, s.map.geoSeed, s.map.seaBoost) }
     val terrain = remember(s.map.geoSeed) { paintTerrain(geo, s.map.width, s.map.height, 960, s.map.geoSeed) }
     val measurer = rememberTextMeasurer(80)
     val cam = remember { MapCamera() }
@@ -183,10 +183,28 @@ fun MapView(
         drawRect(Pal.seaDeep)
         drawImage(terrain, dstOffset = androidx.compose.ui.unit.IntOffset(o.x.toInt(), o.y.toInt()),
             dstSize = IntSize((s.map.width * z).toInt(), (s.map.height * z).toInt()), filterQuality = FilterQuality.Low)
+        // islets under offshore stops
+        for (node in s.map.nodes) {
+            if (!node.known || !geo.isSea(node.x, node.y)) continue
+            val c = P(node.x, node.y)
+            drawCircle(Color(0xFFDCC59A), 20f * max(1f, z * 0.85f).coerceAtMost(1.8f), c)
+            drawCircle(Color(0x55FFFFFF), 23f * max(1f, z * 0.85f).coerceAtMost(1.8f), c, style = Stroke(2f))
+        }
         // routes
         val here = s.caravan.node
         for (r in s.map.routes) {
             if (!r.known) continue
+            if (r.sea) {
+                val a = s.map.nodes[r.a]; val b = s.map.nodes[r.b]
+                val pa = P(a.x, a.y); val pb = P(b.x, b.y)
+                val mid = (pa + pb) / 2f
+                val dx = pb.x - pa.x; val dy = pb.y - pa.y
+                val ctrl = mid + Offset(-dy, dx) * 0.12f
+                val path = Path().apply { moveTo(pa.x, pa.y); quadraticTo(ctrl.x, ctrl.y, pb.x, pb.y) }
+                val hot = r.id == highlightRoute
+                drawPath(path, if (hot) Pal.focus else Color(0xFFBFE6F2), style = Stroke((if (hot) 4f else 2.5f) * max(1f, z * 0.9f), pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 8f))))
+                continue
+            }
             val a = s.map.nodes[r.a]; val b = s.map.nodes[r.b]
             val hot = r.id == highlightRoute
             val fromHere = s.journey == null && (r.a == here || r.b == here)

@@ -59,3 +59,9 @@ Choices made autonomously during the build, with the reasoning. Newest at the bo
 - **Release builds signed with the debug key** so they can be sideloaded for testing; real signing is an
   [OWNER] step. Package id `app.qafila.game` is a placeholder.
 - **Test artifacts are committed under `release/`** (≈90 MB) because the build container is ephemeral.
+
+## Stretch S1 — Pearl Coast
+- Sea travel is a **different cost structure**, not a skin: fares instead of camel wear, wind instead of camel
+  speed, tides as a visible timing puzzle, pirates instead of raiders. Offshore stops have no land roads.
+- Pearl diving is deliberately modest (~3 pearls per 10 diving days on a fresh bed, declining) so it complements
+  trade instead of replacing it; it costs days, food and water (pearl beds have no well) and can hurt divers.
