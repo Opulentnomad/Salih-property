@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="يومك — نظام تشغيل الحياة الشخصية">
+<meta name="theme-color" content="#7C6BA8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="يومك">
 <title>يومك | YAWMAK</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%237C6BA8'/%3E%3Ccircle cx='32' cy='32' r='13' fill='none' stroke='%23fff' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23fff'/%3E%3C/svg%3E">
 <!-- Optional online enhancements. The app is fully functional without them:
@@ -368,6 +373,17 @@ input[type=checkbox]{accent-color:var(--primary)}
 .legend span{display:inline-flex;align-items:center;gap:5px}
 .legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
 
+/* v3 features */
+.tl-prayer{position:absolute;inset-inline:0;height:0;border-top:1.5px dashed color-mix(in srgb,var(--success) 70%,transparent);z-index:3;pointer-events:none}
+.tl-prayer span{position:absolute;inset-inline-start:6px;top:-9px;font-size:.66rem;background:var(--card);color:var(--success);padding:0 5px;border-radius:6px;white-space:nowrap}
+.tl-slot.drop-target{background:color-mix(in srgb,var(--primary) 22%,transparent)}
+[draggable=true]{cursor:grab}
+.dragging-row{opacity:.5}
+.qa-preview{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-4px 4px 12px;padding:6px 10px;border-radius:10px;background:var(--surface)}
+.habit-cell{width:22px;height:22px;border-radius:6px;border:1.5px solid var(--border-strong);background:var(--card);cursor:pointer;padding:0;display:inline-block}
+.habit-cell:hover:not(:disabled){border-color:var(--success)}
+.habit-cell.on{background:var(--success);border-color:var(--success)}
+.habit-cell:disabled{opacity:.3;cursor:default}
 /* tree */
 .tree{padding-inline-start:0;margin:0;list-style:none}
 .tree ul{list-style:none;margin:0;padding-inline-start:22px;border-inline-start:1.5px solid var(--border);margin-inline-start:9px}
@@ -508,7 +524,7 @@ input[type=checkbox]{accent-color:var(--primary)}
 
 const APP_VERSION = '1.0.0';
 const DB_NAME = 'yawmak';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const BACKUP_FORMAT = 'yawmak-backup';
 const BACKUP_FORMAT_VERSION = 1;
 
@@ -699,7 +715,11 @@ const STORES = {
   milestones: { keyPath: 'id' }, tasks: { keyPath: 'id' }, dailyPlans: { keyPath: 'date' }, weeklyPlans: { keyPath: 'weekKey' },
   timeBlocks: { keyPath: 'id' }, focusSessions: { keyPath: 'id' }, energyLogs: { keyPath: 'id' }, dailyReviews: { keyPath: 'date' },
   weeklyReviews: { keyPath: 'weekKey' }, monthlyReviews: { keyPath: 'monthKey' }, settings: { keyPath: 'key' },
+  // v3
+  recurrences: { keyPath: 'id' }, habits: { keyPath: 'id' }, habitLogs: { keyPath: 'id' }, templates: { keyPath: 'id' }, trash: { keyPath: 'id' },
 };
+/** Stores that are internal: never exported, restored, cleared or undone. */
+const INTERNAL_STORES = new Set(['trash']);
 /** Ordered migrations. migrations[v] upgrades a database from v-1 to v. */
 const MIGRATIONS = {
   1(db) {
@@ -728,6 +748,24 @@ const MIGRATIONS = {
     if (!ts.indexNames.contains('weekKey')) ts.createIndex('weekKey', 'weekKey', { unique: false });
     if (!ts.indexNames.contains('completedAt')) ts.createIndex('completedAt', 'completedAt', { unique: false });
   },
+  3(db) {
+    // v3: recurring tasks, habits, templates, 30-day trash, and a raw "meta" store
+    // (file handles etc. — kept out of the cache, backups and undo history).
+    const mk = (name, keyPath, idx = []) => { if (db.objectStoreNames.contains(name)) return; const s = db.createObjectStore(name, { keyPath }); idx.forEach(([n, p]) => s.createIndex(n, p, { unique: false })); };
+    mk('recurrences', 'id', [['active', 'active']]);
+    mk('habits', 'id', [['order', 'order']]);
+    mk('habitLogs', 'id', [['habitId', 'habitId'], ['date', 'date']]);
+    mk('templates', 'id', [['kind', 'kind']]);
+    mk('trash', 'id', [['deletedAt', 'deletedAt']]);
+    mk('meta', 'key');
+  },
+};
+/** Raw access to the uncached "meta" store (holds non-JSON values such as FileSystemDirectoryHandle). */
+const Meta = {
+  _tx(mode, fn) { return new Promise((res, rej) => { try { const tx = DB.db.transaction('meta', mode); const r = fn(tx.objectStore('meta')); tx.oncomplete = () => res(r?.result); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); } catch (e) { rej(e); } }); },
+  get(key) { return this._tx('readonly', (s) => s.get(key)).then((r) => r?.value); },
+  set(key, value) { return this._tx('readwrite', (s) => s.put({ key, value })); },
+  del(key) { return this._tx('readwrite', (s) => s.delete(key)); },
 };
 
 const DB = {
@@ -793,6 +831,8 @@ const DB = {
           const before = g.result;
           if (op.type === 'put') {
             const after = clone(op.value);
+            // modification stamp (used by 'newer wins' sync); undo/restore writes keep their original stamps
+            if (opts.record !== false && opts.stamp !== false && !INTERNAL_STORES.has(op.store)) after.updatedAt = nowISO();
             st.put(after);
             changes.push({ store: op.store, key, before, after });
           } else if (before !== undefined) {
@@ -815,7 +855,7 @@ const DB = {
   del(store, key, opts) { return this.write([{ type: 'delete', store, key }], opts); },
   async clearAll() {
     const ops = [];
-    for (const n of Object.keys(STORES)) for (const k of this.cache[n].keys()) { if (n === 'settings' && k === 'focusState') continue; ops.push({ type: 'delete', store: n, key: k }); }
+    for (const n of Object.keys(STORES)) for (const k of this.cache[n].keys()) { if (INTERNAL_STORES.has(n) || (n === 'settings' && k === 'focusState')) continue; ops.push({ type: 'delete', store: n, key: k }); }
     return this.write(ops, { label: 'مسح كل البيانات' });
   },
 };
@@ -843,6 +883,7 @@ const History = {
     this._push({ label: label || 'تعديل', changes, at: Date.now() });
   },
   _push(b) {
+    try { Trash.capture(b); } catch (e) { console.warn('trash', e); }
     this.undoStack.push(b);
     if (this.undoStack.length > this.max) this.undoStack.shift();
     this.redoStack = [];
@@ -862,14 +903,14 @@ const History = {
   async undo() {
     if (!this.canUndo()) { Toast.show('لا يوجد ما يمكن التراجع عنه'); return; }
     const b = this.undoStack.pop(); this.busy = true;
-    try { await this._apply(b, 'undo'); this.redoStack.push(b); Toast.show(`تم التراجع: ${b.label}`, { action: 'إعادة', onAction: () => this.redo() }); }
+    try { await this._apply(b, 'undo'); if (b.trashId) safe(Trash.drop(b.trashId)); this.redoStack.push(b); Toast.show(`تم التراجع: ${b.label}`, { action: 'إعادة', onAction: () => this.redo() }); }
     catch (e) { this.undoStack.push(b); Toast.error('تعذّر التراجع', e); }
     finally { this.busy = false; Bus.emit('history'); Bus.emit('data-reloaded'); }
   },
   async redo() {
     if (!this.canRedo()) { Toast.show('لا يوجد ما يمكن إعادته'); return; }
     const b = this.redoStack.pop(); this.busy = true;
-    try { await this._apply(b, 'redo'); this.undoStack.push(b); Toast.show(`تمت الإعادة: ${b.label}`, { action: 'تراجع', onAction: () => this.undo() }); }
+    try { await this._apply(b, 'redo'); if (b.trashId) safe(Trash.capture(b, true)); this.undoStack.push(b); Toast.show(`تمت الإعادة: ${b.label}`, { action: 'تراجع', onAction: () => this.undo() }); }
     catch (e) { this.redoStack.push(b); Toast.error('تعذّرت الإعادة', e); }
     finally { this.busy = false; Bus.emit('history'); Bus.emit('data-reloaded'); }
   },
@@ -1018,7 +1059,7 @@ const TaskService = {
   },
   async duplicate(id) {
     const t = this.get(id); if (!t) return;
-    return this.create({ ...t, id: uid(), title: t.title + ' (نسخة)', status: t.status === 'completed' ? 'backlog' : t.status, completedAt: null, actual: 0, postponed: 0, createdAt: nowISO(), plannedDate: null, archived: false }, 'تكرار مهمة');
+    return this.create({ ...t, id: uid(), title: t.title + ' (نسخة)', recurrenceId: null, subtasks: (t.subtasks || []).map((x) => ({ ...x, id: uid(), done: false })), status: t.status === 'completed' ? 'backlog' : t.status, completedAt: null, actual: 0, postponed: 0, createdAt: nowISO(), plannedDate: null, archived: false }, 'تكرار مهمة');
   },
   /** Deletes tasks into an OpBuilder. Priority slots and blocks referencing them are cleared; focus history is kept (with a title snapshot). */
   deleteInto(b, ids) {
@@ -1605,7 +1646,7 @@ const AnalyticsService = {
    ===================================================================== */
 const BackupService = {
   snapshot() {
-    const data = {}; for (const n of Object.keys(STORES)) data[n] = DB.all(n).filter((r) => !(n === 'settings' && r.key === 'focusState'));
+    const data = {}; for (const n of Object.keys(STORES).filter((x) => !INTERNAL_STORES.has(x))) data[n] = DB.all(n).filter((r) => !(n === 'settings' && r.key === 'focusState'));
     return { format: BACKUP_FORMAT, formatVersion: BACKUP_FORMAT_VERSION, appVersion: APP_VERSION, dbVersion: DB_VERSION, exportedAt: nowISO(), data };
   },
   download(name, content, type) {
@@ -1628,8 +1669,9 @@ const BackupService = {
     if (typeof b.dbVersion === 'number' && b.dbVersion > DB_VERSION) res.errors.push(`النسخة صُدّرت من قاعدة بيانات أحدث (v${b.dbVersion}).`);
     if (typeof b.dbVersion === 'number' && b.dbVersion < DB_VERSION) res.warnings.push(`النسخة من قاعدة بيانات أقدم (v${b.dbVersion}) وسيتم ترقيتها تلقائياً.`);
     if (!isObj(b.data)) { res.errors.push('بنية البيانات مفقودة.'); return res; }
-    for (const k of Object.keys(b.data)) if (!STORES[k]) res.warnings.push(`سيتم تجاهل جدول غير معروف: ${k}`);
+    for (const k of Object.keys(b.data)) if (!STORES[k] || INTERNAL_STORES.has(k)) res.warnings.push(`سيتم تجاهل جدول غير معروف: ${k}`);
     for (const [n, def] of Object.entries(STORES)) {
+      if (INTERNAL_STORES.has(n)) continue;
       const rows = b.data[n]; if (rows === undefined) { res.counts[n] = 0; continue; }
       if (!Array.isArray(rows)) { res.errors.push(`الجدول ${n} ليس قائمة.`); continue; }
       const bad = rows.filter((r) => !isObj(r) || r[def.keyPath] === undefined || r[def.keyPath] === null || r[def.keyPath] === '');
@@ -1658,13 +1700,16 @@ const BackupService = {
   /** mode: 'merge-skip' (keep existing on conflict) | 'merge-overwrite' | 'replace' */
   async restore(backup, mode) {
     const ops = [];
-    if (mode === 'replace') for (const n of Object.keys(STORES)) for (const k of DB.cache[n].keys()) { if (n === 'settings' && k === 'focusState') continue; ops.push({ type: 'delete', store: n, key: k }); }
+    if (mode === 'replace') for (const n of Object.keys(STORES)) for (const k of DB.cache[n].keys()) { if (INTERNAL_STORES.has(n) || (n === 'settings' && k === 'focusState')) continue; ops.push({ type: 'delete', store: n, key: k }); }
     for (const [n, def] of Object.entries(STORES)) {
+      if (INTERNAL_STORES.has(n)) continue;
       const rows = Array.isArray(backup.data[n]) ? backup.data[n] : [];
       for (const r of rows) {
         if (!isObj(r) || r[def.keyPath] === undefined || r[def.keyPath] === null) continue;
         if (n === 'settings' && r.key === 'focusState') continue;
-        if (mode === 'merge-skip' && DB.get(n, r[def.keyPath])) continue;
+        const cur = DB.get(n, r[def.keyPath]);
+        if (mode === 'merge-skip' && cur) continue;
+        if (mode === 'merge-newer' && cur && !(String(r.updatedAt || r.savedAt || r.createdAt || '') > String(cur.updatedAt || cur.savedAt || cur.createdAt || ''))) continue;
         ops.push({ type: 'put', store: n, value: r });
       }
     }
@@ -1672,7 +1717,7 @@ const BackupService = {
     const final = new Map();
     for (const op of ops) final.set(op.store + '|' + (op.type === 'put' ? DB.keyOf(op.store, op.value) : op.key), op);
     const list = [...final.values()];
-    await DB.write(list, { label: mode === 'replace' ? 'استعادة نسخة احتياطية (استبدال)' : 'دمج نسخة احتياطية' });
+    await DB.write(list, { stamp: false, label: mode === 'replace' ? 'استعادة نسخة احتياطية (استبدال)' : 'دمج نسخة احتياطية' });
     return list.filter((o) => o.type === 'put').length;
   },
   csvCell(v) {
@@ -1743,6 +1788,512 @@ const NotificationService = {
     if (now >= 9 * 60) GoalService.active().filter((g) => g.targetDate && Dates.diff(today, g.targetDate) >= 0 && Dates.diff(today, g.targetDate) <= 3)
       .forEach((g) => this.notify('deadline', 'موعد هدف يقترب', `«${g.title}» — ${Fmt.rel(g.targetDate)}`, `goal-${g.id}-${today}`));
   },
+};
+
+/* =====================================================================
+   v3 FEATURES — services
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   Trash — 30-day safety net for deletions (complements in-memory undo).
+   A trash entry keeps the deleted records plus the links that the
+   delete cleared, so a restore can re-attach them where still empty.
+   --------------------------------------------------------------------- */
+/** a batch goes to the trash when it deletes at least one of these; all its deleted records (except settings) are kept */
+const TRASH_STORES = new Set(['tasks', 'goals', 'projects', 'milestones', 'lifeAreas', 'visions', 'timeBlocks', 'focusSessions', 'habits', 'recurrences', 'templates', 'dailyReviews', 'weeklyReviews', 'monthlyReviews']);
+const TRASH_DAYS = 30;
+const Trash = {
+  /** called by History for every recorded batch; also re-creates the entry on redo */
+  capture(b, force = false) {
+    if (!b || (b.trashId && !force)) return;
+    const deleted = b.changes.filter((c) => c.after === undefined && c.before !== undefined && c.store !== 'settings' && !INTERNAL_STORES.has(c.store));
+    if (!deleted.some((c) => TRASH_STORES.has(c.store))) return;
+    const delKeys = new Set(deleted.map((c) => c.store + '|' + c.key));
+    // fields that went from a value to null on surviving records (unlinks done by the delete)
+    const relinks = [];
+    for (const c of b.changes) {
+      if (c.before === undefined || c.after === undefined || delKeys.has(c.store + '|' + c.key)) continue;
+      for (const [f, v] of Object.entries(c.before)) {
+        if (f === 'updatedAt') continue;
+        const a = c.after[f];
+        if (v !== null && v !== undefined && (a === null || a === undefined) && typeof v !== 'object') relinks.push({ store: c.store, key: c.key, field: f, value: v });
+        if (Array.isArray(v) && Array.isArray(a) && JSON.stringify(v) !== JSON.stringify(a)) relinks.push({ store: c.store, key: c.key, field: f, value: v, array: true });
+      }
+    }
+    b.trashId = b.trashId || uid();
+    const title = deleted.filter((c) => TRASH_STORES.has(c.store)).map((c) => c.before.title || c.before.name || c.before.taskTitle || c.key).slice(0, 3).join('، ');
+    const entry = { id: b.trashId, label: b.label, title, deletedAt: nowISO(), records: deleted.map((c) => ({ store: c.store, key: c.key, value: c.before })), relinks, counts: deleted.reduce((m, c) => ((m[c.store] = (m[c.store] || 0) + 1), m), {}) };
+    DB.put('trash', entry, { record: false }).catch((e) => console.warn('trash save', e));
+  },
+  drop(id) { return DB.del('trash', id, { record: false }); },
+  list() { return DB.all('trash').sort((a, b) => String(b.deletedAt).localeCompare(String(a.deletedAt))); },
+  async restore(id) {
+    const e = DB.get('trash', id); if (!e) return 0;
+    const b = new OpBuilder(); let n = 0, skipped = 0;
+    for (const r of e.records) { if (DB.get(r.store, r.key)) { skipped++; continue; } b.put(r.store, r.value); n++; }
+    for (const l of e.relinks) {
+      const cur = DB.get(l.store, l.key); if (!cur) { if (!b.m.has(l.store + '|' + l.key)) continue; }
+      b.patch(l.store, l.key, (x) => {
+        if (l.array) { // restore only array slots that are still empty (e.g. priority slots)
+          const arr = Array.isArray(x[l.field]) ? [...x[l.field]] : [];
+          l.value.forEach((v, i) => { if (v !== null && v !== undefined && (arr[i] === null || arr[i] === undefined) && !arr.includes(v)) arr[i] = v; else if (!arr.includes(v) && typeof v !== 'object' && l.field !== 'priorities') arr.push(v); });
+          return { ...x, [l.field]: arr };
+        }
+        return x[l.field] === null || x[l.field] === undefined ? { ...x, [l.field]: l.value } : x;
+      });
+    }
+    await History.run(`استعادة من المحذوفات: ${e.title}`, async () => { await DB.write(b.ops(), { label: 'استعادة من المحذوفات' }); });
+    await this.drop(id);
+    return { n, skipped };
+  },
+  async purgeOld() {
+    const limit = Date.now() - TRASH_DAYS * 86400000;
+    const old = DB.all('trash').filter((e) => new Date(e.deletedAt).getTime() < limit);
+    if (old.length) await DB.write(old.map((e) => ({ type: 'delete', store: 'trash', key: e.id })), { record: false });
+    return old.length;
+  },
+  async empty() { const all = DB.all('trash'); if (all.length) await DB.write(all.map((e) => ({ type: 'delete', store: 'trash', key: e.id })), { record: false }); },
+};
+
+/* ---------------------------------------------------------------------
+   Recurring tasks — a rule the user created (that is the approval).
+   Instances are generated only for TODAY, once per day, never
+   back-filled: missed days are not turned into a pile of overdue work.
+   --------------------------------------------------------------------- */
+const FREQ = { daily: 'يومياً', weekly: 'أسبوعياً', monthly: 'شهرياً' };
+const RecurrenceService = {
+  list() { return DB.all('recurrences').sort((a, b) => a.title.localeCompare(b.title, 'ar')); },
+  get(id) { return DB.get('recurrences', id); },
+  normalize(d, base = {}) {
+    const r = { ...base, ...d };
+    r.title = String(r.title || '').trim(); if (!r.title) throw new UserError('عنوان المهمة المتكررة مطلوب');
+    if (!FREQ[r.freq]) r.freq = 'daily';
+    r.interval = clamp(Math.round(Number(r.interval) || 1), 1, 52);
+    r.days = (Array.isArray(r.days) ? r.days : []).map(Number).filter((x) => x >= 0 && x <= 6);
+    if (r.freq === 'weekly' && !r.days.length) r.days = [Dates.dow(r.startDate || Dates.today())];
+    r.monthDay = clamp(Math.round(Number(r.monthDay) || Number(String(r.startDate || Dates.today()).slice(8)) || 1), 1, 31);
+    if (!Dates.valid(r.startDate)) r.startDate = Dates.today();
+    if (r.endDate && !Dates.valid(r.endDate)) r.endDate = null;
+    r.estimate = toNum(r.estimate);
+    if (!CATEGORIES[r.category]) r.category = null;
+    for (const k of ['areaId', 'projectId', 'goalId']) if (r[k] === '') r[k] = null;
+    r.active = r.active !== false;
+    return r;
+  },
+  /** does the rule fire on date d? */
+  matches(r, d) {
+    if (!r.active || d < r.startDate || (r.endDate && d > r.endDate)) return false;
+    if (r.freq === 'daily') return Dates.diff(r.startDate, d) % r.interval === 0;
+    if (r.freq === 'weekly') {
+      if (!r.days.includes(Dates.dow(d))) return false;
+      const weeks = Math.floor(Dates.diff(Dates.weekStart(r.startDate), Dates.weekStart(d)) / 7);
+      return weeks % r.interval === 0;
+    }
+    if (r.freq === 'monthly') {
+      const [y, m] = d.split('-').map(Number); const last = new Date(y, m, 0).getDate();
+      const target = Math.min(r.monthDay, last);
+      if (Number(d.slice(8)) !== target) return false;
+      const [sy, sm] = r.startDate.split('-').map(Number);
+      return ((y - sy) * 12 + (m - sm)) % r.interval === 0;
+    }
+    return false;
+  },
+  describe(r) {
+    const every = r.interval > 1 ? `كل ${Fmt.n(r.interval)} ` : '';
+    if (r.freq === 'daily') return r.interval > 1 ? `${every}أيام` : 'يومياً';
+    if (r.freq === 'weekly') return `${r.interval > 1 ? every + 'أسابيع' : 'أسبوعياً'}: ${r.days.slice().sort((a, b) => ((a - Number(Settings.get('weekStart')) + 7) % 7) - ((b - Number(Settings.get('weekStart')) + 7) % 7)).map((x) => Fmt.weekday(Dates.add(Dates.weekStart(), (x - Dates.dow(Dates.weekStart()) + 7) % 7))).join('، ')}`;
+    return `${r.interval > 1 ? every + 'أشهر' : 'شهرياً'} يوم ${Fmt.n(r.monthDay)}`;
+  },
+  nextDates(r, n = 3, from = Dates.today()) { const out = []; let d = from; for (let i = 0; i < 400 && out.length < n; i++) { if (this.matches(r, d)) out.push(d); d = Dates.add(d, 1); } return out; },
+  async save(d) {
+    const cur = d.id ? this.get(d.id) : null;
+    const r = this.normalize(d, cur || { id: uid(), createdAt: nowISO(), lastGenerated: null });
+    await DB.put('recurrences', r, { label: cur ? 'تعديل مهمة متكررة' : 'إضافة مهمة متكررة' });
+    return r;
+  },
+  async remove(id) { await DB.del('recurrences', id, { label: 'حذف مهمة متكررة' }); },
+  async setActive(id, active) { const r = this.get(id); if (r) await DB.put('recurrences', { ...r, active }, { label: active ? 'تفعيل مهمة متكررة' : 'إيقاف مهمة متكررة' }); },
+  /** create today's instances (idempotent: lastGenerated + existing-instance check) */
+  async generate(date = Dates.today()) {
+    const ops = [];
+    for (const r of this.list()) {
+      if (r.lastGenerated === date || !this.matches(r, date)) continue;
+      const exists = DB.all('tasks').some((t) => t.recurrenceId === r.id && t.plannedDate === date);
+      if (!exists) ops.push({ type: 'put', store: 'tasks', value: TaskService.build({ title: r.title, description: r.description || '', category: r.category, areaId: r.areaId, projectId: r.projectId, goalId: r.goalId, estimate: r.estimate, energy: r.energy || 'medium', importance: r.importance || 'medium', status: 'planned', plannedDate: date, recurrenceId: r.id }) });
+      ops.push({ type: 'put', store: 'recurrences', value: { ...r, lastGenerated: date } });
+    }
+    if (ops.length) await DB.write(ops, { record: false });
+    return ops.filter((o) => o.store === 'tasks').length;
+  },
+};
+
+/* ---------------------------------------------------------------------
+   Habits — gentle tracking: no streak counters that "break".
+   --------------------------------------------------------------------- */
+const HabitService = {
+  list({ includeArchived = false } = {}) { return DB.all('habits').filter((h) => includeArchived || !h.archived).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)); },
+  get(id) { return DB.get('habits', id); },
+  scheduled(h, d) { return !h.days?.length || h.days.includes(Dates.dow(d)); },
+  done(id, d) { return !!DB.get('habitLogs', `${id}_${d}`)?.done; },
+  async save(d) {
+    const name = String(d.name || '').trim(); if (!name) throw new UserError('اسم العادة مطلوب');
+    const cur = d.id ? this.get(d.id) : null;
+    const h = { ...(cur || { id: uid(), createdAt: nowISO(), archived: false, order: Math.max(0, ...DB.all('habits').map((x) => x.order ?? 0)) + 1 }), ...d, name, icon: String(d.icon || '✓').slice(0, 8), days: (d.days || []).map(Number), goalId: d.goalId || null, areaId: d.areaId || null };
+    await DB.put('habits', h, { label: cur ? 'تعديل عادة' : 'إضافة عادة' });
+    return h;
+  },
+  async toggle(id, d) {
+    const key = `${id}_${d}`; const cur = DB.get('habitLogs', key);
+    if (cur?.done) await DB.del('habitLogs', key, { label: 'إلغاء تسجيل عادة' });
+    else await DB.put('habitLogs', { id: key, habitId: id, date: d, done: true, time: nowISO() }, { label: 'تسجيل عادة' });
+  },
+  async archive(id, archived = true) { const h = this.get(id); if (h) await DB.put('habits', { ...h, archived }, { label: archived ? 'أرشفة عادة' : 'استعادة عادة' }); },
+  async remove(id) {
+    const ops = [{ type: 'delete', store: 'habits', key: id }];
+    DB.where('habitLogs', (l) => l.habitId === id).forEach((l) => ops.push({ type: 'delete', store: 'habitLogs', key: l.id }));
+    await DB.write(ops, { label: 'حذف عادة' });
+  },
+  /** "x of the last n scheduled days" — a rate, not a streak */
+  rate(h, n = 7, end = Dates.today()) {
+    let sch = 0, done = 0;
+    // count from the habit's start: its creation day, or the earliest day the user ticked (past days can be logged)
+    const first = [Dates.isoToKey(h.createdAt), ...DB.where('habitLogs', (l) => l.habitId === h.id).map((l) => l.date)].filter(Boolean).sort()[0] || end;
+    for (let i = 0; i < 400 && sch < n; i++) { const d = Dates.add(end, -i); if (d < first) break; if (!this.scheduled(h, d)) continue; sch++; if (this.done(h.id, d)) done++; }
+    return { sch, done };
+  },
+};
+
+/* ---------------------------------------------------------------------
+   QuickParse — Arabic/English smart quick-add.
+   "اتصل بالمحاسب غداً ٣٠د #العمل !"  →  title, plannedDate, estimate, area, importance
+   --------------------------------------------------------------------- */
+const WEEKDAYS_AR = [['الاحد', 'احد'], ['الاثنين', 'اثنين', 'الإثنين'], ['الثلاثاء', 'ثلاثاء'], ['الاربعاء', 'اربعاء', 'الأربعاء'], ['الخميس', 'خميس'], ['الجمعه', 'جمعه', 'الجمعة'], ['السبت', 'سبت']];
+const QuickParse = {
+  parse(text, base = Dates.today()) {
+    const latin = (x) => String(x || '').replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+    const raw = String(text || '').trim(); // titles keep exactly what the user typed
+    const out = { title: '', fields: {}, chips: [] };
+    let tokens = raw.split(/\s+/).filter(Boolean);
+    const keep = [];
+    const dateFor = (w) => {
+      const n = norm(w).replace(/^(يوم)/, '');
+      if (['اليوم', 'today'].includes(n)) return base;
+      if (['غدا', 'غدآ', 'بكره', 'بكرا', 'tomorrow', 'غداً'].includes(n) || n === norm('غداً')) return Dates.add(base, 1);
+      const i = WEEKDAYS_AR.findIndex((arr) => arr.some((a) => norm(a) === n));
+      if (i !== -1) { let k = (i - Dates.dow(base) + 7) % 7; if (k === 0) k = 7; return Dates.add(base, k); }
+      if (/^\d{4}-\d{2}-\d{2}$/.test(w) && Dates.valid(w)) return w;
+      const m = /^(\d{1,2})[/.](\d{1,2})$/.exec(w); if (m) { const y = Number(base.slice(0, 4)); let k = `${y}-${pad(m[2])}-${pad(m[1])}`; if (Dates.valid(k) && Number(m[2]) <= 12) { if (k < base) k = `${y + 1}-${pad(m[2])}-${pad(m[1])}`; return k; } }
+      return null;
+    };
+    // Recognise each token (some span two tokens). Explicit markers (#tag, !, ⚡) work anywhere;
+    // implicit ones (dates, durations) only in the trailing run, so titles like
+    // "مراجعة اليوم" or "عشاء الجمعة مع العائلة" keep their words.
+    const recog = (i) => {
+      const w = latin(tokens[i]), n = norm(w), nx = latin(tokens[i + 1] || '');
+      if (n === 'بعد' && norm(nx) === 'غد') return { len: 2, f: { plannedDate: Dates.add(base, 2) } };
+      if ((n === 'قبل' || n === 'حتى' || n === 'due') && nx && dateFor(nx)) return { len: 2, f: { dueDate: dateFor(nx) } };
+      const d = dateFor(w); if (d) return { len: 1, f: { plannedDate: d } };
+      let m = /^(\d+(?:\.\d+)?)(د|دق|دقيقه|دقائق|دقيقة|m|min)$/i.exec(w);
+      if (m) return { len: 1, f: { estimate: Math.round(Number(m[1])) } };
+      if (/^\d+(\.\d+)?$/.test(w) && /^(د|دقيقه|دقيقة|دقائق|دقايق|min|m)$/i.test(nx)) return { len: 2, f: { estimate: Math.round(Number(w)) } };
+      m = /^(\d+(?:\.\d+)?)(س|ساعه|ساعة|ساعات|h)$/i.exec(w);
+      if (m) return { len: 1, f: { estimate: Math.round(Number(m[1]) * 60) } };
+      if (/^\d+(\.\d+)?$/.test(w) && /^(س|ساعه|ساعة|ساعات|h)$/i.test(nx)) return { len: 2, f: { estimate: Math.round(Number(w) * 60) } };
+      if (/^(نص|نصف)$/.test(n) && /^(ساعه|ساعة)$/.test(nx)) return { len: 2, f: { estimate: 30 } };
+      if (/^(ساعه|ساعة)$/.test(w)) return { len: 1, f: { estimate: 60 } };
+      if (/^!+$/.test(w)) return { len: 1, f: { importance: 'high' }, explicit: true };
+      if (w === '⚡') return { len: 1, f: { energy: 'high' }, explicit: true };
+      if (w.startsWith('#') && w.length > 1) {
+        const q = norm(w.slice(1).replace(/_/g, ' ')); const f = {};
+        const areas = AreaService.list({ includeHidden: true });
+        const area = areas.find((a) => norm(a.name) === q) || areas.find((a) => norm(a.name).startsWith(q) || norm(a.name).includes(q));
+        const proj = ProjectService.list().find((p) => p.status !== 'archived' && (norm(p.name) === q || norm(p.name).startsWith(q)));
+        const goal = GoalService.list().find((g) => norm(g.title) === q || norm(g.title).startsWith(q));
+        const cat = Object.entries(CATEGORIES).find(([k, l]) => norm(l).includes(q) || k === q)?.[0];
+        if (proj && (!area || norm(proj.name) === q)) f.projectId = proj.id; else if (area) f.areaId = area.id; else if (goal) f.goalId = goal.id;
+        if (cat) f.category = cat;
+        if (Object.keys(f).length) return { len: 1, f, explicit: true };
+      }
+      return null;
+    };
+    const items = []; for (let i = 0; i < tokens.length;) { const r = recog(i); if (r) { items.push({ i, ...r }); i += r.len; } else { items.push({ i, len: 1 }); i++; } }
+    let trail = items.length; while (trail > 0 && items[trail - 1].f) trail--;
+    items.forEach((it, idx) => {
+      if (it.f && (it.explicit || idx >= trail)) Object.assign(out.fields, it.f);
+      else keep.push(...tokens.slice(it.i, it.i + it.len));
+    });
+    out.title = keep.join(' ').trim();
+    const f = out.fields;
+    if (f.plannedDate) out.chips.push(['sun', Fmt.rel(f.plannedDate)]);
+    if (f.dueDate) out.chips.push(['flag', 'استحقاق ' + Fmt.rel(f.dueDate)]);
+    if (f.estimate) out.chips.push(['clock', Fmt.dur(f.estimate)]);
+    if (f.areaId) out.chips.push(['layers', AreaService.get(f.areaId)?.name]);
+    if (f.projectId) out.chips.push(['folder', ProjectService.get(f.projectId)?.name]);
+    if (f.goalId) out.chips.push(['target', GoalService.get(f.goalId)?.title]);
+    if (f.category && !f.areaId) out.chips.push(['list', CATEGORIES[f.category]]);
+    if (f.importance) out.chips.push(['star', 'مهم']);
+    if (f.energy) out.chips.push(['bolt', 'طاقة عالية']);
+    return out;
+  },
+  /** merge parsed fields into the defaults of a quick-add context */
+  apply(text, defaults = {}) {
+    const p = this.parse(text);
+    const d = { ...defaults, ...p.fields, title: p.title || String(text).trim() };
+    if (p.fields.plannedDate && ['inbox', 'backlog', undefined].includes(defaults.status)) d.status = 'planned';
+    return d;
+  },
+};
+
+/* ---------------------------------------------------------------------
+   Prayer times — computed locally (astronomical formulas, no network).
+   --------------------------------------------------------------------- */
+const PRAYER_METHODS = {
+  umm_al_qura: { label: 'أم القرى (مكة)', fajr: 18.5, ishaMin: 90 },
+  mwl: { label: 'رابطة العالم الإسلامي', fajr: 18, isha: 17 },
+  egypt: { label: 'الهيئة المصرية العامة للمساحة', fajr: 19.5, isha: 17.5 },
+  karachi: { label: 'جامعة العلوم الإسلامية، كراتشي', fajr: 18, isha: 18 },
+  isna: { label: 'أمريكا الشمالية (ISNA)', fajr: 15, isha: 15 },
+  dubai: { label: 'دبي', fajr: 18.2, isha: 18.2 },
+  kuwait: { label: 'الكويت', fajr: 18, isha: 17.5 },
+  qatar: { label: 'قطر', fajr: 18, ishaMin: 90 },
+};
+const PRAYER_NAMES = { fajr: 'الفجر', sunrise: 'الشروق', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' };
+const PrayerTimes = {
+  rad: (d) => (d * Math.PI) / 180, deg: (r) => (r * 180) / Math.PI,
+  fix: (a, b) => { a = a - b * Math.floor(a / b); return a < 0 ? a + b : a; },
+  julian(y, m, d) { if (m <= 2) { y -= 1; m += 12; } const A = Math.floor(y / 100), B = 2 - A + Math.floor(A / 4); return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d + B - 1524.5; },
+  sun(jd) {
+    const D = jd - 2451545.0, r = this.rad, s = (x) => Math.sin(r(x)), c = (x) => Math.cos(r(x));
+    const g = this.fix(357.529 + 0.98560028 * D, 360), q = this.fix(280.459 + 0.98564736 * D, 360);
+    const L = this.fix(q + 1.915 * s(g) + 0.020 * s(2 * g), 360), e = 23.439 - 0.00000036 * D;
+    const RA = this.deg(Math.atan2(c(e) * s(L), c(L))) / 15;
+    return { decl: this.deg(Math.asin(s(e) * s(L))), eqt: q / 15 - this.fix(RA, 24) };
+  },
+  /** returns minutes-from-midnight (local) for each prayer, or null if not computable (polar) */
+  compute(date, lat, lng, method = 'umm_al_qura', asrFactor = 1) {
+    const M = PRAYER_METHODS[method] || PRAYER_METHODS.umm_al_qura;
+    const [y, m, d] = date.split('-').map(Number);
+    const tz = -new Date(y, m - 1, d, 12).getTimezoneOffset() / 60; // DST-aware for that date
+    const jd = this.julian(y, m, d) - lng / (15 * 24);
+    const r = this.rad;
+    const midDay = (t) => { const { eqt } = this.sun(jd + t); return this.fix(12 - eqt, 24); };
+    const angleTime = (angle, t, ccw) => {
+      const { decl } = this.sun(jd + t); const noon = midDay(t);
+      const cosH = (-Math.sin(r(angle)) - Math.sin(r(decl)) * Math.sin(r(lat))) / (Math.cos(r(decl)) * Math.cos(r(lat)));
+      if (cosH < -1 || cosH > 1) return NaN;
+      const T = this.deg(Math.acos(cosH)) / 15; return noon + (ccw ? -T : T);
+    };
+    const asrTime = (t) => { const { decl } = this.sun(jd + t); const a = -this.deg(Math.atan(1 / (asrFactor + Math.tan(r(Math.abs(lat - decl)))))); return angleTime(a, t, false); };
+    // two passes: first with default day-portions, then refined with the results
+    let t = { fajr: 5, sunrise: 6, dhuhr: 12, asr: 13, maghrib: 18, isha: 18 };
+    for (let pass = 0; pass < 2; pass++) {
+      const p = Object.fromEntries(Object.entries(t).map(([k, v]) => [k, v / 24]));
+      t = { fajr: angleTime(M.fajr, p.fajr, true), sunrise: angleTime(0.833, p.sunrise, true), dhuhr: midDay(p.dhuhr), asr: asrTime(p.asr), maghrib: angleTime(0.833, p.maghrib, false), isha: M.ishaMin ? NaN : angleTime(M.isha, p.isha, false) };
+      if (M.ishaMin) t.isha = t.maghrib + M.ishaMin / 60;
+    }
+    const adj = tz - lng / 15;
+    const out = {};
+    for (const [k, v] of Object.entries(t)) out[k] = Number.isFinite(v) ? Math.round((v + adj) * 60 + (k === 'dhuhr' ? 1 : 0)) : null; // +1 min safety after zenith
+    return out;
+  },
+  enabled() { const loc = Settings.get('prayerLocation'); return !!(Settings.get('prayerEnabled') && loc && Number.isFinite(loc.lat) && Number.isFinite(loc.lng)); },
+  forDay(date) {
+    if (!this.enabled()) return null;
+    const loc = Settings.get('prayerLocation');
+    return this.compute(date, loc.lat, loc.lng, Settings.get('prayerMethod') || 'umm_al_qura', Settings.get('prayerAsr') === 'hanafi' ? 2 : 1);
+  },
+  next(now = new Date()) {
+    const d = Dates.key(now), min = now.getHours() * 60 + now.getMinutes();
+    const t = this.forDay(d); if (!t) return null;
+    const order = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+    const k = order.find((x) => t[x] !== null && t[x] > min);
+    if (k) return { key: k, min: t[k], date: d };
+    const t2 = this.forDay(Dates.add(d, 1)); return t2?.fajr != null ? { key: 'fajr', min: t2.fajr, date: Dates.add(d, 1) } : null;
+  },
+};
+
+/* ---------------------------------------------------------------------
+   Templates — routine (day blocks), week, project
+   --------------------------------------------------------------------- */
+const TEMPLATE_KINDS = { routine: 'روتين يومي', week: 'قالب أسبوع', project: 'قالب مشروع' };
+const BUILTIN_TEMPLATES = [
+  { id: 'builtin-routine-morning', kind: 'routine', builtin: true, name: 'صباح مركّز', payload: { blocks: [{ start: 360, end: 390, title: 'روتين الصباح', category: 'health', type: 'flexible' }, { start: 540, end: 660, title: 'عمل عميق', category: 'work', type: 'flexible' }, { start: 660, end: 675, title: 'استراحة', category: 'other', type: 'flexible' }, { start: 675, end: 735, title: 'مهام خفيفة ورسائل', category: 'work', type: 'flexible' }] } },
+  { id: 'builtin-week-balanced', kind: 'week', builtin: true, name: 'أسبوع متوازن', payload: { theme: 'تقدّم هادئ', outcomes: ['إنجاز أهم نتيجة في العمل', 'خطوة واضحة في مشروع شخصي', 'وقت حقيقي مع العائلة'], commitments: ['رياضة ٣ مرات', 'يوم بلا شاشات مساءً'], capacity: { total: 35, work: 25, personal: 5, health: 3, learning: 2 } } },
+  { id: 'builtin-project-launch', kind: 'project', builtin: true, name: 'إطلاق منتج أو موقع', payload: { description: 'من الفكرة إلى الإطلاق', estimatedHours: 40, milestones: [{ title: 'التخطيط والنطاق', offset: 7, tasks: ['تحديد الهدف والجمهور', 'كتابة قائمة الميزات الأساسية'] }, { title: 'البناء', offset: 28, tasks: ['تنفيذ النسخة الأولى', 'مراجعة داخلية'] }, { title: 'الإطلاق', offset: 35, tasks: ['تجهيز الإعلان', 'الإطلاق ومتابعة الملاحظات'] }] } },
+];
+const TemplateService = {
+  list(kind) { return [...BUILTIN_TEMPLATES, ...DB.all('templates')].filter((t) => !kind || t.kind === kind); },
+  get(id) { return DB.get('templates', id) || BUILTIN_TEMPLATES.find((t) => t.id === id); },
+  async save(kind, name, payload) {
+    name = String(name || '').trim(); if (!name) throw new UserError('اسم القالب مطلوب');
+    const t = { id: uid(), kind, name, payload, createdAt: nowISO() };
+    await DB.put('templates', t, { label: 'حفظ قالب' }); return t;
+  },
+  async remove(id) { if (DB.get('templates', id)) await DB.del('templates', id, { label: 'حذف قالب' }); },
+  routineFromDay(date) { return { blocks: BlockService.forDay(date).map((b) => ({ start: b.start, end: b.end, title: b.title, category: b.category, type: b.type })) }; },
+  weekFromPlan(wk) { const w = PlanningService.week(wk); return { theme: w.theme || '', outcomes: (w.outcomes || []).map((o) => o.title), commitments: (w.commitments || []).map((c) => c.text), capacity: w.capacity || {} }; },
+  projectFromProject(id) {
+    const p = ProjectService.get(id); const start = p.startDate || Dates.today();
+    const ms = ProjectService.milestones(id).map((m) => ({ title: m.title, offset: m.targetDate ? Math.max(0, Dates.diff(start, m.targetDate)) : null, tasks: DB.where('tasks', (t) => t.milestoneId === m.id).map((t) => t.title) }));
+    const loose = ProjectService.tasks(id).filter((t) => !t.milestoneId).map((t) => t.title);
+    return { description: p.description || '', estimatedHours: p.estimatedHours, milestones: ms, tasks: loose };
+  },
+  /** apply a routine to a day; returns {added, conflicts} — conflicting blocks are skipped unless force */
+  async applyRoutine(id, date, { force = false } = {}) {
+    const t = this.get(id); if (!t) return { added: 0, conflicts: [] };
+    const conflicts = [], ops = [];
+    for (const b of t.payload.blocks || []) {
+      const c = BlockService.overlaps(date, b.start, b.end); if (c.length && !force) { conflicts.push(b); continue; }
+      ops.push({ type: 'put', store: 'timeBlocks', value: BlockService.build({ ...b, date }) });
+    }
+    if (ops.length) await DB.write(ops, { label: `تطبيق روتين: ${t.name}` });
+    return { added: ops.length, conflicts };
+  },
+  async applyWeek(id, wk) {
+    const t = this.get(id); if (!t) return 0; const w = PlanningService.week(wk); const p = t.payload;
+    const existing = new Set((w.outcomes || []).map((o) => norm(o.title)));
+    const room = Math.max(0, MAX_OUTCOMES - (w.outcomes || []).length);
+    const add = (p.outcomes || []).filter((x) => !existing.has(norm(x))).slice(0, room).map((title) => ({ id: uid(), title, done: false, goalId: null, projectId: null, areaId: null }));
+    const commits = [...(w.commitments || []), ...(p.commitments || []).filter((c) => !(w.commitments || []).some((x) => norm(x.text) === norm(c))).map((text) => ({ text, done: false }))];
+    const cap = { ...(p.capacity || {}), ...Object.fromEntries(Object.entries(w.capacity || {}).filter(([, v]) => v !== null && v !== undefined)) };
+    await PlanningService.saveWeek(wk, { outcomes: [...(w.outcomes || []), ...add], commitments: commits, theme: w.theme || p.theme || '', capacity: cap }, `تطبيق قالب أسبوع: ${t.name}`);
+    return add.length;
+  },
+  async createProject(id, name, { goalId = null, areaId = null, startDate = Dates.today() } = {}) {
+    const t = this.get(id); const p = t.payload;
+    return History.run(`مشروع من قالب: ${t.name}`, async () => {
+      const proj = await ProjectService.create({ name, description: p.description || '', estimatedHours: p.estimatedHours ?? null, goalId, areaId, startDate, status: 'active' });
+      for (const m of p.milestones || []) {
+        const ms = await MilestoneService.save({ projectId: proj.id, title: m.title, targetDate: m.offset != null ? Dates.add(startDate, m.offset) : null });
+        for (const title of m.tasks || []) await TaskService.create({ title, projectId: proj.id, milestoneId: ms.id, status: 'backlog' });
+      }
+      for (const title of p.tasks || []) await TaskService.create({ title, projectId: proj.id, status: 'backlog' });
+      return proj;
+    });
+  },
+};
+
+/* ---------------------------------------------------------------------
+   AutoBackup — daily JSON into a user-chosen folder (File System Access API,
+   Chromium browsers). The handle lives in the raw "meta" store.
+   --------------------------------------------------------------------- */
+const AutoBackup = {
+  handle: null, status: 'off', // off | unsupported | needs-permission | ok | error
+  supported() { return 'showDirectoryPicker' in window; },
+  async init() {
+    if (!this.supported()) { this.status = 'unsupported'; return; }
+    try { this.handle = await Meta.get('backupDir'); } catch { this.handle = null; }
+    if (!this.handle) { this.status = 'off'; return; }
+    const p = await this.handle.queryPermission?.({ mode: 'readwrite' });
+    this.status = p === 'granted' ? 'ok' : 'needs-permission';
+    if (this.status === 'ok') await this.runIfDue();
+  },
+  async choose() {
+    if (!this.supported()) throw new UserError('متصفحك لا يدعم اختيار مجلد (يعمل في Chrome وEdge على الكمبيوتر). استخدم التصدير اليدوي أو الملف المشفّر.');
+    const h = await window.showDirectoryPicker({ id: 'yawmak-backup', mode: 'readwrite' });
+    this.handle = h; await Meta.set('backupDir', h); this.status = 'ok';
+    await this.run(); Bus.emit('autobackup');
+  },
+  async resume() { if (!this.handle) return; const p = await this.handle.requestPermission({ mode: 'readwrite' }); this.status = p === 'granted' ? 'ok' : 'needs-permission'; if (this.status === 'ok') await this.runIfDue(); Bus.emit('autobackup'); },
+  async disable() { await Meta.del('backupDir'); this.handle = null; this.status = 'off'; Bus.emit('autobackup'); },
+  async runIfDue() { const last = Settings.get('autoBackupAt'); if (!last || Dates.isoToKey(last) !== Dates.today()) await this.run(); },
+  async run() {
+    if (!this.handle || this.status !== 'ok') return false;
+    try {
+      const name = `yawmak-auto-${Dates.today()}.json`;
+      const fh = await this.handle.getFileHandle(name, { create: true });
+      const w = await fh.createWritable(); await w.write(JSON.stringify(BackupService.snapshot())); await w.close();
+      // keep the newest N files
+      const keep = clamp(Number(Settings.get('autoBackupKeep')) || 14, 3, 90); const files = [];
+      for await (const [n, e] of this.handle.entries()) if (e.kind === 'file' && /^yawmak-auto-\d{4}-\d{2}-\d{2}\.json$/.test(n)) files.push(n);
+      files.sort().reverse().slice(keep).forEach((n) => this.handle.removeEntry(n).catch(() => {}));
+      await Settings.setMany({ autoBackupAt: nowISO(), lastBackupAt: nowISO() }, { record: false });
+      this.status = 'ok'; return true;
+    } catch (e) { console.error(e); this.status = e?.name === 'NotAllowedError' ? 'needs-permission' : 'error'; Bus.emit('autobackup'); return false; }
+  },
+};
+
+/* ---------------------------------------------------------------------
+   CryptoBackup — password-encrypted sync file (PBKDF2-SHA256 + AES-GCM)
+   --------------------------------------------------------------------- */
+const CRYPTO_FORMAT = 'yawmak-encrypted';
+const CryptoBackup = {
+  b64(buf) { let s = ''; const b = new Uint8Array(buf); for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); },
+  unb64(s) { const bin = atob(s); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; },
+  async key(password, salt, iterations) {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  },
+  async encrypt(obj, password) {
+    if (!crypto?.subtle) throw new UserError('التشفير يتطلب فتح التطبيق عبر localhost أو https');
+    if (String(password).length < 8) throw new UserError('كلمة المرور ٨ أحرف على الأقل');
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), iterations = 250000;
+    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await this.key(password, salt, iterations), new TextEncoder().encode(JSON.stringify(obj)));
+    return { format: CRYPTO_FORMAT, v: 1, kdf: 'PBKDF2-SHA256', iterations, salt: this.b64(salt), iv: this.b64(iv), data: this.b64(ct), exportedAt: nowISO() };
+  },
+  isEncrypted(text) { try { const o = JSON.parse(text); return o && o.format === CRYPTO_FORMAT; } catch { return false; } },
+  async decrypt(text, password) {
+    const o = JSON.parse(text);
+    try {
+      const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: this.unb64(o.iv) }, await this.key(password, this.unb64(o.salt), o.iterations), this.unb64(o.data));
+      return new TextDecoder().decode(pt);
+    } catch { throw new UserError('كلمة المرور غير صحيحة أو الملف تالف'); }
+  },
+  async exportFile(password) {
+    const enc = await this.encrypt(BackupService.snapshot(), password);
+    BackupService.download(`yawmak-sync-${Dates.today()}.yawmak.json`, JSON.stringify(enc), 'application/json');
+    await Settings.set('lastBackupAt', nowISO(), { record: false });
+  },
+};
+
+/* ---------------------------------------------------------------------
+   ICS export (RFC 5545) — floating local times so phones show them as-is
+   --------------------------------------------------------------------- */
+const IcsExport = {
+  esc(s) { return String(s ?? '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); },
+  fold(line) { // fold at 75 octets (UTF-8 aware)
+    const enc = new TextEncoder(); if (enc.encode(line).length <= 75) return line;
+    const out = []; let cur = '';
+    for (const ch of line) { if (enc.encode(cur + ch).length > (out.length ? 74 : 75)) { out.push(cur); cur = ''; } cur += ch; }
+    out.push(cur); return out.join('\r\n ');
+  },
+  dt(date, min) { return `${date.replace(/-/g, '')}T${pad(Math.floor(min / 60))}${pad(min % 60)}00`; },
+  build({ days = 60, includeFlexible = false, includeTasks = true, includeGoals = true } = {}) {
+    const today = Dates.today(), end = Dates.add(today, days);
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+    const ev = [];
+    for (const b of DB.where('timeBlocks', (x) => x.date >= today && x.date <= end && (includeFlexible || x.type === 'fixed'))) {
+      ev.push(['BEGIN:VEVENT', `UID:block-${b.id}@yawmak`, `DTSTAMP:${stamp}`, `DTSTART:${this.dt(b.date, b.start)}`, `DTEND:${this.dt(b.date, b.end)}`, `SUMMARY:${this.esc(b.title)}`, `CATEGORIES:${this.esc(CATEGORIES[b.category] || '')}`, ...(b.notes ? [`DESCRIPTION:${this.esc(b.notes)}`] : []), 'END:VEVENT']);
+    }
+    const allDay = (id, d, title, desc) => ['BEGIN:VEVENT', `UID:${id}@yawmak`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${d.replace(/-/g, '')}`, `DTEND;VALUE=DATE:${Dates.add(d, 1).replace(/-/g, '')}`, `SUMMARY:${this.esc(title)}`, ...(desc ? [`DESCRIPTION:${this.esc(desc)}`] : []), 'TRANSP:TRANSPARENT', 'END:VEVENT'];
+    if (includeTasks) for (const t of DB.where('tasks', (x) => TaskService.isOpen(x) && x.dueDate && x.dueDate >= today && x.dueDate <= end)) ev.push(allDay('due-' + t.id, t.dueDate, '⚑ ' + t.title, t.description));
+    if (includeGoals) {
+      for (const g of GoalService.active().filter((x) => x.targetDate && x.targetDate >= today && x.targetDate <= end)) ev.push(allDay('goal-' + g.id, g.targetDate, '🎯 ' + g.title));
+      for (const m of DB.where('milestones', (x) => !x.done && x.targetDate && x.targetDate >= today && x.targetDate <= end)) ev.push(allDay('ms-' + m.id, m.targetDate, '◆ ' + m.title));
+    }
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//YAWMAK//Personal Life OS//AR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:يومك', ...ev.flat(), 'END:VCALENDAR'];
+    return { text: lines.map((l) => this.fold(l)).join('\r\n') + '\r\n', count: ev.length };
+  },
+  download(opts) {
+    const { text, count } = this.build(opts);
+    if (!count) { Toast.show('لا توجد مواعيد في الفترة المحددة'); return 0; }
+    BackupService.download(`yawmak-${Dates.today()}.ics`, text, 'text/calendar;charset=utf-8');
+    return count;
+  },
+};
+
+/* ---------------------------------------------------------------------
+   Subtasks (stored on the task) & Hijri dates
+   --------------------------------------------------------------------- */
+const SubtaskService = {
+  progress(t) { const s = t?.subtasks || []; return s.length ? { done: s.filter((x) => x.done).length, total: s.length } : null; },
+  async toggle(taskId, sid) {
+    const t = TaskService.get(taskId); if (!t) return;
+    await DB.put('tasks', { ...t, subtasks: (t.subtasks || []).map((s) => (s.id === sid ? { ...s, done: !s.done } : s)) }, { label: 'تحديث خطوة فرعية' });
+  },
+};
+Fmt.hijri = function (k, opts = { day: 'numeric', month: 'long', year: 'numeric' }) {
+  try { const key = 'h' + this.nu() + JSON.stringify(opts); if (!this._cache.has(key)) this._cache.set(key, new Intl.DateTimeFormat(`ar-u-ca-islamic-umalqura-nu-${this.nu()}`, opts)); return this._cache.get(key).format(Dates.parse(k)); } catch { return ''; }
 };
 
 /* =====================================================================
@@ -1974,6 +2525,7 @@ const UI = {
   renderBanner() {
     const b = $('#banner'); const parts = [];
     if (BackupService.needsReminder() && Router.route.name !== 'settings' && !sessionStorage.getItem('yawmak-backup-dismiss')) parts.push(`<div class="banner no-print">${icon('download')}<div class="flex-1">مضى وقت على آخر نسخة احتياطية. بياناتك محفوظة على هذا الجهاز فقط.</div><button class="btn btn-sm" data-act="backup-export">تنزيل نسخة</button><button class="btn btn-ghost btn-sm" data-act="backup-dismiss">لاحقاً</button></div>`);
+    if (typeof AutoBackup !== 'undefined' && AutoBackup.status === 'needs-permission') parts.push(`<div class="banner info no-print">${icon('download')}<div class="flex-1">النسخ التلقائي إلى المجلد متوقف حتى تسمح بالمتابعة (يطلب المتصفح ذلك بعد إعادة الفتح).</div><button class="btn btn-sm" data-act="autobackup-resume">السماح</button></div>`);
     if (FocusService.isActive() && Router.route.name !== 'focus') parts.push(`<div class="banner info no-print">${icon('focus')}<div class="flex-1">جلسة تركيز ${FocusService.st.status === 'paused' ? 'متوقفة مؤقتاً' : 'جارية'} — <span class="num" data-focus-mini>${fmtClock(FocusService.remainingSec())}</span></div><button class="btn btn-sm" data-act="nav" data-to="focus">فتح</button></div>`);
     b.innerHTML = parts.join('');
   },
@@ -2007,6 +2559,8 @@ const H = {
     if (t.energy === 'high') bits.push(`<span class="chip chip-warn">${icon('bolt', 'ico-sm')}طاقة عالية</span>`);
     if (t.importance === 'high') bits.push(`<span class="chip chip-danger">${icon('star', 'ico-sm')}مهم</span>`);
     if (showDate && t.dueDate) bits.push(`<span class="chip ${t.dueDate < Dates.today() && TaskService.isOpen(t) ? 'chip-danger' : 'chip-outline'}">${icon('flag', 'ico-sm')}${Fmt.rel(t.dueDate)}</span>`);
+    const sp = SubtaskService.progress(t); if (sp) bits.push(`<span class="chip chip-outline" title="خطوات فرعية">☑ ${Fmt.n(sp.done)}/${Fmt.n(sp.total)}</span>`);
+    if (t.recurrenceId) bits.push(`<span class="chip chip-primary" title="مهمة متكررة">↻ متكررة</span>`);
     if (t.postponed) bits.push(`<span class="chip chip-outline" title="عدد مرات التأجيل">↻ ${Fmt.n(t.postponed)}</span>`);
     return bits.join('');
   },
@@ -2177,7 +2731,7 @@ UI.views.today = {
     <div class="hero">
       <div>
         <div class="greet">${isToday ? greeting() : Fmt.date(date)}</div>
-        <div class="date">${Fmt.dateFull(date)}${isToday ? '' : ` · <a href="#/today">العودة لليوم</a>`}</div>
+        <div class="date">${Fmt.dateFull(date)}${Settings.get('showHijri') ? ` · <span title="التاريخ الهجري">${Fmt.hijri(date)}</span>` : ''}${isToday ? '' : ` · <a href="#/today">العودة لليوم</a>`}</div>
       </div>
       <div class="flex items-center gap-3">
         <div class="flex gap-1 no-print"><button class="btn btn-ghost btn-icon btn-sm" data-act="nav" data-to="today/${Dates.add(date, -1)}" aria-label="اليوم السابق">${icon('arrowR', 'ico-sm')}</button><button class="btn btn-ghost btn-icon btn-sm" data-act="nav" data-to="today/${Dates.add(date, 1)}" aria-label="اليوم التالي">${icon('arrowL', 'ico-sm')}</button></div>
@@ -2203,12 +2757,13 @@ UI.views.today = {
               const t = TaskService.get(id);
               if (!t) return `<div class="prio empty-slot" data-act="prio-pick" data-date="${date}" data-slot="${i}" role="button" tabindex="0"><span class="n">${Fmt.n(i + 1)}</span><span>${icon('plus', 'ico-sm')} اختر الأولوية ${['الأولى', 'الثانية', 'الثالثة'][i]}</span></div>`;
               const done = t.status === 'completed';
-              return `<div class="prio${done ? ' done' : ''}">
+              return `<div class="prio${done ? ' done' : ''}" data-prio-task="${t.id}">
                 <span class="n">${done ? icon('check', 'ico-sm') : Fmt.n(i + 1)}</span>
                 <div class="flex-1 min-w-0">
                   <div class="ptitle" data-act="task-edit" data-id="${t.id}" style="cursor:pointer">${esc(t.title)}</div>
                   ${t.description ? `<div class="text-sm muted mt-1" style="white-space:pre-wrap">${esc(t.description)}</div>` : ''}
                   <div class="meta flex flex-wrap gap-1 mt-2">${!done && t.plannedDate !== date ? `<span class="chip chip-warn">${icon('rotate', 'ico-sm')}${t.plannedDate ? 'نُقلت إلى ' + Fmt.rel(t.plannedDate) : 'أُعيدت لقائمة الانتظار'}</span>` : ''}${H.taskMeta(t)}${t.actual ? `<span class="chip chip-success">${icon('clock', 'ico-sm')}فعلي ${Fmt.dur(t.actual)}</span>` : ''}</div>
+                  ${FeatureUI.subtasksBlock(t)}
                   ${t.estimate && t.actual && !done ? `<div class="mt-2">${H.progressBar({ value: (t.actual / t.estimate) * 100 }, { thin: true })}</div>` : ''}
                 </div>
                 <div class="flex flex-col gap-1 no-print">
@@ -2230,6 +2785,7 @@ UI.views.today = {
           ${others.length ? `<div class="list">${others.map((t) => H.taskRow(t)).join('')}</div>` : `<p class="muted text-sm">لا مهام إضافية. هذا جيد — المساحة الحرة جزء من الخطة.</p>`}
         </div>
 
+        ${FeatureUI.habitsCard(date)}
         <div class="grid-2">
           <div class="card">
             <div class="card-h"><h3>${icon('bolt')}الطاقة</h3></div>
@@ -2250,18 +2806,22 @@ UI.views.today = {
       </div>
 
       <div class="stack">
+        ${FeatureUI.prayerCard(date)}
         ${upcoming.length ? `<div class="card soft"><div class="text-xs muted mb-2">${icon('clock', 'ico-sm')} المواعيد القادمة</div>${upcoming.map((b) => `<div class="flex justify-between gap-2 text-sm py-1"><span class="truncate">${esc(b.title)}</span><span class="num muted">${Fmt.time(b.start)}</span></div>`).join('')}</div>` : ''}
         <div class="card" style="padding:16px">
           <div class="card-h">
             <h3>${icon('clock')}جدول اليوم</h3>
             <div class="flex gap-2 items-center no-print">
               <div class="btn-group" role="tablist"><button class="btn ${mode === 'timeline' ? 'active' : ''}" data-act="today-mode" data-mode="timeline">خط زمني</button><button class="btn ${mode === 'agenda' ? 'active' : ''}" data-act="today-mode" data-mode="agenda">قائمة</button></div>
+              <button class="btn btn-sm btn-ghost" data-act="routine-apply" data-date="${date}" title="تطبيق روتين محفوظ">${icon('layers', 'ico-sm')}روتين</button>
+              <button class="btn btn-sm btn-ghost btn-icon" data-act="routine-save" data-date="${date}" title="حفظ جدول اليوم كروتين" aria-label="حفظ كروتين">${icon('download', 'ico-sm')}</button>
               <button class="btn btn-sm btn-primary btn-icon" data-act="block-new" data-date="${date}" aria-label="فترة جديدة" title="فترة زمنية جديدة">${icon('plus', 'ico-sm')}</button>
             </div>
           </div>
           ${mode === 'timeline' ? Timeline.html(date) + `<div class="print-only">${Timeline.agenda(date)}</div>` : Timeline.agenda(date)}
           <div class="legend mt-3"><span><i style="background:var(--primary-soft);border-inline-start:3px solid var(--primary)"></i>فترة عمل مرنة</span><span><i style="background:var(--info-soft);border-inline-start:3px solid var(--info)"></i>موعد ثابت</span></div>
         </div>
+        ${FeatureUI.journalCard(date)}
         <div class="card">
           <div class="card-h"><h3>${icon('edit')}ملاحظات اليوم</h3></div>
           <textarea class="textarea" id="dayNotes" data-autosave="day-notes" data-date="${date}" placeholder="أفكار، ملاحظات، أشياء لا تريد نسيانها…">${esc(plan.notes || '')}</textarea>
@@ -2272,7 +2832,7 @@ UI.views.today = {
   },
   after(dateParam) {
     const date = dateParam && Dates.valid(dateParam) ? dateParam : Dates.today();
-    if (Settings.get('todayView') !== 'agenda') Timeline.bind(date);
+    if (Settings.get('todayView') !== 'agenda') { Timeline.bind(date); DragToTimeline.bind(date); }
   },
 };
 
@@ -2291,10 +2851,11 @@ const Timeline = {
     return `<div class="timeline-wrap"><div class="timeline" id="timeline" data-date="${date}" style="height:${((TL_END - TL_START) / TL_STEP) * 30}px">
       ${slots.join('')}
       ${blocks.filter((b) => !outside.includes(b)).map((b) => this.blockHtml(b, blocks)).join('')}
+      ${FeatureUI.prayerMarkers(date)}
       ${date === Dates.today() ? `<div class="tl-now" id="tlNow"></div>` : ''}
     </div></div>
     ${outside.length ? `<p class="text-xs muted mt-2">${Fmt.n(outside.length)} فترة خارج نطاق ٠٦:٠٠–٢٣:٠٠ — تظهر في عرض القائمة.</p>` : ''}
-    <p class="text-xs muted mt-2 no-print">انقر على أي وقت لإضافة فترة. اسحب الفترة لنقلها، واسحب حافتها السفلية لتغيير مدتها.</p>`;
+    <p class="text-xs muted mt-2 no-print">انقر على أي وقت لإضافة فترة. اسحب الفترة لنقلها، واسحب حافتها السفلية لتغيير مدتها. ويمكنك سحب أي مهمة من القوائم وإفلاتها هنا.</p>`;
   },
   blockHtml(b, all) {
     const s = Math.max(b.start, TL_START), e = Math.min(b.end, TL_END);
@@ -2401,6 +2962,8 @@ UI.views.week = {
         ${isCurrent ? '' : `<button class="btn" data-act="nav" data-to="week">الأسبوع الحالي</button>`}
         <button class="btn btn-icon" data-act="nav" data-to="week/${Dates.add(wk, 7)}" aria-label="الأسبوع التالي">${icon('arrowL')}</button>
         <button class="btn btn-icon" data-act="print" title="طباعة الخطة" aria-label="طباعة">${icon('print')}</button>
+        <button class="btn" data-act="week-template-apply" data-wk="${wk}" title="تطبيق قالب">${icon('layers', 'ico-sm')}قالب</button>
+        <button class="btn btn-icon" data-act="week-template-save" data-wk="${wk}" title="حفظ الخطة كقالب" aria-label="حفظ كقالب">${icon('download', 'ico-sm')}</button>
         <button class="btn btn-primary" data-act="nav" data-to="review/week/${wk}">${icon('check')}مراجعة الأسبوع</button>
       </div>
     </div>
@@ -2488,6 +3051,7 @@ UI.views.tasks = {
       completed: { l: 'المكتملة', f: (t) => t.status === 'completed' && !t.archived },
       cancelled: { l: 'الملغاة', f: (t) => t.status === 'cancelled' && !t.archived },
       archived: { l: 'المؤرشفة', f: (t) => t.archived },
+      recurring: { l: '↻ المتكررة', f: () => false },
     };
     const qn = norm(F.q);
     let list = all.filter(tabs[F.tab]?.f || tabs.active.f)
@@ -2507,16 +3071,16 @@ UI.views.tasks = {
     const shown = list.slice(0, 300);
     return `
     <form class="quickadd mb-4 no-print" data-form="quick-task">${icon('plus')}<input id="quickTask" name="title" placeholder="أضف مهمة سريعة إلى الوارد… (Enter)" autocomplete="off" maxlength="500" aria-label="مهمة جديدة"><button type="button" class="btn btn-sm btn-ghost" data-act="task-new">تفاصيل أكثر</button></form>
-    <div class="tabs" role="tablist">${Object.entries(tabs).map(([k, v]) => `<button class="tab ${F.tab === k ? 'active' : ''}" data-act="tasks-tab" data-tab="${k}" role="tab" aria-selected="${F.tab === k}">${v.l}<span class="count num">${Fmt.n(all.filter(v.f).length)}</span></button>`).join('')}</div>
+    <div class="tabs" role="tablist">${Object.entries(tabs).map(([k, v]) => `<button class="tab ${F.tab === k ? 'active' : ''}" data-act="tasks-tab" data-tab="${k}" role="tab" aria-selected="${F.tab === k}">${v.l}<span class="count num">${Fmt.n(k === 'recurring' ? DB.count('recurrences') : all.filter(v.f).length)}</span></button>`).join('')}</div>
     <div class="toolbar no-print">
       <div class="search">${icon('search', 'ico-sm')}<input class="input" id="taskSearch" data-filter="q" value="${esc(F.q)}" placeholder="بحث في المهام…" aria-label="بحث في المهام"></div>
       <select class="select" data-filter="area" aria-label="تصفية حسب المجال"><option value="">كل المجالات</option><option value="none" ${F.area === 'none' ? 'selected' : ''}>بدون مجال</option>${AreaService.list({ includeHidden: true }).map((a) => `<option value="${a.id}" ${F.area === a.id ? 'selected' : ''}>${esc(a.icon)} ${esc(a.name)}</option>`).join('')}</select>
       <select class="select" data-filter="project" aria-label="تصفية حسب المشروع"><option value="">كل المشاريع</option><option value="none" ${F.project === 'none' ? 'selected' : ''}>بدون مشروع</option>${ProjectService.list().map((p) => `<option value="${p.id}" ${F.project === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
       <select class="select" data-filter="sort" aria-label="الترتيب">${Object.entries({ created: 'الأحدث', due: 'تاريخ الاستحقاق', importance: 'الأهمية', estimate: 'المدة المقدرة', title: 'الاسم', completed: 'تاريخ الإكمال' }).map(([k, l]) => `<option value="${k}" ${F.sort === k ? 'selected' : ''}>ترتيب: ${l}</option>`).join('')}</select>
     </div>
-    <div class="card" style="padding:8px">
+    ${F.tab === 'recurring' ? RecurringUI.render() : `<div class="card" style="padding:8px">
       ${shown.length ? `<div class="list">${shown.map((t) => H.taskRow(t)).join('')}</div>${list.length > shown.length ? `<p class="text-center muted text-sm p-3">يُعرض ${Fmt.n(shown.length)} من ${Fmt.n(list.length)} — استخدم البحث لتضييق النتائج.</p>` : ''}` : H.empty(F.q || F.area || F.project ? 'لا مهام تطابق التصفية.' : 'لا مهام هنا.')}
-    </div>`;
+    </div>`}`;
   },
 };
 
@@ -2594,7 +3158,7 @@ UI.views.projects = {
     const all = ProjectService.list();
     const list = all.filter(tabs[ProjectFilter.tab][1]).sort((a, b) => ({ high: 0, medium: 1, low: 2 }[a.priority] - { high: 0, medium: 1, low: 2 }[b.priority]) || a.name.localeCompare(b.name, 'ar'));
     return `
-    <div class="flex justify-between items-center gap-3 mb-4 flex-wrap"><p class="muted">المشاريع تربط أهدافك بالتنفيذ الفعلي. ليس كل مشروع يحتاج هدفاً.</p><button class="btn btn-primary" data-act="project-new">${icon('plus')}مشروع جديد</button></div>
+    <div class="flex justify-between items-center gap-3 mb-4 flex-wrap"><p class="muted">المشاريع تربط أهدافك بالتنفيذ الفعلي. ليس كل مشروع يحتاج هدفاً.</p><div class="flex gap-2"><button class="btn" data-act="project-from-template">${icon('layers', 'ico-sm')}من قالب</button><button class="btn btn-primary" data-act="project-new">${icon('plus')}مشروع جديد</button></div></div>
     <div class="tabs">${Object.entries(tabs).map(([k, [l, f]]) => `<button class="tab ${ProjectFilter.tab === k ? 'active' : ''}" data-act="projects-tab" data-tab="${k}">${l}<span class="count num">${Fmt.n(all.filter(f).length)}</span></button>`).join('')}</div>
     ${list.length ? `<div class="grid-2">${list.map((p) => this.card(p)).join('')}</div>` : `<div class="card">${H.empty('لا مشاريع في هذه القائمة.', '<button class="btn btn-sm" data-act="project-new">مشروع جديد</button>')}</div>`}`;
   },
@@ -2633,6 +3197,7 @@ UI.views.project = {
           ${p.description ? `<p class="text-2 mt-3" style="white-space:pre-wrap">${esc(p.description)}</p>` : ''}
         </div>
         <div class="flex gap-2 no-print flex-wrap">
+          <button class="btn btn-sm" data-act="project-save-template" data-id="${id}" title="حفظ كقالب">${icon('layers', 'ico-sm')}قالب</button>
           <button class="btn btn-sm" data-act="project-edit" data-id="${id}">${icon('edit', 'ico-sm')}تعديل</button>
           ${p.status === 'archived' ? `<button class="btn btn-sm" data-act="project-restore" data-id="${id}">${icon('rotate', 'ico-sm')}استعادة</button>` : `<button class="btn btn-sm" data-act="project-archive" data-id="${id}">${icon('archive', 'ico-sm')}أرشفة</button>`}
           <button class="btn btn-sm btn-danger" data-act="project-del" data-id="${id}">${icon('trash', 'ico-sm')}حذف</button>
@@ -2838,7 +3403,7 @@ UI.views.archive = {
     return `
     <div class="flex items-center justify-between gap-3 mb-4 flex-wrap">
       <h2 class="text-xl">${Fmt.month(mk)}</h2>
-      <div class="flex gap-2 no-print"><button class="btn btn-icon" data-act="nav" data-to="archive/${Dates.addMonths(mk, -1)}" aria-label="الشهر السابق">${icon('arrowR')}</button><button class="btn" data-act="nav" data-to="archive">هذا الشهر</button><button class="btn btn-icon" data-act="nav" data-to="archive/${Dates.addMonths(mk, 1)}" aria-label="الشهر التالي">${icon('arrowL')}</button><button class="btn" data-act="nav" data-to="review/month/${mk}">${icon('check', 'ico-sm')}مراجعة الشهر</button></div>
+      <div class="flex gap-2 no-print"><button class="btn btn-icon" data-act="nav" data-to="archive/${Dates.addMonths(mk, -1)}" aria-label="الشهر السابق">${icon('arrowR')}</button><button class="btn" data-act="nav" data-to="archive">هذا الشهر</button><button class="btn btn-icon" data-act="nav" data-to="archive/${Dates.addMonths(mk, 1)}" aria-label="الشهر التالي">${icon('arrowL')}</button><button class="btn" data-act="nav" data-to="review/month/${mk}">${icon('check', 'ico-sm')}مراجعة الشهر</button><button class="btn btn-icon" data-act="nav" data-to="trash" title="المحذوفات" aria-label="المحذوفات">${icon('trash', 'ico-sm')}</button></div>
     </div>
     <div class="card">
       <div class="cal">${heads.map((h) => `<div class="cal-h">${h}</div>`).join('')}
@@ -2867,7 +3432,7 @@ UI.views.day = {
     const completed = TaskService.completedOn(date); const prIds = PlanningService.priorities(date); const planned = TaskService.forDay(date).filter((t) => !completed.includes(t) && !prIds.includes(t.id));
     return `
     <div class="flex items-center justify-between gap-2 mb-4 flex-wrap">
-      <div><h2 class="text-xl">${Fmt.dateFull(date)}</h2><div class="muted text-sm">${Fmt.rel(date)}</div></div>
+      <div><h2 class="text-xl">${Fmt.dateFull(date)}</h2><div class="muted text-sm">${Fmt.rel(date)}${Settings.get('showHijri') ? ' · ' + Fmt.hijri(date) : ''}</div>${plan?.journal ? `<p class="mt-2" style="font-style:italic">«${esc(plan.journal)}»</p>` : ''}</div>
       <div class="flex gap-2 no-print"><button class="btn btn-icon" data-act="nav" data-to="day/${Dates.add(date, -1)}" aria-label="اليوم السابق">${icon('arrowR')}</button><button class="btn btn-icon" data-act="nav" data-to="day/${Dates.add(date, 1)}" aria-label="اليوم التالي">${icon('arrowL')}</button><button class="btn" data-act="nav" data-to="archive/${date.slice(0, 7)}">التقويم</button><button class="btn" data-act="nav" data-to="today/${date}">${icon('sun', 'ico-sm')}فتح كخطة</button><button class="btn btn-icon" data-act="print" aria-label="طباعة">${icon('print')}</button></div>
     </div>
     <div class="grid-2">
@@ -3169,6 +3734,7 @@ UI.views.settings = {
       <p class="text-xs muted mt-3">${counts.map(([n, c]) => `${n}: ${Fmt.n(c)}`).join(' · ')}</p>
     </div>
 
+    ${FeatureUI.settingsSections()}
     <div class="card section"><div class="card-h"><h2>${icon('keyboard')}اختصارات وأدوات</h2></div>
       <div class="flex gap-2 flex-wrap">
         <button class="btn" data-act="shortcuts">${icon('keyboard', 'ico-sm')}عرض الاختصارات</button>
@@ -3212,12 +3778,15 @@ const Actions = {
       { name: 'plannedDate', label: 'مخطط ليوم', type: 'date', value: t.plannedDate || '' },
       { name: 'energy', label: 'الطاقة المطلوبة', type: 'select', options: opt.map(LEVEL), value: t.energy || 'medium' },
       { name: 'importance', label: 'الأهمية', type: 'select', options: opt.map(IMPORTANCE), value: t.importance || 'medium' },
+      { name: 'subtasksHtml', type: 'html', span: true, html: SubtaskEditor.html(t.subtasks || []) },
       { name: 'notes', label: 'ملاحظات', type: 'textarea', value: t.notes, span: true, rows: 2 },
     ];
     const extra = task ? `<button class="btn btn-ghost btn-danger" type="button" data-del>${icon('trash', 'ico-sm')}حذف</button>` : '';
     const entry = Form.open({
       title: task ? 'تعديل المهمة' : 'مهمة جديدة', fields, size: 'wide', extraFooter: extra,
-      onSubmit: async (v) => {
+      onMount: (modal) => SubtaskEditor.bind(modal),
+      onSubmit: async (v, ent) => {
+        v.subtasks = SubtaskEditor.read(ent.el);
         for (const k of ['areaId', 'projectId', 'goalId', 'milestoneId', 'category', 'dueDate', 'plannedDate']) if (v[k] === '') v[k] = null;
         if (v.status === 'planned' && !v.plannedDate) { if (task?.plannedDate) v.status = 'backlog'; else v.plannedDate = Dates.today(); }
         if (v.plannedDate && ['inbox', 'backlog'].includes(v.status)) v.status = 'planned';
@@ -3242,6 +3811,7 @@ const Actions = {
       open && t.plannedDate !== today && ['sun', 'جدولة لليوم', () => act('جدولة مهمة لليوم', () => PlanningService.planTask(id, today))],
       open && t.plannedDate && ['inbox', 'إعادة إلى قائمة الانتظار', () => act('إعادة مهمة إلى قائمة الانتظار', () => PlanningService.unplanTask(id))],
       open && t.weekKey !== Dates.weekStart() && ['week', 'إضافة لهذا الأسبوع', () => act('إضافة مهمة للأسبوع', () => PlanningService.assignToWeek(id, Dates.weekStart()))],
+      ['rotate', 'اجعلها متكررة', () => RecurringUI.open({ title: t.title, freq: 'weekly', interval: 1, days: [Dates.dow(Dates.today())], startDate: Dates.today(), estimate: t.estimate, category: t.category, areaId: t.areaId, goalId: t.goalId, projectId: t.projectId, energy: t.energy, importance: t.importance })],
       ['clock', 'إضافة فترة زمنية', () => this.openBlockForm({ date: t.plannedDate || today, taskId: id, title: t.title, category: t.category || 'work' })],
       ['copy', 'تكرار', () => act('تكرار مهمة', () => TaskService.duplicate(id), { toast: 'تم إنشاء نسخة' })],
       open && t.status !== 'cancelled' && ['x', 'إلغاء المهمة', () => act('إلغاء مهمة', () => TaskService.update(id, { status: 'cancelled' }))],
@@ -3551,7 +4121,16 @@ const Actions = {
   async importFile(file) {
     if (!file) return;
     if (file.size > 50 * 1024 * 1024) { Toast.show('الملف كبير جداً', { error: true }); return; }
-    const text = await file.text();
+    let text = await file.text();
+    if (CryptoBackup.isEncrypted(text)) {
+      text = await new Promise((resolve) => {
+        let done = false;
+        const e = Form.open({ title: 'ملف مشفّر', submit: 'فك التشفير', fields: [{ name: 'pw', label: 'كلمة المرور', type: 'password', required: true }],
+          onSubmit: async (val) => { const t = await CryptoBackup.decrypt(text, val.pw); done = true; resolve(t); } });
+        const prev = e.onClose; e.onClose = () => { prev?.(); if (!done) resolve(null); };
+      });
+      if (text === null) return;
+    }
     const v = BackupService.validate(text);
     const total = Object.values(v.counts).reduce((a, b) => a + b, 0);
     const dup = Object.values(v.duplicates).reduce((a, b) => a + b, 0);
@@ -3566,6 +4145,7 @@ const Actions = {
         <p class="text-sm mt-3">الإجمالي: <b>${Fmt.n(total)}</b> سجل · مكرر: <b>${Fmt.n(dup)}</b> (منها ${Fmt.n(diff)} مختلفة عن الموجود)</p>
         <div class="field mt-4"><span class="label">طريقة الاستعادة</span>
           <label class="flex items-center gap-2"><input type="radio" name="mode" value="merge-skip" checked> دمج — إضافة الجديد فقط والإبقاء على بياناتي عند التكرار (الأكثر أماناً)</label>
+          <label class="flex items-center gap-2"><input type="radio" name="mode" value="merge-newer"> مزامنة — الأحدث يفوز: لكل سجل مكرر تُعتمد النسخة الأحدث تعديلاً (للمزامنة بين جهازين)</label>
           <label class="flex items-center gap-2"><input type="radio" name="mode" value="merge-overwrite"> دمج — إضافة الجديد واستبدال السجلات المكررة بنسخة الملف</label>
           <label class="flex items-center gap-2"><input type="radio" name="mode" value="replace"> استبدال كامل — حذف كل بياناتي الحالية واستعادة الملف</label>
         </div>
@@ -3575,8 +4155,8 @@ const Actions = {
     });
     m.el.querySelector('[data-ok]')?.addEventListener('click', async () => {
       const mode = m.el.querySelector('input[name=mode]:checked').value;
-      const msg = { 'merge-skip': `سيتم إضافة ${Fmt.n(total - dup)} سجل جديد دون تغيير بياناتك الحالية.`, 'merge-overwrite': `سيتم إضافة السجلات الجديدة واستبدال ${Fmt.n(dup)} سجل موجود بنسخة الملف.`, replace: '<b class="c-danger">سيتم حذف كل بياناتك الحالية</b> واستبدالها بمحتوى الملف.' }[mode];
-      if (!(await confirmDialog({ title: 'تأكيد الاستعادة', message: msg, ok: 'استعادة', danger: mode !== 'merge-skip' }))) return;
+      const msg = { 'merge-newer': `سيتم إضافة السجلات الجديدة، وتحديث المكرر منها فقط إن كانت نسخة الملف أحدث.`, 'merge-skip': `سيتم إضافة ${Fmt.n(total - dup)} سجل جديد دون تغيير بياناتك الحالية.`, 'merge-overwrite': `سيتم إضافة السجلات الجديدة واستبدال ${Fmt.n(dup)} سجل موجود بنسخة الملف.`, replace: '<b class="c-danger">سيتم حذف كل بياناتك الحالية</b> واستبدالها بمحتوى الملف.' }[mode];
+      if (!(await confirmDialog({ title: 'تأكيد الاستعادة', message: msg, ok: 'استعادة', danger: mode === 'replace' || mode === 'merge-overwrite' }))) return;
       Modal.close(m, 'force');
       try {
         const n = await History.run('استعادة نسخة احتياطية', () => BackupService.restore(v.backup, mode));
@@ -3706,11 +4286,11 @@ const ClickHandlers = {
 
 /* forms submitted inside views */
 const FormHandlers = {
-  'quick-task': (f, v) => act('إضافة مهمة', () => TaskService.create({ title: v.title, status: 'inbox' }), { toast: 'أُضيفت إلى الوارد' }),
-  'quick-today': (f, v) => act('إضافة مهمة لليوم', () => TaskService.create({ title: v.title, status: 'planned', plannedDate: f.dataset.date })),
-  'quick-week': (f, v) => act('إضافة مهمة للأسبوع', () => TaskService.create({ title: v.title, status: 'backlog', weekKey: f.dataset.wk })),
-  'quick-project': (f, v) => act('إضافة مهمة للمشروع', () => TaskService.create({ title: v.title, status: 'backlog', projectId: f.dataset.id })),
-  'quick-goal': (f, v) => act('إضافة مهمة للهدف', () => TaskService.create({ title: v.title, status: 'backlog', goalId: f.dataset.id })),
+  'quick-task': (f, v) => act('إضافة مهمة', () => TaskService.create(QuickParse.apply(v.title, { status: 'inbox' })), { toast: 'أُضيفت' }),
+  'quick-today': (f, v) => act('إضافة مهمة لليوم', () => TaskService.create(QuickParse.apply(v.title, { status: 'planned', plannedDate: f.dataset.date }))),
+  'quick-week': (f, v) => act('إضافة مهمة للأسبوع', () => TaskService.create(QuickParse.apply(v.title, { status: 'backlog', weekKey: f.dataset.wk }))),
+  'quick-project': (f, v) => act('إضافة مهمة للمشروع', () => TaskService.create(QuickParse.apply(v.title, { status: 'backlog', projectId: f.dataset.id }))),
+  'quick-goal': (f, v) => act('إضافة مهمة للهدف', () => TaskService.create(QuickParse.apply(v.title, { status: 'backlog', goalId: f.dataset.id }))),
   'commit-add': (f, v) => { const w = PlanningService.week(f.dataset.wk); return act('إضافة التزام', () => PlanningService.saveWeek(f.dataset.wk, { commitments: [...(w.commitments || []), { text: v.text, done: false }] })); },
   'review-day': (f) => {
     const d = f.dataset.date; const s = AnalyticsService.daySummary(d);
@@ -3769,6 +4349,385 @@ const Printer = {
 };
 
 /* =====================================================================
+   v3 FEATURES — views, panels and handlers
+   ===================================================================== */
+Object.assign(DEFAULT_SETTINGS, { prayerEnabled: false, prayerLocation: null, prayerMethod: 'umm_al_qura', prayerAsr: 'standard', showHijri: false, autoBackupKeep: 14, autoBackupAt: null, showJournal: true });
+NAV.splice(NAV.findIndex((n) => n.id === 'vision') + 1, 0, { id: 'habits', label: 'العادات', icon: 'heart' });
+
+const FeatureUI = {
+  /* ---------- Today: extra cards ---------- */
+  prayerCard(date) {
+    const t = PrayerTimes.forDay(date); if (!t) return '';
+    const isToday = date === Dates.today(); const nx = isToday ? PrayerTimes.next() : null;
+    return `<div class="card soft"><div class="flex justify-between items-center mb-2"><span class="text-xs muted">🕌 مواقيت الصلاة</span>${nx ? `<span class="chip chip-primary">القادمة: ${PRAYER_NAMES[nx.key]} ${Fmt.time(nx.min)}</span>` : ''}</div>
+      <div class="flex flex-wrap gap-2">${Object.entries(PRAYER_NAMES).map(([k, l]) => t[k] == null ? '' : `<span class="chip ${nx && nx.key === k && nx.date === date ? 'chip-primary' : 'chip-outline'}">${l} <b class="num">${Fmt.time(t[k])}</b></span>`).join('')}</div></div>`;
+  },
+  habitsCard(date) {
+    const hs = HabitService.list().filter((h) => HabitService.scheduled(h, date));
+    if (!hs.length) return '';
+    const done = hs.filter((h) => HabitService.done(h.id, date)).length;
+    return `<div class="card"><div class="card-h"><h3>${icon('heart')}العادات</h3><span class="text-xs muted num">${Fmt.n(done)}/${Fmt.n(hs.length)}</span></div>
+      <div class="flex flex-wrap gap-2">${hs.map((h) => { const on = HabitService.done(h.id, date); return `<button class="chip ${on ? 'on' : 'chip-outline'}" style="padding:6px 12px;font-size:.85rem" data-act="habit-toggle" data-id="${h.id}" data-date="${date}" aria-pressed="${on}">${esc(h.icon)} ${esc(h.name)}${on ? ' ✓' : ''}</button>`; }).join('')}</div></div>`;
+  },
+  journalCard(date) {
+    if (!Settings.get('showJournal')) return '';
+    const plan = PlanningService.day(date);
+    const past = [1, 2, 3, 4, 5].map((y) => { const d = `${Number(date.slice(0, 4)) - y}${date.slice(4)}`; if (!Dates.valid(d)) return null; const p = DB.get('dailyPlans', d), r = DB.get('dailyReviews', d); const txt = p?.journal || r?.achievement; return txt ? { y, d, txt } : null; }).filter(Boolean);
+    const monthAgo = Dates.add(date, -30); const ma = DB.get('dailyPlans', monthAgo)?.journal;
+    return `<div class="card"><div class="card-h"><h3>${icon('edit')}سطر اليوم</h3><span class="text-xs muted">جملة واحدة تتذكر بها هذا اليوم</span></div>
+      <input class="input" id="dayJournal" data-autosave="day-journal" data-date="${date}" maxlength="280" value="${esc(plan.journal || '')}" placeholder="ما الذي يستحق أن تتذكره من اليوم؟">
+      <div class="print-only print-value">${esc(plan.journal || '')}</div>
+      ${past.length || ma ? `<div class="mt-3 stack-sm">${past.map((p) => `<div class="callout" style="cursor:pointer" data-act="nav" data-to="day/${p.d}">${icon('clock', 'ico-sm')}<span><b>في مثل هذا اليوم قبل ${p.y === 1 ? 'سنة' : Fmt.n(p.y) + ' سنوات'}:</b> ${esc(p.txt)}</span></div>`).join('')}${ma ? `<div class="callout" style="cursor:pointer" data-act="nav" data-to="day/${monthAgo}">${icon('clock', 'ico-sm')}<span><b>قبل شهر:</b> ${esc(ma)}</span></div>` : ''}</div>` : ''}
+    </div>`;
+  },
+  subtasksBlock(t) {
+    const s = t.subtasks || []; if (!s.length) return '';
+    return `<div class="stack-sm mt-2">${s.map((x) => `<label class="flex items-center gap-2 text-sm" style="cursor:pointer"><input type="checkbox" class="check" data-act="subtask-toggle" data-id="${t.id}" data-sid="${x.id}" ${x.done ? 'checked' : ''}><span style="${x.done ? 'text-decoration:line-through;color:var(--muted)' : ''}">${esc(x.title)}</span></label>`).join('')}</div>`;
+  },
+  /* timeline overlay: prayer markers (display only, not stored) */
+  prayerMarkers(date) {
+    const t = PrayerTimes.forDay(date); if (!t) return '';
+    return Object.entries(PRAYER_NAMES).filter(([k]) => k !== 'sunrise' && t[k] != null && t[k] >= TL_START && t[k] <= TL_END).map(([k, l]) => `<div class="tl-prayer" style="top:${Timeline.y(t[k])}px" title="${l} ${Fmt.time(t[k])}"><span>🕌 ${l} ${Fmt.time(t[k])}</span></div>`).join('');
+  },
+
+  /* ---------- Settings: extra sections ---------- */
+  settingsSections() {
+    const S = (k) => Settings.get(k);
+    const ab = AutoBackup; const loc = S('prayerLocation');
+    const pt = PrayerTimes.forDay(Dates.today());
+    const abText = { off: 'غير مفعّل', unsupported: 'غير مدعوم في هذا المتصفح', 'needs-permission': 'يحتاج إذناً مجدداً', ok: 'يعمل', error: 'حدث خطأ' }[ab.status];
+    const userTemplates = DB.all('templates');
+    return `
+    <div class="card section"><div class="card-h"><h2>${icon('download')}النسخ التلقائي إلى مجلد</h2><span class="chip ${ab.status === 'ok' ? 'chip-success' : ab.status === 'needs-permission' || ab.status === 'error' ? 'chip-warn' : ''}">${abText}</span></div>
+      <p class="text-sm muted mb-3">يحفظ التطبيق نسخة JSON يومياً في مجلد تختاره (مثلاً مجلد iCloud أو Google Drive على كمبيوترك)، ويحتفظ بآخر النسخ فقط. يعمل في Chrome وEdge على الكمبيوتر. ${S('autoBackupAt') ? `آخر نسخة تلقائية: <b>${Fmt.dateFull(Dates.isoToKey(S('autoBackupAt')))} ${Fmt.dtISO(S('autoBackupAt'))}</b>` : ''}</p>
+      <div class="flex gap-2 flex-wrap items-center">
+        ${ab.status === 'unsupported' ? '' : `<button class="btn ${ab.handle ? '' : 'btn-primary'}" data-act="autobackup-choose">${icon('download', 'ico-sm')}${ab.handle ? 'تغيير المجلد' : 'اختيار مجلد'}</button>`}
+        ${ab.status === 'needs-permission' ? `<button class="btn btn-primary" data-act="autobackup-resume">السماح بالمتابعة</button>` : ''}
+        ${ab.status === 'ok' ? `<button class="btn" data-act="autobackup-now">نسخة الآن</button>` : ''}
+        ${ab.handle ? `<button class="btn btn-ghost btn-danger" data-act="autobackup-off">إيقاف</button>` : ''}
+        <label class="flex items-center gap-2 text-sm">الاحتفاظ بآخر <select class="select" data-setting="autoBackupKeep" style="width:auto">${[7, 14, 30, 60].map((n) => `<option value="${n}" ${Number(S('autoBackupKeep')) === n ? 'selected' : ''}>${Fmt.n(n)}</option>`).join('')}</select> نسخة</label>
+      </div>
+    </div>
+
+    <div class="card section"><div class="card-h"><h2>${icon('rotate')}المزامنة بين الأجهزة (ملف مشفّر)</h2></div>
+      <p class="text-sm muted mb-3">صدّر ملفاً مشفّراً بكلمة مرور (AES-256)، انقله بنفسك إلى جهازك الآخر (AirDrop، iCloud، Drive…)، ثم استورده هناك واختر «مزامنة: الأحدث يفوز» — يُدمج كل سجل حسب آخر تعديل. لا يُرسل شيء لأي خادم. <b>ملاحظة:</b> الحذف لا ينتقل بالمزامنة؛ احذف على الجهازين أو استخدم «استبدال كامل».</p>
+      <div class="flex gap-2 flex-wrap"><button class="btn btn-primary" data-act="sync-export">${icon('download', 'ico-sm')}تصدير ملف مشفّر</button><button class="btn" data-act="backup-import">${icon('upload', 'ico-sm')}استيراد (عادي أو مشفّر)</button></div>
+    </div>
+
+    <div class="card section"><div class="card-h"><h2>${icon('week')}التصدير إلى التقويم</h2></div>
+      <p class="text-sm muted mb-3">ملف ‎.ics‎ تفتحه في تقويم جوالك أو Google/Outlook: المواعيد الثابتة (واختيارياً الفترات المرنة)، ومواعيد استحقاق المهام، وتواريخ الأهداف والمراحل. التصدير لقطة؛ أعد التصدير عند تغيّر جدولك.</p>
+      <button class="btn" data-act="ics-export">${icon('download', 'ico-sm')}تصدير ‎.ics‎</button>
+    </div>
+
+    <div class="card section"><div class="card-h"><h2>🕌 مواقيت الصلاة والتقويم الهجري</h2></div>
+      <p class="text-sm muted mb-3">تُحسب المواقيت محلياً على جهازك من الإحداثيات — دون إنترنت. تظهر كعلامات في الجدول الزمني وبطاقة في صفحة اليوم. راجعها مع تقويم بلدك الرسمي؛ قد تختلف دقيقة أو دقيقتين.</p>
+      <label class="flex items-center gap-2 py-1" style="cursor:pointer"><input type="checkbox" class="check" data-setting="prayerEnabled" ${S('prayerEnabled') ? 'checked' : ''}><span>إظهار مواقيت الصلاة</span></label>
+      <label class="flex items-center gap-2 py-1" style="cursor:pointer"><input type="checkbox" class="check" data-setting="showHijri" ${S('showHijri') ? 'checked' : ''}><span>إظهار التاريخ الهجري (أم القرى)</span></label>
+      <div class="form-grid mt-3">
+        <div class="field"><label for="set-prayerMethod">طريقة الحساب</label><select class="select" id="set-prayerMethod" data-setting="prayerMethod">${Object.entries(PRAYER_METHODS).map(([k, m]) => `<option value="${k}" ${S('prayerMethod') === k ? 'selected' : ''}>${m.label}</option>`).join('')}</select></div>
+        <div class="field"><label for="set-prayerAsr">العصر</label><select class="select" id="set-prayerAsr" data-setting="prayerAsr"><option value="standard" ${S('prayerAsr') !== 'hanafi' ? 'selected' : ''}>الجمهور (ظل المثل)</option><option value="hanafi" ${S('prayerAsr') === 'hanafi' ? 'selected' : ''}>الحنفي (ظل المثلين)</option></select></div>
+        <div class="field"><label for="prayLat">خط العرض</label><input class="input" id="prayLat" type="number" step="any" min="-90" max="90" value="${loc ? esc(loc.lat) : ''}" placeholder="مثال: 24.7136"></div>
+        <div class="field"><label for="prayLng">خط الطول</label><input class="input" id="prayLng" type="number" step="any" min="-180" max="180" value="${loc ? esc(loc.lng) : ''}" placeholder="مثال: 46.6753"></div>
+      </div>
+      <div class="flex gap-2 flex-wrap mt-3"><button class="btn btn-primary btn-sm" data-act="prayer-save-loc">حفظ الموقع</button><button class="btn btn-sm" data-act="prayer-geo">📍 استخدم موقعي الحالي</button>${['الرياض:24.7136:46.6753', 'مكة:21.4225:39.8262', 'جدة:21.4858:39.1925', 'دبي:25.2048:55.2708', 'الكويت:29.3759:47.9774', 'القاهرة:30.0444:31.2357'].map((c) => { const [n, la, ln] = c.split(':'); return `<button class="btn btn-ghost btn-sm" data-act="prayer-city" data-lat="${la}" data-lng="${ln}">${n}</button>`; }).join('')}</div>
+      ${pt ? `<div class="flex flex-wrap gap-2 mt-3">${Object.entries(PRAYER_NAMES).map(([k, l]) => pt[k] == null ? '' : `<span class="chip chip-outline">${l} <b class="num">${Fmt.time(pt[k])}</b></span>`).join('')}</div>` : ''}
+      ${S('showHijri') ? `<p class="text-sm mt-3">اليوم هجرياً: <b>${Fmt.hijri(Dates.today())}</b></p>` : ''}
+    </div>
+
+    <div class="card section"><div class="card-h"><h2>${icon('layers')}القوالب</h2></div>
+      <p class="text-sm muted mb-3">احفظ روتين يومك من صفحة اليوم، وخطة أسبوعك من صفحة الأسبوع، وأي مشروع من صفحته — ثم أعد استخدامها. القوالب المدمجة متاحة دائماً.</p>
+      ${userTemplates.length ? `<div class="list">${userTemplates.map((t) => `<div class="row"><span class="chip">${TEMPLATE_KINDS[t.kind]}</span><span class="flex-1">${esc(t.name)}</span><button class="btn btn-ghost btn-icon btn-sm btn-danger" data-act="template-del" data-id="${t.id}" aria-label="حذف القالب">${icon('trash', 'ico-sm')}</button></div>`).join('')}</div>` : '<p class="text-sm muted">لم تحفظ قوالب بعد.</p>'}
+    </div>
+
+    <div class="card section"><div class="card-h"><h2>${icon('trash')}المحذوفات</h2><span class="text-xs muted">${Fmt.n(DB.count('trash'))} عنصر</span></div>
+      <p class="text-sm muted mb-3">كل ما تحذفه يبقى ${Fmt.n(TRASH_DAYS)} يوماً قابلاً للاستعادة، حتى بعد إغلاق الصفحة.</p>
+      <button class="btn" data-act="nav" data-to="trash">فتح المحذوفات</button>
+    </div>
+
+    <div class="card section"><div class="card-h"><h2>${icon('sun')}تثبيت كتطبيق</h2></div>
+      <p class="text-sm muted mb-2">${PWA.status()}</p>
+      ${PWA.promptEvent ? `<button class="btn btn-primary btn-sm" data-act="pwa-install">تثبيت «يومك»</button>` : `<p class="text-xs muted">على iPhone: زر المشاركة ← «إضافة إلى الشاشة الرئيسية». على Android/Chrome: قائمة المتصفح ← «تثبيت التطبيق».</p>`}
+    </div>`;
+  },
+};
+
+/* =====================================================================
+   VIEW: Habits (العادات)
+   ===================================================================== */
+UI.views.habits = {
+  title: 'العادات',
+  render() {
+    const today = Dates.today(); const hs = HabitService.list(); const archived = HabitService.list({ includeArchived: true }).filter((h) => h.archived);
+    const days = Array.from({ length: 28 }, (_, i) => Dates.add(today, i - 27));
+    return `
+    <div class="flex justify-between items-center gap-3 mb-4 flex-wrap"><p class="muted">عادات صغيرة تخدم أهدافك. لا عدّاد «سلسلة» ينكسر — فقط نظرة هادئة على آخر الأيام.</p><button class="btn btn-primary" data-act="habit-new">${icon('plus')}عادة جديدة</button></div>
+    ${hs.length ? `<div class="card" style="overflow-x:auto"><table class="w-full" style="border-collapse:collapse;min-width:640px">
+      <thead><tr><th style="text-align:start;padding:6px" class="text-sm">العادة</th>${days.map((d) => `<th class="text-xs muted num" style="padding:2px;font-weight:400;${d === today ? 'color:var(--primary)' : ''}" title="${esc(Fmt.dateFull(d))}">${Fmt.n(Number(d.slice(8)))}<br>${Fmt.weekday(d, 'narrow')}</th>`).join('')}<th class="text-xs muted" style="padding:6px">آخر ٧</th><th></th></tr></thead>
+      <tbody>${hs.map((h) => { const r = HabitService.rate(h); const g = GoalService.get(h.goalId); return `<tr style="border-top:1px solid var(--border)">
+        <td style="padding:8px 6px;white-space:nowrap"><span class="font-medium">${esc(h.icon)} ${esc(h.name)}</span>${g ? `<div class="text-xs muted">${icon('target', 'ico-sm')} ${esc(g.title)}</div>` : ''}</td>
+        ${days.map((d) => { const sch = HabitService.scheduled(h, d), on = HabitService.done(h.id, d); return `<td style="padding:2px;text-align:center">${sch ? `<button class="habit-cell${on ? ' on' : ''}" data-act="habit-toggle" data-id="${h.id}" data-date="${d}" aria-pressed="${on}" aria-label="${esc(h.name)} ${esc(Fmt.dateFull(d))}"${d > today ? ' disabled' : ''}></button>` : '<span class="faint">·</span>'}</td>`; }).join('')}
+        <td class="text-sm num" style="padding:6px;text-align:center">${Fmt.n(r.done)}/${Fmt.n(r.sch)}</td>
+        <td style="white-space:nowrap"><button class="btn btn-ghost btn-icon btn-sm" data-act="habit-edit" data-id="${h.id}" aria-label="تعديل">${icon('edit', 'ico-sm')}</button><button class="btn btn-ghost btn-icon btn-sm" data-act="habit-archive" data-id="${h.id}" aria-label="أرشفة" title="أرشفة">${icon('archive', 'ico-sm')}</button></td>
+      </tr>`; }).join('')}</tbody></table></div>` : `<div class="card">${H.empty('لا عادات بعد. ابدأ بعادة واحدة صغيرة.', '<button class="btn btn-sm" data-act="habit-new">عادة جديدة</button>')}</div>`}
+    ${archived.length ? `<div class="card section"><div class="card-h"><h3>مؤرشفة</h3></div>${archived.map((h) => `<div class="row"><span class="flex-1">${esc(h.icon)} ${esc(h.name)}</span><button class="btn btn-ghost btn-sm" data-act="habit-unarchive" data-id="${h.id}">استعادة</button><button class="btn btn-ghost btn-icon btn-sm btn-danger" data-act="habit-del" data-id="${h.id}" aria-label="حذف">${icon('trash', 'ico-sm')}</button></div>`).join('')}</div>` : ''}`;
+  },
+};
+
+/* =====================================================================
+   VIEW: Trash (المحذوفات)
+   ===================================================================== */
+const STORE_LABELS = { tasks: 'مهام', goals: 'أهداف', projects: 'مشاريع', milestones: 'مراحل', lifeAreas: 'مجالات', visions: 'رؤى', timeBlocks: 'فترات', focusSessions: 'جلسات تركيز', habits: 'عادات', recurrences: 'مهام متكررة', templates: 'قوالب', dailyReviews: 'مراجعات يومية', weeklyReviews: 'مراجعات أسبوعية', monthlyReviews: 'مراجعات شهرية' };
+UI.views.trash = {
+  title: 'المحذوفات', narrow: true,
+  render() {
+    const list = Trash.list();
+    return `<div class="flex justify-between items-center gap-3 mb-4 flex-wrap"><p class="muted">تُحذف العناصر نهائياً بعد ${Fmt.n(TRASH_DAYS)} يوماً. الاستعادة تعيد الروابط (المشروع، الهدف، خانة الأولوية…) إن كانت ما زالت فارغة.</p>${list.length ? `<button class="btn btn-danger" data-act="trash-empty">تفريغ المحذوفات</button>` : ''}</div>
+    ${list.length ? `<div class="card" style="padding:8px"><div class="list">${list.map((e) => { const left = TRASH_DAYS - Math.floor((Date.now() - new Date(e.deletedAt).getTime()) / 86400000); return `<div class="row"><div class="flex-1 min-w-0"><div class="title truncate">${esc(e.title)}</div><div class="text-xs muted">${esc(e.label)} · ${Fmt.rel(Dates.isoToKey(e.deletedAt))} ${Fmt.dtISO(e.deletedAt)} · ${Object.entries(e.counts).map(([s, n]) => `${Fmt.n(n)} ${STORE_LABELS[s] || s}`).join('، ')} · يُحذف نهائياً بعد ${Fmt.n(Math.max(0, left))} يوماً</div></div><button class="btn btn-sm" data-act="trash-restore" data-id="${e.id}">${icon('rotate', 'ico-sm')}استعادة</button><button class="btn btn-ghost btn-icon btn-sm btn-danger" data-act="trash-drop" data-id="${e.id}" aria-label="حذف نهائي">${icon('x', 'ico-sm')}</button></div>`; }).join('')}</div></div>` : `<div class="card">${H.empty('سلة المحذوفات فارغة.')}</div>`}`;
+  },
+};
+
+/* =====================================================================
+   Recurring rules list (inside the Tasks view, tab "متكررة")
+   ===================================================================== */
+const RecurringUI = {
+  render() {
+    const rs = RecurrenceService.list();
+    return `<div class="flex justify-between items-center gap-3 mb-3 flex-wrap"><p class="text-sm muted">تُنشأ نسخة المهمة في يومها فقط (لا تتراكم الأيام الفائتة). أنشأتها أنت، فهي لا تُعدّ إنشاءً تلقائياً دون موافقة.</p><button class="btn btn-primary btn-sm" data-act="recur-new">${icon('plus', 'ico-sm')}مهمة متكررة</button></div>
+    <div class="card" style="padding:8px">${rs.length ? `<div class="list">${rs.map((r) => { const nx = RecurrenceService.nextDates(r, 3); return `<div class="row${r.active ? '' : ' done'}"><span class="area-ico" style="background:var(--primary-soft);width:30px;height:30px;font-size:.9rem">↻</span><div class="flex-1 min-w-0" data-act="recur-edit" data-id="${r.id}" style="cursor:pointer"><div class="title truncate">${esc(r.title)}${r.active ? '' : ' <span class="chip">موقوفة</span>'}</div><div class="meta"><span class="chip chip-primary">${esc(RecurrenceService.describe(r))}</span>${r.estimate ? `<span class="chip chip-outline">${Fmt.dur(r.estimate)}</span>` : ''}${H.areaChip(AreaService.get(r.areaId))}${nx.length && r.active ? `<span class="chip chip-outline">التالي: ${nx.map((d) => Fmt.rel(d)).join('، ')}</span>` : ''}</div></div><div class="actions"><button class="btn btn-ghost btn-sm" data-act="recur-active" data-id="${r.id}">${r.active ? 'إيقاف' : 'تفعيل'}</button><button class="btn btn-ghost btn-icon btn-sm btn-danger" data-act="recur-del" data-id="${r.id}" aria-label="حذف">${icon('trash', 'ico-sm')}</button></div></div>`; }).join('')}</div>` : H.empty('لا مهام متكررة. مثال: «مشي ٣٠ دقيقة» كل أحد وثلاثاء.', '<button class="btn btn-sm" data-act="recur-new">إضافة</button>')}</div>`;
+  },
+  open(r = null) {
+    const x = r || { freq: 'weekly', interval: 1, days: [Dates.dow(Dates.today())], startDate: Dates.today(), energy: 'medium', importance: 'medium' };
+    const ws = Number(Settings.get('weekStart')); const order = Array.from({ length: 7 }, (_, i) => (ws + i) % 7);
+    const dayChips = `<span class="label">أيام الأسبوع</span><div class="flex flex-wrap gap-1 mt-1">${order.map((d) => `<label class="chip chip-outline" style="cursor:pointer"><input type="checkbox" name="rdays" value="${d}" ${(x.days || []).includes(d) ? 'checked' : ''}> ${Fmt.weekday(Dates.add(Dates.weekStart(), (d - ws + 7) % 7), 'long')}</label>`).join('')}</div>`;
+    Form.open({
+      title: r ? 'تعديل مهمة متكررة' : 'مهمة متكررة جديدة', size: 'wide',
+      fields: [
+        { name: 'title', label: 'العنوان', required: true, value: x.title, span: true, maxlength: 300 },
+        { name: 'freq', label: 'التكرار', type: 'select', options: opt.map(FREQ), value: x.freq },
+        { name: 'interval', label: 'كل (عدد)', type: 'number', min: 1, max: 52, value: x.interval, hint: '١ = كل يوم/أسبوع/شهر، ٢ = كل يومين/أسبوعين…' },
+        { name: 'daysHtml', type: 'html', span: true, html: dayChips, showIf: 'freq=weekly' },
+        { name: 'monthDay', label: 'يوم الشهر', type: 'number', min: 1, max: 31, value: x.monthDay || Number(Dates.today().slice(8)), showIf: 'freq=monthly', hint: 'إذا كان الشهر أقصر يُستخدم آخر يوم فيه' },
+        { name: 'startDate', label: 'يبدأ من', type: 'date', value: x.startDate, required: true },
+        { name: 'endDate', label: 'ينتهي في (اختياري)', type: 'date', value: x.endDate || '' },
+        { name: 'estimate', label: 'المدة المقدرة (دقائق)', type: 'number', min: 0, step: 5, value: x.estimate ?? '' },
+        { name: 'category', label: 'الفئة', type: 'select', options: opt.map(CATEGORIES, '— بدون فئة —'), value: x.category || '' },
+        { name: 'areaId', label: 'مجال الحياة', type: 'select', options: opt.areas(), value: x.areaId || '' },
+        { name: 'goalId', label: 'الهدف', type: 'select', options: opt.goals(), value: x.goalId || '' },
+        { name: 'projectId', label: 'المشروع', type: 'select', options: opt.projects(), value: x.projectId || '' },
+        { name: 'energy', label: 'الطاقة', type: 'select', options: opt.map(LEVEL), value: x.energy || 'medium' },
+        { name: 'importance', label: 'الأهمية', type: 'select', options: opt.map(IMPORTANCE), value: x.importance || 'medium' },
+      ],
+      onSubmit: async (v, entry) => {
+        const days = $$('input[name=rdays]:checked', entry.el).map((i) => Number(i.value));
+        if (v.freq === 'weekly' && !days.length) throw new UserError('اختر يوماً واحداً على الأقل');
+        await act(r ? 'تعديل مهمة متكررة' : 'إضافة مهمة متكررة', async () => {
+          const saved = await RecurrenceService.save({ ...(r ? { id: r.id } : {}), ...v, days, endDate: v.endDate || null });
+          // editing a rule must not re-create today's instance after the user handled it; a new rule may create today's now
+          if (!r) await RecurrenceService.generate();
+          return saved;
+        }, { toast: r ? 'حُفظ التعديل' : 'أُضيفت المهمة المتكررة' });
+      },
+    });
+  },
+};
+
+/* =====================================================================
+   Subtask editor used inside the task form
+   ===================================================================== */
+const SubtaskEditor = {
+  html(list = []) {
+    return `<span class="label">خطوات فرعية</span><div data-subtasks class="stack-sm mt-1">${list.map((s) => this.row(s)).join('')}</div>
+      <div class="flex gap-2 mt-2"><input class="input" data-subnew placeholder="أضف خطوة ثم Enter" maxlength="200" aria-label="خطوة فرعية جديدة"><button type="button" class="btn btn-sm" data-subadd>${icon('plus', 'ico-sm')}</button></div>`;
+  },
+  row(s) { return `<div class="flex items-center gap-2" data-sid="${esc(s.id)}"><input type="checkbox" class="check" ${s.done ? 'checked' : ''} aria-label="تمت"><input class="input input-ghost" value="${esc(s.title)}" maxlength="200" aria-label="الخطوة"><button type="button" class="btn btn-ghost btn-icon btn-sm" data-subdel aria-label="حذف الخطوة">${icon('x', 'ico-sm')}</button></div>`; },
+  bind(root) {
+    const box = root.querySelector('[data-subtasks]'); if (!box) return;
+    const input = root.querySelector('[data-subnew]');
+    const add = () => { const t = input.value.trim(); if (!t) return; box.insertAdjacentHTML('beforeend', this.row({ id: uid(), title: t, done: false })); input.value = ''; input.focus(); input.dispatchEvent(new Event('input', { bubbles: true })); };
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); add(); } });
+    root.querySelector('[data-subadd]').addEventListener('click', add);
+    box.addEventListener('click', (e) => { if (e.target.closest('[data-subdel]')) { e.target.closest('[data-sid]').remove(); box.dispatchEvent(new Event('input', { bubbles: true })); } });
+  },
+  read(root) {
+    const rows = $$('[data-subtasks] [data-sid]', root).map((r) => ({ id: r.dataset.sid, title: r.querySelector('.input').value.trim(), done: r.querySelector('.check').checked })).filter((s) => s.title);
+    const pending = root.querySelector('[data-subnew]')?.value.trim(); if (pending) rows.push({ id: uid(), title: pending, done: false });
+    return rows;
+  },
+};
+
+/* =====================================================================
+   Quick-add preview + drag from lists to the timeline
+   ===================================================================== */
+const QuickPreview = {
+  update(input) {
+    const form = input.closest('form.quickadd'); if (!form) return;
+    let box = form.nextElementSibling?.classList?.contains('qa-preview') ? form.nextElementSibling : null;
+    const p = QuickParse.parse(input.value);
+    if (!p.chips.length) { box?.remove(); return; }
+    if (!box) { box = document.createElement('div'); box.className = 'qa-preview no-print'; form.after(box); }
+    box.innerHTML = `<span class="text-xs muted">سيُفهم كـ:</span> <b class="text-sm">${esc(p.title || '…')}</b> ${p.chips.map(([ic, l]) => `<span class="chip chip-primary">${icon(ic, 'ico-sm')}${esc(l || '')}</span>`).join(' ')}`;
+  },
+};
+const DragToTimeline = {
+  bind(date) {
+    const tl = $('#timeline'); if (!tl) return;
+    $$('#view [data-task]').forEach((row) => {
+      const t = TaskService.get(row.dataset.task); if (!t || !TaskService.isOpen(t)) return;
+      row.draggable = true;
+      row.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/x-yawmak-task', t.id); e.dataTransfer.effectAllowed = 'copy'; row.classList.add('dragging-row'); });
+      row.addEventListener('dragend', () => row.classList.remove('dragging-row'));
+    });
+    $$('#view .prio[data-prio-task]').forEach((card) => {
+      card.draggable = true;
+      card.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/x-yawmak-task', card.dataset.prioTask); e.dataTransfer.effectAllowed = 'copy'; });
+    });
+    let hover = null;
+    tl.addEventListener('dragover', (e) => { if (!e.dataTransfer.types.includes('text/x-yawmak-task')) return; e.preventDefault(); const s = e.target.closest('.tl-slot'); if (s !== hover) { hover?.classList.remove('drop-target'); hover = s; s?.classList.add('drop-target'); } });
+    tl.addEventListener('dragleave', (e) => { if (!tl.contains(e.relatedTarget)) { hover?.classList.remove('drop-target'); hover = null; } });
+    tl.addEventListener('drop', async (e) => {
+      const id = e.dataTransfer.getData('text/x-yawmak-task'); hover?.classList.remove('drop-target'); hover = null;
+      const slot = e.target.closest('.tl-slot'); if (!id || !slot) return; e.preventDefault();
+      const t = TaskService.get(id); if (!t) return;
+      const start = Number(slot.dataset.min), dur = clamp(t.estimate || 60, 15, 8 * 60), end = Math.min(start + Math.ceil(dur / 15) * 15, 24 * 60);
+      const conflicts = BlockService.overlaps(date, start, end);
+      if (conflicts.length && !(await confirmDialog({ title: 'تعارض في الجدول', message: `تتداخل مع: <b>${conflicts.map((c) => esc(c.title)).join('، ')}</b>. إضافتها رغم التعارض؟`, ok: 'إضافة' }))) return;
+      safe(act('جدولة مهمة في الخط الزمني', () => BlockService.save({ date, start, end, taskId: t.id, title: t.title, category: t.category || 'work' }), { toast: `جُدولت «${t.title}» ${Fmt.time(start)}–${Fmt.time(end)}`, undoToast: true }));
+    });
+  },
+};
+
+/* =====================================================================
+   Template actions
+   ===================================================================== */
+const TemplateUI = {
+  pick(kind, title, onPick, extra = '') {
+    const list = TemplateService.list(kind);
+    const m = Modal.open({ title: esc(title), size: 'small', body: `${extra}${list.length ? `<div class="list">${list.map((t) => `<button class="row" style="border:0;background:none;width:100%;text-align:start;cursor:pointer" data-tid="${esc(t.id)}">${icon('layers', 'ico-sm')}<div class="flex-1"><div>${esc(t.name)}</div><div class="text-xs muted">${t.builtin ? 'قالب مدمج' : 'قالبك'}${kind === 'routine' ? ` · ${Fmt.n(t.payload.blocks?.length || 0)} فترات` : kind === 'project' ? ` · ${Fmt.n(t.payload.milestones?.length || 0)} مراحل` : ''}</div></div></button>`).join('')}</div>` : '<p class="muted text-sm">لا قوالب.</p>'}` });
+    m.el.addEventListener('click', (e) => { const b = e.target.closest('[data-tid]'); if (!b) return; Modal.close(m, 'force'); onPick(b.dataset.tid); });
+  },
+  saveAs(kind, payload, suggested) {
+    Form.open({ title: 'حفظ كقالب', fields: [{ name: 'name', label: 'اسم القالب', required: true, value: suggested, maxlength: 80 }], onSubmit: async (v) => { await act('حفظ قالب', () => TemplateService.save(kind, v.name, payload), { toast: 'حُفظ القالب' }); } });
+  },
+  applyRoutine(date) {
+    this.pick('routine', 'تطبيق روتين على اليوم', async (id) => {
+      try {
+        let r = await History.run('تطبيق روتين', () => TemplateService.applyRoutine(id, date));
+        if (r.conflicts.length && await confirmDialog({ title: 'فترات متعارضة', message: `أُضيفت ${Fmt.n(r.added)} فترة. ${Fmt.n(r.conflicts.length)} فترة تتعارض مع جدولك الحالي (${r.conflicts.map((c) => esc(c.title)).join('، ')}). إضافتها رغم ذلك؟`, ok: 'إضافة رغم التعارض' })) {
+          const t = TemplateService.get(id);
+          await act('إضافة فترات متعارضة', () => DB.write(r.conflicts.map((b) => ({ type: 'put', store: 'timeBlocks', value: BlockService.build({ ...b, date }) })), { label: `تطبيق روتين: ${t.name}` }));
+        } else if (r.added) Toast.show(`أُضيفت ${Fmt.n(r.added)} فترة`, { action: 'تراجع', onAction: () => History.undo() });
+      } catch (e) { Toast.error('تعذّر تطبيق الروتين', e); }
+    }, `<p class="text-sm muted mb-2">تُضاف الفترات إلى جدول ${esc(Fmt.date(date))} — لا يُحذف شيء موجود.</p>`);
+  },
+  applyWeek(wk) { this.pick('week', 'تطبيق قالب على الأسبوع', (id) => safe(act('تطبيق قالب أسبوع', () => TemplateService.applyWeek(id, wk), { toast: 'طُبّق القالب (دون استبدال ما خططته)', undoToast: true })), '<p class="text-sm muted mb-2">يملأ الخانات الفارغة فقط (حتى ٣ نتائج) ويضيف الالتزامات والسعة غير المحددة.</p>'); },
+  projectFrom() {
+    this.pick('project', 'مشروع جديد من قالب', (id) => {
+      const t = TemplateService.get(id);
+      Form.open({
+        title: `مشروع من «${esc(t.name)}»`,
+        fields: [{ name: 'name', label: 'اسم المشروع', required: true, value: t.name, span: true, maxlength: 200 }, { name: 'startDate', label: 'تاريخ البداية', type: 'date', value: Dates.today(), hint: 'تواريخ المراحل تُحسب منه' }, { name: 'goalId', label: 'الهدف', type: 'select', options: opt.goals(), value: '' }, { name: 'areaId', label: 'مجال الحياة', type: 'select', options: opt.areas(), value: '' }],
+        onSubmit: async (v) => { const p = await act('مشروع من قالب', () => TemplateService.createProject(id, v.name, { goalId: v.goalId || null, areaId: v.areaId || null, startDate: v.startDate || Dates.today() }), { toast: 'أُنشئ المشروع' }); go('project/' + p.id); },
+      });
+    });
+  },
+};
+
+/* PWA install prompt + registration status */
+const PWA = {
+  promptEvent: null, registered: false,
+  status() {
+    if (window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone) return '✓ يعمل الآن كتطبيق مثبّت.';
+    if (!('serviceWorker' in navigator)) return 'المتصفح لا يدعم التثبيت.';
+    if (location.protocol === 'file:') return 'التثبيت والعمل دون إنترنت يتطلبان فتح التطبيق عبر http(s) (خادم محلي أو استضافة).';
+    return this.registered ? '✓ العمل دون إنترنت مفعّل (Service Worker). يمكنك تثبيت التطبيق على الشاشة الرئيسية.' : 'جارٍ تجهيز العمل دون إنترنت…';
+  },
+  async register() {
+    if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
+    try {
+      const head = await fetch('sw.js', { method: 'HEAD', cache: 'no-store' }); if (!head.ok) return; // single-file use without sw.js beside it
+      await navigator.serviceWorker.register('sw.js'); this.registered = true;
+    } catch (e) { console.warn('SW', e); }
+  },
+};
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); PWA.promptEvent = e; if (Router.route.name === 'settings') UI.refresh(); });
+
+/* =====================================================================
+   Handlers
+   ===================================================================== */
+Object.assign(ClickHandlers, {
+  'habit-new': () => HabitForm.open(),
+  'habit-edit': (el) => HabitForm.open(HabitService.get(el.dataset.id)),
+  'habit-toggle': (el) => safe(act('تسجيل عادة', () => HabitService.toggle(el.dataset.id, el.dataset.date))),
+  'habit-archive': (el) => safe(act('أرشفة عادة', () => HabitService.archive(el.dataset.id, true), { toast: 'أُرشفت العادة', undoToast: true })),
+  'habit-unarchive': (el) => safe(act('استعادة عادة', () => HabitService.archive(el.dataset.id, false))),
+  'habit-del': async (el) => { const h = HabitService.get(el.dataset.id); if (h && await confirmDialog({ title: 'حذف العادة', message: `حذف «${esc(h.name)}» وسجلّها؟ ستبقى في المحذوفات ${Fmt.n(TRASH_DAYS)} يوماً.`, ok: 'حذف', danger: true })) safe(act('حذف عادة', () => HabitService.remove(h.id), { toast: 'حُذفت العادة', undoToast: true })); },
+  'trash-restore': async (el) => { try { const r = await Trash.restore(el.dataset.id); Toast.show(`استُعيد ${Fmt.n(r.n)} عنصر${r.skipped ? ` (${Fmt.n(r.skipped)} موجود مسبقاً)` : ''}`, { action: 'تراجع', onAction: () => History.undo() }); } catch (e) { Toast.error('تعذّرت الاستعادة', e); } },
+  'trash-drop': async (el) => { if (await confirmDialog({ title: 'حذف نهائي', message: 'حذف هذا العنصر نهائياً؟ لا يمكن التراجع.', ok: 'حذف نهائي', danger: true })) safe(Trash.drop(el.dataset.id)); },
+  'trash-empty': async () => { if (await confirmDialog({ title: 'تفريغ المحذوفات', message: 'حذف كل العناصر نهائياً؟ لا يمكن التراجع.', ok: 'تفريغ', danger: true })) safe(Trash.empty()); },
+  'recur-new': () => RecurringUI.open(),
+  'recur-edit': (el) => RecurringUI.open(RecurrenceService.get(el.dataset.id)),
+  'recur-active': (el) => { const r = RecurrenceService.get(el.dataset.id); if (r) safe(act(r.active ? 'إيقاف مهمة متكررة' : 'تفعيل مهمة متكررة', () => RecurrenceService.setActive(r.id, !r.active))); },
+  'recur-del': async (el) => { const r = RecurrenceService.get(el.dataset.id); if (r && await confirmDialog({ title: 'حذف المهمة المتكررة', message: `حذف قاعدة «${esc(r.title)}»؟ النسخ التي أُنشئت سابقاً تبقى كمهام عادية.`, ok: 'حذف', danger: true })) safe(act('حذف مهمة متكررة', () => RecurrenceService.remove(r.id), { toast: 'حُذفت', undoToast: true })); },
+  'subtask-toggle': (el) => safe(act('تحديث خطوة فرعية', () => SubtaskService.toggle(el.dataset.id, el.dataset.sid))),
+  'template-del': async (el) => { if (await confirmDialog({ title: 'حذف القالب', message: 'حذف هذا القالب؟', ok: 'حذف', danger: true })) safe(act('حذف قالب', () => TemplateService.remove(el.dataset.id), { undoToast: true, toast: 'حُذف القالب' })); },
+  'routine-apply': (el) => TemplateUI.applyRoutine(el.dataset.date),
+  'routine-save': (el) => { const p = TemplateService.routineFromDay(el.dataset.date); if (!p.blocks.length) { Toast.show('لا فترات في هذا اليوم لحفظها'); return; } TemplateUI.saveAs('routine', p, 'روتيني'); },
+  'week-template-apply': (el) => TemplateUI.applyWeek(el.dataset.wk),
+  'week-template-save': (el) => TemplateUI.saveAs('week', TemplateService.weekFromPlan(el.dataset.wk), 'أسبوعي المعتاد'),
+  'project-from-template': () => TemplateUI.projectFrom(),
+  'project-save-template': (el) => TemplateUI.saveAs('project', TemplateService.projectFromProject(el.dataset.id), ProjectService.get(el.dataset.id)?.name || ''),
+  'autobackup-choose': async () => { try { await AutoBackup.choose(); Toast.show('تم — ستُحفظ نسخة يومياً في المجلد المختار'); UI.refresh(); } catch (e) { if (e?.name !== 'AbortError') Toast.show(e.userMessage || ('تعذّر: ' + e.message), { error: true }); } },
+  'autobackup-resume': async () => { await AutoBackup.resume(); UI.render(); },
+  'autobackup-now': async () => { const ok = await AutoBackup.run(); Toast.show(ok ? 'حُفظت نسخة في المجلد' : 'تعذّر الحفظ في المجلد', { error: !ok }); UI.refresh(); },
+  'autobackup-off': async () => { await AutoBackup.disable(); UI.render(); },
+  'sync-export': () => {
+    Form.open({ title: 'تصدير ملف مشفّر', fields: [
+      { name: 'pw', label: 'كلمة المرور', type: 'password', required: true, hint: '٨ أحرف على الأقل. لا يمكن استعادتها إن نسيتها.' },
+      { name: 'pw2', label: 'تأكيد كلمة المرور', type: 'password', required: true },
+    ], submit: 'تصدير', onSubmit: async (v) => { if (v.pw !== v.pw2) throw new UserError('كلمتا المرور غير متطابقتين'); await CryptoBackup.exportFile(v.pw); Toast.show('صُدّر الملف المشفّر'); } });
+  },
+  'ics-export': () => {
+    Form.open({ title: 'تصدير إلى التقويم (.ics)', submit: 'تصدير', fields: [
+      { name: 'days', label: 'الفترة', type: 'select', options: [{ value: 14, label: 'أسبوعان' }, { value: 60, label: 'شهران' }, { value: 180, label: '٦ أشهر' }], value: 60 },
+      { name: 'includeFlexible', label: 'تضمين الفترات المرنة (وليس المواعيد الثابتة فقط)', type: 'checkbox', value: false, span: true },
+      { name: 'includeTasks', label: 'مواعيد استحقاق المهام', type: 'checkbox', value: true, span: true },
+      { name: 'includeGoals', label: 'تواريخ الأهداف والمراحل', type: 'checkbox', value: true, span: true },
+    ], onSubmit: async (v) => { const n = IcsExport.download({ ...v, days: Number(v.days) }); if (n) Toast.show(`صُدّر ${Fmt.n(n)} حدث`); } });
+  },
+  'prayer-save-loc': () => {
+    const lat = toNum($('#prayLat')?.value), lng = toNum($('#prayLng')?.value);
+    if (lat === null || lng === null || Math.abs(lat) > 90 || Math.abs(lng) > 180) { Toast.show('أدخل إحداثيات صحيحة', { error: true }); return; }
+    safe(act('حفظ موقع الصلاة', () => Settings.setMany({ prayerLocation: { lat, lng }, prayerEnabled: true }), { toast: 'حُفظ الموقع' }));
+  },
+  'prayer-city': (el) => safe(act('حفظ موقع الصلاة', () => Settings.setMany({ prayerLocation: { lat: Number(el.dataset.lat), lng: Number(el.dataset.lng) }, prayerEnabled: true }), { toast: 'حُفظ الموقع' })),
+  'prayer-geo': () => {
+    if (!navigator.geolocation) { Toast.show('تحديد الموقع غير مدعوم', { error: true }); return; }
+    navigator.geolocation.getCurrentPosition((p) => safe(act('حفظ موقع الصلاة', () => Settings.setMany({ prayerLocation: { lat: Math.round(p.coords.latitude * 1e4) / 1e4, lng: Math.round(p.coords.longitude * 1e4) / 1e4 }, prayerEnabled: true }), { toast: 'حُفظ موقعك' })), () => Toast.show('لم يُسمح بتحديد الموقع — أدخل الإحداثيات يدوياً أو اختر مدينة', { error: true }), { timeout: 10000 });
+  },
+  'pwa-install': async () => { const e = PWA.promptEvent; if (!e) return; e.prompt(); await e.userChoice.catch(() => {}); PWA.promptEvent = null; UI.refresh(); },
+});
+
+const HabitForm = {
+  open(h = null) {
+    const x = h || { icon: '✓', days: [] };
+    const ws = Number(Settings.get('weekStart')); const order = Array.from({ length: 7 }, (_, i) => (ws + i) % 7);
+    Form.open({
+      title: h ? 'تعديل العادة' : 'عادة جديدة',
+      fields: [
+        { name: 'name', label: 'العادة', required: true, value: x.name, maxlength: 80, placeholder: 'مثال: قراءة ١٠ صفحات' },
+        { name: 'icon', label: 'رمز', value: x.icon, maxlength: 8 },
+        { name: 'goalId', label: 'تخدم هدفاً (اختياري)', type: 'select', options: opt.goals(), value: x.goalId || '' },
+        { name: 'areaId', label: 'مجال الحياة', type: 'select', options: opt.areas(), value: x.areaId || '' },
+        { name: 'daysHtml', type: 'html', span: true, html: `<span class="label">الأيام (اتركها كلها فارغة = كل يوم)</span><div class="flex flex-wrap gap-1 mt-1">${order.map((d) => `<label class="chip chip-outline" style="cursor:pointer"><input type="checkbox" name="hdays" value="${d}" ${(x.days || []).includes(d) ? 'checked' : ''}> ${Fmt.weekday(Dates.add(Dates.weekStart(), (d - ws + 7) % 7))}</label>`).join('')}</div>` },
+      ],
+      onSubmit: async (v, entry) => { const days = $$('input[name=hdays]:checked', entry.el).map((i) => Number(i.value)); await act(h ? 'تعديل عادة' : 'إضافة عادة', () => HabitService.save({ ...(h ? { id: h.id } : {}), ...v, days: days.length === 7 ? [] : days })); },
+    });
+  },
+};
+
+AutoSave.handlers['day-journal'] = (el) => { const d = el.dataset.date; if ((PlanningService.day(d).journal || '') === el.value.trim()) return; return PlanningService.saveDay(d, { journal: el.value.trim() }, 'تحديث سطر اليوم'); };
+
+/* =====================================================================
    COMMAND PALETTE — Ctrl/⌘ + K
    Fuzzy, Arabic-aware search across commands and records.
    ===================================================================== */
@@ -3788,6 +4747,14 @@ const Palette = {
       c('new-block', 'فترة زمنية جديدة اليوم', 'clock', () => Actions.openBlockForm({ date: today, start: Actions.nextFreeStart(today, 60), end: Actions.nextFreeStart(today, 60) + 60 }), { kw: 'time block موعد' }),
       c('new-outcome', 'نتيجة أسبوعية جديدة', 'flag', () => Actions.openOutcomeForm(Dates.weekStart()), { kw: 'outcome' }),
       c('new-area', 'مجال حياة جديد', 'layers', () => Actions.openAreaForm(), { kw: 'area' }),
+      c('new-recur', 'مهمة متكررة جديدة', 'rotate', () => RecurringUI.open(), { kw: 'recurring repeat تكرار' }),
+      c('new-habit', 'عادة جديدة', 'heart', () => HabitForm.open(), { kw: 'habit' }),
+      c('project-template', 'مشروع جديد من قالب', 'layers', () => TemplateUI.projectFrom(), { kw: 'template قالب' }),
+      c('routine-apply', 'تطبيق روتين على اليوم', 'layers', () => TemplateUI.applyRoutine(today), { kw: 'routine template قالب' }),
+      c('go-trash', 'المحذوفات', 'trash', () => go('trash'), { group: 'التنقل', kw: 'trash deleted' }),
+      c('go-recurring', 'المهام المتكررة', 'rotate', () => { TaskFilter.tab = 'recurring'; go('tasks'); }, { group: 'التنقل', kw: 'recurring' }),
+      c('sync-export', 'تصدير ملف مزامنة مشفّر', 'download', () => ClickHandlers['sync-export'](), { group: 'البيانات', kw: 'sync encrypt مزامنة' }),
+      c('ics', 'تصدير إلى التقويم (.ics)', 'week', () => ClickHandlers['ics-export'](), { group: 'البيانات', kw: 'calendar ics تقويم' }),
       c('undo', lastU ? `تراجع: ${lastU.label}` : 'تراجع', 'undo', () => History.undo(), { keys: `${MOD} Z`, kw: 'undo تراجع' }),
       c('redo', lastR ? `إعادة: ${lastR.label}` : 'إعادة', 'redo', () => History.redo(), { keys: `${MOD} ⇧ Z`, kw: 'redo' }),
       c('focus-25', 'ابدأ تركيز ٢٥ دقيقة', 'play', () => { if (FocusService.isActive()) { Toast.show('هناك جلسة جارية بالفعل'); } else FocusService.start(25, null); go('focus'); }, { group: 'التركيز', kw: 'pomodoro focus 25' }),
@@ -3826,7 +4793,7 @@ const Palette = {
     if (qn) cmds = cmds.map((c) => { const n = norm(c.label + ' ' + c.kw); return { c, s: n.startsWith(qn) ? 3 : n.includes(qn) ? 2 : this.fuzzy(n, qn) ? 0.6 : 0 }; }).filter((x) => x.s).sort((a, b) => b.s - a.s).map((x) => x.c);
     else { const rec = this.recent.map((id) => cmds.find((c) => c.id === id)).filter(Boolean).map((c) => ({ ...c, group: 'الأخيرة' })); cmds = [...rec, ...cmds.filter((c) => !this.recent.includes(c.id))]; }
     // quick-create: typing text offers "create task «…»"
-    const quick = this.q.trim().length > 1 ? [{ id: 'quick-create', label: `إنشاء مهمة: «${this.q.trim()}»`, icon: 'plus', group: 'إنشاء سريع', hint: 'Enter', run: () => safe(act('إضافة مهمة', () => TaskService.create({ title: this.q.trim(), status: 'inbox' }), { toast: 'أُضيفت إلى الوارد', undoToast: true })) }] : [];
+    const quick = this.q.trim().length > 1 ? [{ id: 'quick-create', label: `إنشاء مهمة: «${this.q.trim()}»`, icon: 'plus', group: 'إنشاء سريع', hint: 'Enter', run: () => safe(act('إضافة مهمة', () => TaskService.create(QuickParse.apply(this.q.trim(), { status: 'inbox' })), { toast: 'أُضيفت', undoToast: true })) }] : [];
     const recs = this.records(qn);
     const strong = cmds.some((c) => norm(c.label + ' ' + c.kw).includes(qn)) || recs.some((r) => r.s >= 1);
     this.items = strong ? [...cmds.slice(0, qn ? 12 : 40), ...recs, ...quick] : [...quick, ...cmds.slice(0, 6), ...recs];
@@ -3879,7 +4846,7 @@ const Palette = {
   move(d) { if (!this.items.length) return; this.sel = (this.sel + d + this.items.length) % this.items.length; this.highlight(); },
   exec(i) {
     const it = this.items[i]; if (!it) return;
-    if (!it.id.includes('-') || /^(new|go|focus|audio|undo|redo|theme|print|export|import|shortcuts|numerals)/.test(it.id)) { this.recent = [it.id, ...this.recent.filter((x) => x !== it.id)].slice(0, 5); try { localStorage.setItem('yawmak-palette-recent', JSON.stringify(this.recent)); } catch { /* ignore */ } }
+    if (!it.id.includes('-') || /^(new|go|focus|audio|undo|redo|theme|print|export|import|shortcuts|numerals|project-template|routine|sync|ics)/.test(it.id)) { this.recent = [it.id, ...this.recent.filter((x) => x !== it.id)].slice(0, 5); try { localStorage.setItem('yawmak-palette-recent', JSON.stringify(this.recent)); } catch { /* ignore */ } }
     this.close(true);
     try { it.run(); } catch (e) { Toast.error('تعذّر تنفيذ الأمر', e); }
   },
@@ -4057,7 +5024,7 @@ function bindGlobal() {
     // values are captured; clear dirty flags BEFORE saving so the post-save re-render shows stored data
     const fields = $$('[id]', f).filter((x) => 'value' in x); const snap = fields.map((x) => [x.id, x.value]);
     fields.forEach((x) => delete x.dataset.dirty);
-    if (f.classList.contains('quickadd')) fields.forEach((x) => { x.value = ''; });
+    if (f.classList.contains('quickadd')) { fields.forEach((x) => { x.value = ''; }); if (f.nextElementSibling?.classList.contains('qa-preview')) f.nextElementSibling.remove(); }
     try { await h(f, v); }
     catch {
       // nothing was saved: put the user's text back (in whichever element is now in the DOM)
@@ -4069,6 +5036,7 @@ function bindGlobal() {
     const el = e.target;
     if (el.closest?.('#view') && el.id) el.dataset.dirty = '1';
     if (el.dataset?.autosave) AutoSave.schedule(el);
+    if (el.closest?.('form.quickadd') && el.name === 'title') QuickPreview.update(el);
     if (el.dataset?.filter === 'q') { TaskFilter.q = el.value; debouncedTaskRender(); }
     if (el.matches?.('[data-audio-volume]')) Sound.setVolume(el.value);
   });
@@ -4108,6 +5076,7 @@ function bindGlobal() {
   Bus.on('focus', () => { if (Router.route.name === 'focus') UI.refresh(); else UI.renderBanner(); if (!FocusService.isActive()) document.title = `${$('#pageTitle').textContent} · يومك`; });
   Bus.on('focus-tick', updateFocusDisplay);
   Bus.on('audio', () => { /* rendered on demand */ });
+  Bus.on('autobackup', () => { UI.renderBanner(); if (Router.route.name === 'settings') UI.refresh(); });
   if (Bus.channel) Bus.channel.onmessage = async (ev) => {
     if (ev.data?.type !== 'changed' || ev.data.from === Bus.tabId) return;
     try { await DB.loadAll(); History.clear(); ThemeService.apply(); Fmt._cache.clear(); FocusService.load(); UI.refresh(); } catch (e) { console.error(e); }
@@ -4122,7 +5091,7 @@ function tick() {
   Timeline.updateNow();
   if (lastDay && d !== lastDay) {
     // midnight transition: views that depend on "today" refresh automatically
-    lastDay = d; UI.refresh();
+    lastDay = d; safe(RecurrenceService.generate(d)); safe(AutoBackup.runIfDue()); UI.refresh();
     if (Router.route.name === 'today' && !Router.route.params[0]) Toast.show('يوم جديد بدأ 🌅');
   }
   lastDay = d;
@@ -4149,6 +5118,8 @@ async function init() {
   $('#loading').classList.add('gone'); setTimeout(() => $('#loading')?.remove(), 400);
   lastDay = Dates.today();
   setInterval(tick, 15000); tick();
+  // v3 services: trash purge, today's recurring instances, auto backup, offline support
+  safe(Trash.purgeOld()); safe(RecurrenceService.generate()); safe(AutoBackup.init().then(() => UI.renderBanner())); PWA.register();
   if (!Settings.get('onboarded')) Onboarding.start();
   else if (!DB.count('lifeAreas')) safe(AreaService.ensureDefaults());
 }

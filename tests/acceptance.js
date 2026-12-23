@@ -51,7 +51,7 @@ async function skipOnboarding(page) { await page.click('[data-close-all]'); awai
     await page.goto(URL); await page.waitForSelector('#app:not([hidden])');
     const info = await page.evaluate(() => new Promise(res => { const r = indexedDB.open('yawmak'); r.onsuccess = () => { const db = r.result; const tx = db.transaction(['milestones','tasks']); res({ v: db.version, msIdx: [...tx.objectStore('milestones').indexNames], tIdx: [...tx.objectStore('tasks').indexNames] }); db.close(); }; }));
     const legacy = await page.evaluate(() => YAWMAK.TaskService.get('legacy-1')?.title);
-    check('DB migration v1→v2 keeps data and adds indexes', info.v === 2 && info.msIdx.includes('goalId') && info.tIdx.includes('weekKey') && legacy === 'مهمة قديمة من v1', JSON.stringify(info));
+    check('DB migration v1→v3 keeps data and adds indexes/stores', info.v === 3 && info.msIdx.includes('goalId') && info.tIdx.includes('weekKey') && legacy === 'مهمة قديمة من v1', JSON.stringify(info));
     await ctx.close();
   }
 
@@ -324,7 +324,7 @@ async function skipOnboarding(page) { await page.click('[data-close-all]'); awai
   const bpath = OUT + 'backup.json'; await dl.saveAs(bpath);
   const bjson = JSON.parse(fs.readFileSync(bpath, 'utf8'));
   const nTasks = bjson.data.tasks.length;
-  check('JSON export contains all stores + version metadata', bjson.format === 'yawmak-backup' && bjson.dbVersion === 2 && Object.keys(bjson.data).length === 15 && nTasks > 5);
+  check('JSON export contains all stores + version metadata', bjson.format === 'yawmak-backup' && bjson.dbVersion === 3 && Object.keys(bjson.data).length === 19 && nTasks > 5);
   const [csv] = await Promise.all([page.waitForEvent('download'), page.click('[data-act=backup-csv]')]);
   const csvText = fs.readFileSync(await csv.path(), 'utf8');
   check('CSV export (UTF-8 BOM, header, rows)', csvText.charCodeAt(0) === 0xFEFF && csvText.split('\r\n').length === nTasks + 1);
