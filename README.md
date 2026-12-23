@@ -76,7 +76,7 @@ Docs: [DECISIONS.md](DECISIONS.md) · [BUILD_LOG.md](BUILD_LOG.md) · [HANDOFF.m
 Every random decision uses seeded xoshiro256** streams stored in the save, so the same seed and the same
 choices reproduce the same season (tested byte-for-byte). Saves are versioned JSON envelopes written
 atomically (temp file → fsync → atomic rename, previous version kept as `.bak`) in 3 independent slots;
-seasons can be exported/imported as files. A share code (`QF1-SEED-…`) reproduces a season on any device: engine math uses only IEEE basic operations
+seasons can be exported/imported as files. A share code (`QF2-…`, carrying the exact seed, region and map size) reproduces a season on any device: engine math uses only IEEE basic operations
 (`DetMath`), and a JVM-vs-native check (`CrossPlatformTest` + the linuxX64 binary) confirms bit-identical seasons.
 The engine also compiles for iOS; the remaining app-shell work is listed in `docs/IOS.md`.
 
