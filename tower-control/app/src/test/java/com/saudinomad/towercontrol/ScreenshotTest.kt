@@ -1,0 +1,121 @@
+package com.saudinomad.towercontrol
+
+import android.graphics.Bitmap
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.font.createFontFamilyResolver
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.test.core.app.ApplicationProvider
+import com.saudinomad.towercontrol.engine.AutoPilot
+import com.saudinomad.towercontrol.engine.Campaign
+import com.saudinomad.towercontrol.engine.GameEngine
+import com.saudinomad.towercontrol.engine.GameMode
+import com.saudinomad.towercontrol.engine.SessionConfig
+import com.saudinomad.towercontrol.game.FieldRenderer
+import com.saudinomad.towercontrol.game.FieldTransform
+import com.saudinomad.towercontrol.game.RenderOptions
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.saudinomad.towercontrol.data.InMemorySaveStore
+import com.saudinomad.towercontrol.engine.SaveData
+import com.saudinomad.towercontrol.engine.Settings
+import com.saudinomad.towercontrol.ui.TestHooks
+import com.saudinomad.towercontrol.ui.TowerApp
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/**
+ * Renders key screens to PNG (build/screenshots) so the layout can be reviewed without a
+ * device. Not a pixel-diff test: it only fails if rendering crashes.
+ */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi")
+class ScreenshotTest {
+    @get:Rule
+    val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private fun shot(name: String) {
+        val dir = File(System.getProperty("screenshotDir") ?: "build/screenshots").apply { mkdirs() }
+        rule.runOnUiThread {
+            val root = rule.activity.window.decorView
+            val bmp = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+            root.draw(android.graphics.Canvas(bmp))
+            File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
+
+    private fun start(lang: String, save: SaveData = SaveData()) {
+        val store = InMemorySaveStore(save.copy(settings = Settings(language = lang)))
+        rule.setContent { TowerApp(store, TestHooks(autopilot = true, timeScale = 1.0)) }
+    }
+
+    @Test
+    fun menus() {
+        start("en")
+        rule.mainClock.advanceTimeBy(500)
+        shot("home_en")
+        rule.onNodeWithText("Campaign").performClick()
+        rule.mainClock.advanceTimeBy(300)
+        shot("airports_en")
+    }
+
+    @Test
+    fun menusArabic() {
+        start("ar")
+        rule.mainClock.advanceTimeBy(500)
+        shot("home_ar")
+        rule.onNodeWithText("الحملة").performClick()
+        rule.mainClock.advanceTimeBy(300)
+        shot("airports_ar")
+    }
+
+    @Test
+    fun fieldTutorial() = field("madinah_1", 14.0)
+
+    @Test
+    fun fieldBusy() = field("madinah_5", 70.0)
+
+    /** Steps the engine with the bot, then draws one frame with the real renderer. */
+    private fun field(stageId: String, seconds: Double, drawFrom: Int = -1) {
+        val stage = Campaign.stage(stageId)!!
+        val e = GameEngine(SessionConfig(GameMode.CAMPAIGN, Campaign.airport(stage.airportId), stage))
+        val bot = AutoPilot(e)
+        repeat((seconds * 60).toInt()) {
+            e.step()
+            bot.update()
+        }
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val density = Density(2.625f)
+        val w = 1080
+        val h = 2000
+        val renderer = FieldRenderer(TextMeasurer(createFontFamilyResolver(ctx), density, LayoutDirection.Ltr), density)
+        // Show a path being drawn: route the first airborne aircraft toward the runway.
+        val a = e.aircraft.firstOrNull { it.active && it.airborne }
+        if (a != null) {
+            e.beginDraw(a.slot)
+            val rw = e.airport.runways[0]
+            for (k in 1..30) e.extendDraw(a.x + (rw.ax - a.x) * k / 30.0, a.y + (rw.ay + 60 - a.y) * k / 30.0)
+        }
+        val t = FieldTransform().apply { update(w.toFloat(), h.toFloat(), 30f) }
+        val img = ImageBitmap(w, h)
+        CanvasDrawScope().draw(density, LayoutDirection.Ltr, Canvas(img), Size(w.toFloat(), h.toFloat())) {
+            renderer.draw(this, e, t, 0f, e.time.toFloat(), RenderOptions())
+        }
+        val dir = File(System.getProperty("screenshotDir") ?: "build/screenshots").apply { mkdirs() }
+        File(dir, "field_$stageId.png").outputStream().use { img.asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+}

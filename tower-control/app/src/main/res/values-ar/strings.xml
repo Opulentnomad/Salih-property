@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">برج المراقبة</string>
+    <string name="title_main">برج المراقبة</string>
+    <string name="title_sub">سماء السعودية</string>
+    <string name="title_other_language">Tower Control</string>
+
+    <!-- Home -->
+    <string name="btn_campaign">الحملة</string>
+    <string name="btn_settings">الإعدادات</string>
+    <string name="btn_about">عن اللعبة</string>
+    <string name="home_total_stars">النجوم المكتسبة: %1$s</string>
+    <string name="home_tagline">ارسم مسارًا من كل طائرة إلى المدرج، وأبقِ الطائرات متباعدة.</string>
+
+    <!-- Navigation / common -->
+    <string name="cd_back">رجوع</string>
+    <string name="cd_pause">إيقاف مؤقت</string>
+    <string name="cd_locked">مقفل</string>
+    <string name="cd_star_earned">نجمة مكتسبة</string>
+    <string name="cd_star_missing">نجمة غير مكتسبة</string>
+    <string name="common_cancel">إلغاء</string>
+
+    <!-- Airports -->
+    <string name="airports_title">مطارات المملكة</string>
+    <string name="airport_madinah">المدينة المنورة</string>
+    <string name="airport_taif">الطائف</string>
+    <string name="airport_abha">أبها</string>
+    <string name="airport_jeddah">جدة</string>
+    <string name="airport_dammam">الدمام</string>
+    <string name="airport_riyadh">الرياض</string>
+    <string name="feature_madinah">الأساسيات: مدرج واحد، حركة هادئة، ودرس تفاعلي</string>
+    <string name="feature_taif">جديد: رياح جانبية ومناطق جبلية يُحظر الطيران فوقها</string>
+    <string name="feature_abha">جديد: الضباب يقلّص مدى الرادار</string>
+    <string name="feature_jeddah">جديد: مدرجان، طائرات شحن ثقيلة، ورحلات مغادرة</string>
+    <string name="feature_dammam">جديد: مروحيات، مهبط مروحيات، وحالات طوارئ أكثر</string>
+    <string name="feature_riyadh">كل شيء معًا: مدرجات متقاطعة ورياح متغيرة</string>
+    <string name="airport_stars">%1$s / %2$s نجمة</string>
+    <string name="airport_lock_requirement">أنهِ %1$s واجمع %2$s نجمة لفتحه</string>
+
+    <!-- Stages -->
+    <string name="stage_number">المرحلة %1$s</string>
+    <string name="stage_goal">الهدف: %1$s حركة آمنة</string>
+    <string name="stage_best">الأفضل %1$s</string>
+    <string name="stage_not_played">لم تُلعب بعد</string>
+    <string name="stage_tutorial">تتضمن الدرس التفاعلي</string>
+    <string name="stage_night">ليلية</string>
+    <string name="stage_locked">أنهِ المرحلة السابقة أولًا</string>
+
+    <!-- HUD -->
+    <string name="hud_score">النقاط</string>
+    <string name="hud_goal">الحركات</string>
+    <string name="hud_strikes">المخالفات</string>
+    <string name="hud_wind">الرياح</string>
+    <string name="hud_combo">سلسلة ×%1$s</string>
+    <string name="cd_strikes">مخالفات السلامة: %1$s من %2$s</string>
+    <string name="cd_wind">رياح من اتجاه %1$s درجة بسرعة %2$s عقدة</string>
+
+    <!-- Pause -->
+    <string name="pause_title">إيقاف مؤقت</string>
+    <string name="pause_resume">متابعة</string>
+    <string name="pause_restart">إعادة المرحلة</string>
+    <string name="pause_quit">الخروج إلى المراحل</string>
+    <string name="pause_hint">الحركة الجوية تنتظرك.</string>
+
+    <!-- Path verdicts -->
+    <string name="verdict_ok_land">مسموح بالهبوط على %1$s</string>
+    <string name="verdict_ok_pad">مسموح بالهبوط على مهبط المروحيات</string>
+    <string name="verdict_ok_depart">مسموح بالإقلاع من %1$s</string>
+    <string name="verdict_vector">توجيه: اتبع المسار المرسوم</string>
+    <string name="reason_wrong_angle">زاوية الاقتراب خاطئة: اصطفّ مع المدرج</string>
+    <string name="reason_marginal_angle">زاوية الاقتراب حرجة</string>
+    <string name="reason_join_at_threshold">ادخل المدرج من طرفه لا من منتصفه</string>
+    <string name="reason_short_final">الاقتراب النهائي قصير: قد يكون المنعطف حادًا</string>
+    <string name="reason_runway_occupied">المدرج سيكون مشغولًا عند وصولك</string>
+    <string name="reason_runway_closed">المدرج مغلق</string>
+    <string name="reason_sequence_tight">قريب جدًا من طائرة أمامه</string>
+    <string name="reason_needs_long_runway">الطائرات الثقيلة تحتاج المدرج الطويل</string>
+    <string name="reason_tailwind_heavy">الرياح الخلفية قوية جدًا على طائرة ثقيلة</string>
+    <string name="reason_tailwind_rollout">رياح خلفية: مسافة توقف أطول</string>
+    <string name="reason_crosswind">رياح جانبية قوية</string>
+    <string name="reason_heli_needs_pad">المروحيات تهبط على مهبط المروحيات</string>
+    <string name="reason_pad_for_heli">مهبط المروحيات مخصص للمروحيات فقط</string>
+    <string name="reason_pad_occupied">مهبط المروحيات مشغول</string>
+    <string name="reason_no_fly">المسار يعبر منطقة محظورة</string>
+    <string name="reason_depart_along_runway">أقلِع على امتداد المدرج أولًا</string>
+    <string name="reason_depart_to_exit">وجّه الطائرة المغادرة إلى المخرج %1$s</string>
+    <string name="reason_depart_traffic">طائرة في الاقتراب النهائي: قد ينتظر الإقلاع</string>
+
+    <!-- Radio banner -->
+    <string name="radio_cleared_land">%1$s، مسموح بالهبوط على المدرج %2$s</string>
+    <string name="radio_cleared_pad">%1$s، مسموح بالهبوط على مهبط المروحيات</string>
+    <string name="radio_cleared_depart">%1$s، مسموح بالإقلاع عبر المخرج %2$s</string>
+    <string name="radio_landed">هبطت %1$s  +%2$s</string>
+    <string name="radio_departed">غادرت %1$s  +%2$s</string>
+    <string name="radio_priority">مكافأة أولوية الهبوط +%1$s</string>
+    <string name="radio_go_around_occupied">%1$s، أعد الدوران: المدرج مشغول</string>
+    <string name="radio_go_around_unstable">%1$s، أعد الدوران: اقتراب غير مستقر</string>
+    <string name="radio_go_around_closed">%1$s، أعد الدوران: المدرج مغلق</string>
+    <string name="radio_emergency">%1$s تعلن حالة طوارئ: أنزلها أولًا</string>
+    <string name="radio_fuel_low">%1$s، الوقود منخفض</string>
+    <string name="radio_traffic">تنبيه حركة: %1$s قريبة جدًا من طائرة أخرى</string>
+    <string name="radio_runway_warn">%1$s، المدرج غير خالٍ: غيّر المسار أو انتظر</string>
+    <string name="radio_strike_separation">مخالفة: %1$s فقدت مسافة الأمان وتحوّلت</string>
+    <string name="radio_strike_fuel">مخالفة: نفد وقود %1$s وتحوّلت</string>
+    <string name="radio_strike_runway">مخالفة: %1$s دخلت مدرجًا مشغولًا</string>
+    <string name="radio_wind_notice">تغيّر الرياح بعد %1$s ث: %2$s</string>
+    <string name="radio_wind_now">الرياح الآن %1$s</string>
+    <string name="radio_closure_notice">إغلاق المدرج %1$s بعد %2$s ث</string>
+    <string name="radio_closed">المدرج %1$s مغلق</string>
+    <string name="radio_reopened">المدرج %1$s مفتوح من جديد</string>
+    <string name="radio_cancelled">عادت %1$s إلى البوابة (طال الانتظار)</string>
+    <string name="radio_last_strike">انتبه: المخالفة التالية تُنهي المناوبة</string>
+
+    <!-- Tutorial -->
+    <string name="tut_land">اسحب من الطائرة إلى طرف المدرج لتهبط. يتحول المسار إلى الأخضر عندما يكون الاقتراب صحيحًا.</string>
+    <string name="tut_wind">هبوط رائع! سهم الرياح يوضح اتجاه هبوبها. اهبط عكس اتجاه الرياح متى استطعت.</string>
+    <string name="tut_separation">أبقِ الطائرات متباعدة. الحلقات الكهرمانية تعني اقترابًا زائدًا: أعد رسم المسار قبل أن تصبح حمراء.</string>
+    <string name="tut_fuel">الحلقة حول كل طائرة هي وقودها. أنزلها قبل أن ينفد.</string>
+
+    <!-- Results -->
+    <string name="result_complete">انتهت المناوبة بنجاح</string>
+    <string name="result_goal_missed">لم يتحقق الهدف</string>
+    <string name="result_game_over">انتهت المناوبة: المخالفة الرابعة</string>
+    <string name="result_star_goal">الهدف: %1$s حركة آمنة</string>
+    <string name="result_star_clean">بلا مخالفات</string>
+    <string name="result_star_score">%1$s نقطة أو أكثر</string>
+    <string name="result_landings">الهبوط (%1$s)</string>
+    <string name="result_departures">المغادرة (%1$s)</string>
+    <string name="result_combo">مكافأة السلسلة (أفضل ×%1$s)</string>
+    <string name="result_priority">مكافأة الأولوية</string>
+    <string name="result_total">المجموع</string>
+    <string name="result_movements">الحركات الآمنة: %1$s / %2$s</string>
+    <string name="result_strikes_title">مخالفات السلامة</string>
+    <string name="result_no_strikes">لا مخالفات: مناوبة نظيفة!</string>
+    <string name="result_strike_separation">%1$s  فقدت %2$s و%3$s مسافة الأمان</string>
+    <string name="result_strike_fuel">%1$s  نفد وقود %2$s وتحوّلت</string>
+    <string name="result_strike_runway">%1$s  دخلت %2$s مدرجًا مشغولًا</string>
+    <string name="result_diverted">طائرات محوّلة: %1$s</string>
+    <string name="result_new_stars">+%1$s نجوم جديدة</string>
+    <string name="btn_next_stage">المرحلة التالية</string>
+    <string name="btn_retry">إعادة المحاولة</string>
+    <string name="btn_stages">المراحل</string>
+
+    <!-- Settings -->
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_language">اللغة</string>
+    <string name="settings_sound">الصوت</string>
+    <string name="settings_haptics">الاهتزاز اللمسي</string>
+    <string name="settings_reduce_flashing">تقليل الوميض</string>
+    <string name="settings_reduce_flashing_desc">تبقى التحذيرات ثابتة بدلًا من الوميض.</string>
+    <string name="settings_reset">إعادة ضبط التقدّم</string>
+    <string name="settings_reset_confirm_title">مسح كل التقدّم؟</string>
+    <string name="settings_reset_confirm_text">ستُحذف النجوم وأفضل النتائج والمطارات المفتوحة من هذا الجهاز. تبقى الإعدادات كما هي.</string>
+    <string name="settings_reset_confirm_yes">مسح</string>
+    <string name="settings_reset_done">تمت إعادة ضبط التقدّم</string>
+
+    <!-- About -->
+    <string name="about_title">عن اللعبة</string>
+    <string name="about_disclaimer_title">مجرد لعبة</string>
+    <string name="about_disclaimer">«برج المراقبة: سماء السعودية» لعبة فقط، ولا ترتبط بأي هيئة طيران أو مشغّل مطارات أو شركة طيران ولا تحظى بتأييدها، ولا يجوز استخدامها أبدًا للملاحة أو المراقبة الجوية الحقيقية. أسماء المدن والمطارات مستخدمة للوصف فقط، وجميع النداءات اللاسلكية للطائرات خيالية.</string>
+    <string name="about_privacy_title">الخصوصية</string>
+    <string name="about_privacy">لا تُجمع أي بيانات. تعمل اللعبة دون اتصال بالإنترنت بالكامل، بلا إعلانات ولا حسابات ولا تتبّع. يُحفظ تقدّمك على هذا الجهاز فقط.</string>
+    <string name="about_version">الإصدار %1$s</string>
+    <string name="about_test_build">نسخة تجريبية: شكرًا لك على اللعب ومشاركة ملاحظاتك.</string>
+</resources>
