@@ -4,4 +4,9 @@ import qafila.content.EventDef
 
 val ALL_EVENTS: List<EventDef> = buildList {
     addAll(CORE_EVENTS)
+    addAll(CREW_EVENTS_A)
+    addAll(CREW_EVENTS_B)
+    addAll(DESERT_EVENTS)
+    addAll(LANDS_EVENTS)
+    addAll(TOWN_EVENTS)
 }
