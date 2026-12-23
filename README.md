@@ -24,6 +24,14 @@ python3 -m http.server 8765        # أو: npx serve .
 
 **التثبيت كتطبيق (PWA):** عند فتحه عبر http(s) ومعه ملفات `sw.js` و`manifest.webmanifest` والأيقونات، يعمل دون إنترنت حتى بعد إغلاق المتصفح ويمكن تثبيته على الشاشة الرئيسية للجوال. إن استُخدم `index.html` وحده يعمل كل شيء عدا التثبيت.
 
+### النشر على GitHub Pages
+
+1. في المستودع على GitHub: **Settings ← Pages**.
+2. **Source:** ‏Deploy from a branch ← اختر الفرع ‎`claude/peaceful-dirac-qeb0fc`‎ (أو `main` بعد الدمج) والمجلد ‎`/ (root)`‎ ← **Save**.
+3. بعد دقيقة تقريباً يصبح التطبيق متاحاً على: **https://opulentnomad.github.io/Salih-property/**
+
+ملف ‎`.nojekyll`‎ موجود ليُقدَّم الموقع كما هو. البيانات تبقى على جهاز كل مستخدم (IndexedDB) — الموقع العام يحتوي الكود فقط، لا بياناتك.
+
 ### تشغيل الاختبارات
 
 ```bash
