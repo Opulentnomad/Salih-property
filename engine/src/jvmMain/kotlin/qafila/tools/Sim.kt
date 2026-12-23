@@ -23,6 +23,7 @@ data class RunRecord(
     val netWorth: Int, val score: Int, val rivalWorth: Int, val rivalFinished: Boolean, val encounters: Int,
     val victories: Int, val defeats: Int, val events: Int, val contracts: Int, val legs: Int,
     val goodProfit: Map<String, Double>, val routeUse: Map<Int, Int>, val choices: List<String>, val turns: Int,
+    val money: Map<String, Int> = emptyMap(), val tradeProfit: Double = 0.0,
 )
 
 object Sim {
@@ -30,6 +31,7 @@ object Sim {
         bot, s.config.difficulty, s.config.caravan, s.result!!.reason, s.day, s.result!!.netWorth, s.result!!.score,
         Rival.netWorth(s), s.rival.finished, s.stats.encounters, s.stats.victories, s.stats.defeats, s.stats.events,
         s.stats.contractsDone, s.stats.legs, s.stats.goodProfit.toMap(), s.stats.routeUse.toMap(), s.stats.choices.toList(), s.turn,
+        s.counters.filterKeys { it.startsWith("spend_") || it.startsWith("income_") || it == "event_gold" }, s.stats.tradeProfit,
     )
 
     fun run(runs: Int, threads: Int, difficulties: List<Difficulty>, bots: List<BotKind>, caravans: List<String>, seedBase: Long): List<RunRecord> {
@@ -68,6 +70,8 @@ object Sim {
         sb.append("\n")
         val traders = records.filter { it.bot != BotKind.RANDOM }
         sb.append("Encounters per run: ${"%.2f".format(traders.map { it.encounters }.average())}, victories ${"%.2f".format(traders.map { it.victories }.average())}, defeats ${"%.2f".format(traders.map { it.defeats }.average())}; events per run ${"%.1f".format(traders.map { it.events }.average())}; contracts done ${"%.2f".format(traders.map { it.contracts }.average())}; legs ${"%.1f".format(traders.map { it.legs }.average())}; actions ${"%.0f".format(traders.map { it.turns }.average())}\n\n")
+        val keys = traders.flatMap { it.money.keys }.toSortedSet()
+        sb.append("Money flow per trader run: trade profit ${traders.map { it.tradeProfit }.average().roundToInt()}; " + keys.joinToString("; ") { k -> "$k ${traders.map { it.money[k] ?: 0 }.average().roundToInt()}" } + "\n\n")
         sb.append("Rival: finished the charter in ${"%.1f".format(records.count { it.rivalFinished } * 100.0 / records.size)}% of runs; avg rival net worth ${records.map { it.rivalWorth }.average().roundToInt()}\n\n")
         // goods profitability
         val gp = mutableMapOf<String, Double>()

@@ -124,6 +124,8 @@ object Engine {
         val wolves = Calc.rep(s, "wolves")
         if (wolves >= 20) p *= 0.6 else if (wolves <= -30) p *= 1.25
         if (s.day < 6) p *= 0.3
+        // scouts and lookouts spot trouble early and steer around it
+        p *= (1.0 - 0.12 * Calc.stat(s, Stat.SCOUT)).coerceAtLeast(0.5)
         if (s.config.tutorial) p *= 0.5
         if (!s.rngCombat.chance(p)) return false
         j.encounterRolled = true
@@ -226,7 +228,7 @@ object Engine {
         if (!traveling && Service.WATER in svc) {
             val price = Markets.waterPrice(s, market)
             val cost = (waterNeed * price).roundToInt()
-            if (cost <= c.gold) c.gold -= cost
+            if (cost <= c.gold) { c.gold -= cost; s.counters["spend_water"] = s.counter("spend_water") + cost }
             else if (c.water >= waterNeed) c.water -= waterNeed
             else charity(s, here)
             c.thirstDays = 0
@@ -236,7 +238,7 @@ object Engine {
         val foodNeed = Calc.foodPerDay(s)
         if (!traveling && Service.FOOD in svc && market != null) {
             val cost = (foodNeed * market.foodPrice).roundToInt()
-            if (cost <= c.gold) { c.gold -= cost; c.hungerDays = 0 }
+            if (cost <= c.gold) { c.gold -= cost; c.hungerDays = 0; s.counters["spend_food"] = s.counter("spend_food") + cost }
             else if (c.food >= foodNeed) { c.food -= foodNeed; c.hungerDays = 0 }
             else { charity(s, here); c.hungerDays = 0 }
         } else consumeFood(s, foodNeed)
@@ -254,7 +256,8 @@ object Engine {
             val hardy = db.breedById[camel.breed]?.hardiness ?: 1.0
             if (traveling) {
                 val harsh = when (biome) { Biome.SAND -> 1.5; Biome.HARRAH -> 2.0; Biome.MOUNTAIN -> 1.4; Biome.SABKHA -> 1.2; else -> 0.7 }
-                val w = when (weather) { Weather.SANDSTORM -> 2.2; Weather.SCORCHING -> 1.6; Weather.HOT -> 1.2; else -> 1.0 }
+                val shelter = Calc.stat(s, Stat.STORM_PROTECT)
+                val w = when (weather) { Weather.SANDSTORM -> (2.2 - 0.5 * shelter).coerceAtLeast(1.1); Weather.SCORCHING -> 1.6; Weather.HOT -> 1.2; else -> 1.0 }
                 val l = if (load > 1.0) 1.0 + (load - 1.0) * 2.5 else 0.8 + 0.2 * load
                 camel.health -= harsh * w * l / hardy
                 camel.health += 0.35 * animals + regen
@@ -282,7 +285,7 @@ object Engine {
             m.morale += dailyMorale + cookBonus
             if (c.thirstDays > 0) m.morale -= 9.0
             if (c.hungerDays > 0) m.morale -= 5.0
-            if (traveling && (weather == Weather.SANDSTORM || weather == Weather.SCORCHING)) m.morale -= 1.5
+            if (traveling && (weather == Weather.SANDSTORM || weather == Weather.SCORCHING) && Calc.stat(s, Stat.STORM_PROTECT) < 1.0) m.morale -= 1.5
             if (resting) m.morale += 3.0 + Calc.stat(s, Stat.REST_HEAL)
             if (coffee) m.morale += 1.0
             m.morale -= m.unpaid * 1.2
@@ -408,6 +411,7 @@ object Engine {
         val total = Calc.wagesPerWeek(s)
         if (c.gold >= total) {
             c.gold -= total
+            s.counters["spend_wages"] = s.counter("spend_wages") + total
             for (m in c.crew) { m.unpaid = 0 }
         } else {
             val paid = c.gold
@@ -575,6 +579,7 @@ object Engine {
         if (cost > s.caravan.gold) return ActionResult.fail("لا تكفي الدنانير.", "Not enough dinars.")
         s.caravan.gold -= cost
         s.caravan.water += q
+        s.counters["spend_water"] = s.counter("spend_water") + cost
         return ActionResult.OK
     }
 
@@ -587,6 +592,7 @@ object Engine {
         if (cost > s.caravan.gold) return ActionResult.fail("لا تكفي الدنانير.", "Not enough dinars.")
         s.caravan.gold -= cost
         s.caravan.food += qty
+        s.counters["spend_food"] = s.counter("spend_food") + cost
         return ActionResult.OK
     }
 
@@ -658,6 +664,7 @@ object Engine {
         val price = camelPrice(s, breed)
         if (price > s.caravan.gold) return ActionResult.fail("لا تكفي الدنانير.", "Not enough dinars.")
         s.caravan.gold -= price
+        s.counters["spend_camels"] = s.counter("spend_camels") + price
         m.camelsForSale.remove(breed)
         s.caravan.camels.add(Camel(s.caravan.nextCamelId++, breed, s.rngWorld.nextInt(qafila.content.base.CAMEL_NAMES.size), 90.0))
         if (s.caravan.camels.size >= 10) s.counters["max_camels"] = max(s.counter("max_camels"), s.caravan.camels.size)
@@ -690,6 +697,7 @@ object Engine {
         val cost = hireCost(s, crewId)
         if (cost > s.caravan.gold) return ActionResult.fail("لا تكفي الدنانير.", "Not enough dinars.")
         s.caravan.gold -= cost
+        s.counters["spend_hire"] = s.counter("spend_hire") + cost
         m.crewForHire.remove(crewId)
         s.caravan.crew.add(CrewMember(crewId, morale = 70.0, joinedDay = s.day))
         s.log(L("انضم {n} إلى القافلة.", "{n} joined the caravan.").fill("n" to Names.crew(crewId)), LogKind.GOOD)
@@ -723,6 +731,7 @@ object Engine {
         val price = itemPrice(s, item)
         if (price > s.caravan.gold) return ActionResult.fail("لا تكفي الدنانير.", "Not enough dinars.")
         s.caravan.gold -= price
+        s.counters["spend_items"] = s.counter("spend_items") + price
         m.itemsForSale.remove(item)
         s.caravan.items.add(item)
         s.log(L("اقتنيت {i}.", "Acquired {i}.").fill("i" to db.item(item).name), LogKind.GOOD)

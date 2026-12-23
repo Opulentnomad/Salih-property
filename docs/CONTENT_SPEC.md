@@ -67,6 +67,10 @@ event("unique_snake_id", Trigger.TRAVEL) {
     choice("…", "…") { outcome("…", "…") { gold(20) } }     // outcome = success without check
 }
 ```
+Gender agreement: crew members can be women or men. Write `[[masculine|feminine]]` anywhere in a text or
+choice label and the engine picks the form matching the acting crew member (masculine when there is no actor),
+e.g. `«[[عاد|عادت]] {actor} بقائمة»`, `"spotted [[him|her]]"`. Alternatively use gender-neutral constructions.
+
 Triggers: TRAVEL (on a road, conds usually on biome/season/weather/danger), ARRIVAL (just reached a stop),
 TOWN (in a town/city/port: arrival or after resting), CAMP (resting at a non-town stop), RUINS (player explores
 ruins), CHAIN (only reached via `chain(...)`), CREW (personal story beat; set `crew = "id"` and list the id in

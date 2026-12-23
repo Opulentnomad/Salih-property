@@ -5,51 +5,6 @@ import qafila.model.*
 
 /** Follow-ups for multi-part storylines started in the travel and town event sets. */
 val CHAIN_EVENTS = listOf(
-    event("chain_land_terrace_harvest", Trigger.CHAIN) {
-        title("موسم القطاف", "Harvest Time")
-        text("يلحق بكم صبي من أسرة المدرّج الذي بنيتموه معهم، يلهث ويلوّح بصرّة: «جدّي يقول البن نضج على الجدار الجديد، وأول القطفة لكم». وفي الصرّة حبّات حمراء تفوح منها رائحة الجبل.",
-            "A boy from the terrace family you helped catches up with you, panting and waving a bundle. “Grandpa says the coffee ripened on the new wall, and the first picking is yours.” Inside are red cherries that smell of the mountain.")
-        art = "mountain"
-        choice("نقبلها شاكرين", "Accept it with thanks") {
-            outcome("حملتم البن ودعوات الأسرة. قال {actor}: «هذي أطيب قهوة بنشربها، لأنها من تعبنا».", "You carried off the coffee and the family's blessings. {actor} said, “This'll be the best coffee we ever drink — we sweated for it.”") { good("coffee", 8); morale(6); rep("highland_clans", 4) }
-        }
-        choice("نرد الهدية ونطلب دعوة للضيافة", "Return the gift and ask to be their guests instead") {
-            outcome("ضحك الصبي وقادكم إلى بيت الأسرة. عشاء وحكايات، وفي الصباح وصفوا لكم دربًا مختصرًا بين المدرجات.", "The boy laughed and led you to the family home. Dinner and stories — and in the morning they described a shortcut through the terraces.") { days(1); food(6); morale(8); reveal(2); rep("highland_clans", 6) }
-        }
-    },
-    event("chain_land_pearl_returns", Trigger.CHAIN) {
-        title("وفاء غوّاص", "A Diver Keeps His Word")
-        text("عند منعطف الدرب يقف جاسم الغوّاص بثوب نظيف هذه المرة. «ما نسيتك يا تاجر،» يقول ويمد يده بصرّة صغيرة. «بعت ما بعت، وسدّدت ما عليّ، وهذا نصيبك».",
-            "At a bend in the road stands Jasim the diver, in a clean robe this time. “I didn't forget you, merchant,” he says, holding out a small pouch. “I sold what I sold, paid what I owed — and this is your share.”")
-        art = "coast"
-        choice("نأخذ نصيبنا", "Take your share") {
-            requires(flag("land_pearl_lent"))
-            outcome("في الصرّة دانة صغيرة وأربعون دينارًا ردًّا للدين. ابتسم جاسم: «والدانة فوق البيعة».", "The pouch holds a small pearl and forty dinars to repay the debt. Jasim grinned: “The pearl's on top of the bargain.”") { gold(40); good("pearls", 1); rep("coast_guild", 4) }
-        }
-        choice("نشكره ونطلب منه خبرًا بدل المال", "Thank him and ask for news instead of coin") {
-            outcome("همس لك بأسعار اللؤلؤ في المرافئ القريبة، وبمن يشتري ومن يبيع. خبر الغوّاص أثمن من صرّته.", "He whispered the pearl prices in the nearby ports, and who's buying and who's selling. A diver's news is worth more than his pouch.") { rumor(GoodCategory.SEA, true); reveal(1); rep("coast_guild", 3) }
-        }
-        choice("نقبل ما يعطي", "Accept whatever he offers") {
-            outcome("أعطاك دانة صغيرة مستديرة، وقال إن أمه تدعو لك كل ليلة.", "He gave you a small round pearl, and said his mother prays for you every night.") { good("pearls", 1); morale(4) }
-        }
-    },
-    event("chain_land_mare_owner", Trigger.CHAIN) {
-        title("صاحب الفرس الكميت", "The Bay Mare's Owner")
-        text("فارس على جمل أصيل يعترض طريقكم ويحدق في الفرس التي داويتموها. ينزل ويمسح على عنقها، ثم يلتفت إليك: «هذه بنت مربطي، ضاعت في العجاج. وش تطلب فيها؟»",
-            "A rider on a fine camel blocks your path and stares at the mare you nursed. He dismounts, strokes her neck, then turns to you: “She's from my own stable — lost in the sandstorm. What do you want for her?”")
-        art = "road"
-        choice("نردها دون مقابل", "Return her, asking nothing") {
-            outcome("أطرق الفارس لحظة ثم قال: «أهل الخيل ما ينسون». ذاع خبر كرمك بين مربي الخيل وأهل البادية.", "The rider bowed his head a moment. “Horse folk don't forget.” Word of your generosity spread among the breeders and the desert clans.") { rep("sand_tribes", 8); morale(5); renown(3) }
-        }
-        choice("نطلب أجر العلاج والعلف", "Ask for the cost of care and fodder") {
-            outcome("دفع دون جدال وزاد عليه: «من داوى فرسي ما يطلع خسران».", "He paid without argument and added more: “Whoever nursed my mare won't leave out of pocket.”") { gold(90); rep("sand_tribes", 3) }
-        }
-        choice("نساومه على ثمن كامل", "Haggle for a full price") {
-            check(Skill.TRADE, 4)
-            success("ضحك من جرأتك ودفع ثمنًا محترمًا، لكنه لم يبتسم بعدها.", "He laughed at your nerve and paid a decent price — though he didn't smile again.") { gold(180); rep("sand_tribes", -3) }
-            failure("احمرّ وجهه: «تبيعني بنتي؟» أخذ الفرس ورمى لك عشرة دنانير ومضى.", "His face reddened. “You'd sell me my own?” He took the mare, tossed you ten dinars and rode off.") { gold(10); rep("sand_tribes", -6) }
-        }
-    },
     event("chain_town_pearl_word", Trigger.CHAIN) {
         title("خبر من المغاص", "Word from the Pearl Banks")
         text("رسول من المرفأ يلحق بقافلتك ومعه كيس مختوم بشمع أزرق: عادت سفينة النوخذة الذي شاركته. «الموسم كان طيبًا،» يقول الرسول، «وهذي حصتك حسب الاتفاق».",

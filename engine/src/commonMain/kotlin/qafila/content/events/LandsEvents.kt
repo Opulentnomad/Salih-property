@@ -187,8 +187,8 @@ val LANDS_EVENTS: List<EventDef> = listOf(
 
     event("land_cold_night", Trigger.TRAVEL) {
         title("ليلة السراة الباردة", "A Highland Night")
-        text("نزل البرد على المرتفعات مع الغروب كضيف لم يدعُه أحد. الريح تتسلّل بين الصخور، والأنفاس تتصاعد بخارًا، والإبل تتلاصق طلبًا للدفء. على مقربة رجل يبيع الحطب من ظهر حماره، ويفرك يديه: «الحطب الليلة غالي، بس البرد أغلى. وش تقولون؟»",
-            "Cold drops onto the heights at sunset like an uninvited guest. Wind sneaks between the rocks, breath rises in clouds, and the camels huddle together for warmth. Nearby a man sells firewood off his donkey's back, rubbing his hands: “Firewood's dear tonight, but cold is dearer. What'll it be?”")
+        text("نزل البرد على المرتفعات مع الغروب كضيف لم يدعُه أحد. الريح تتسلّل بين الصخور، والأنفاس تتصاعد بخارًا، والإبل تتلاصق طلبًا للدفء، والنجوم فوقكم حادّة كالإبر. على مقربة رجل يبيع الحطب من ظهر حماره، ويفرك يديه: «الحطب الليلة غالي، بس البرد أغلى. وش تقولون؟»",
+            "Cold drops onto the heights at sunset like an uninvited guest. Wind sneaks between the rocks, breath rises in clouds, and the camels huddle together for warmth under stars as sharp as needles. Nearby a man sells firewood off his donkey's back, rubbing his hands: “Firewood's dear tonight, but cold is dearer. What'll it be?”")
         cond(biome(Biome.MOUNTAIN), anyOf(season(SeasonPhase.WINTER), weather(Weather.COLD)))
         art = "night"
         choice("نشتري حطبًا ونوقد نارًا كبيرة", "Buy wood for a roaring fire") {
@@ -240,8 +240,8 @@ val LANDS_EVENTS: List<EventDef> = listOf(
 
     event("land_baboons", Trigger.TRAVEL) {
         title("لصوص بفراء", "Thieves in Fur")
-        text("على منحدر صخري يجلس قطيع من القرود يراقب القافلة بعيون تجّار خبراء. كبيرهم ذو العُرف الفضي يتثاءب ليريك أنيابه، بينما يتسلّل ثلاثة صغار نحو خُرج التمر بخفّة نشّالين محترفين. أحدهم سرق شماغًا ولبسه. لحظة صمت مهيبة… ثم انفجرت الفوضى.",
-            "On a rocky slope a troop of baboons sits watching the caravan with the eyes of seasoned merchants. Their silver-maned chief yawns to show you his fangs, while three youngsters sidle toward the date bags with the grace of professional pickpockets. One has already stolen a headcloth and put it on. A solemn pause… then chaos.")
+        text("على منحدر صخري يجلس قطيع من القرود يراقب القافلة بعيون تجّار خبراء. كبيرهم ذو العُرف الفضي يتثاءب ليريك أنيابه، بينما يتسلّل ثلاثة صغار نحو خُرج التمر بخفّة نشّالين محترفين. أحدهم سرق شماغًا ولبسه، ويبدو أنه يليق به. لحظة صمت مهيبة… ثم انفجرت الفوضى.",
+            "On a rocky slope a troop of baboons sits watching the caravan with the eyes of seasoned merchants. Their silver-maned chief yawns to show you his fangs, while three youngsters sidle toward the date bags with the grace of professional pickpockets. One has already stolen a headcloth and put it on, and it rather suits him. A solemn pause… then chaos.")
         cond(biome(Biome.MOUNTAIN))
         art = "beast"
         choice("نطردهم بالعصي والصياح", "Drive them off with sticks and shouting") {
@@ -379,8 +379,8 @@ val LANDS_EVENTS: List<EventDef> = listOf(
 
     event("land_tide_flats", Trigger.TRAVEL) {
         title("سباق المد", "Racing the Tide")
-        text("انحسر البحر فكشف سهلًا طينيًا لامعًا يمتد إلى رأس بعيد، والعبور من فوقه يختصر نصف يوم. لكن الماء سيعود، والطين لا يرحم الأحمال الثقيلة. صبي يصطاد السلطعون يرفع رأسه: «المد يرجع العصر. أنا أعرف الطين القوي، بس الأجرة مقدّم!»",
-            "The sea has drawn back to bare a glistening mudflat that runs out to a distant headland; cutting across would save half a day. But the water will return, and the mud has no mercy for heavy loads. A boy catching crabs looks up: “Tide's back by mid-afternoon. I know where the mud holds — but I'm paid up front!”")
+        text("انحسر البحر فكشف سهلًا طينيًا لامعًا يمتد إلى رأس بعيد، والعبور من فوقه يختصر نصف يوم. لكن الماء سيعود، والطين لا يرحم الأحمال الثقيلة. صبي يصطاد السلطعون يرفع رأسه: «المد يرجع العصر. أنا أعرف الطين القوي، بس الأجرة مقدّم!» ثم يضيف بجدّية تاجر: «والسلطعون مو داخل في السعر.»",
+            "The sea has drawn back to bare a glistening mudflat that runs out to a distant headland; cutting across would save half a day. But the water will return, and the mud has no mercy for heavy loads. A boy catching crabs looks up: “Tide's back by mid-afternoon. I know where the mud holds — but I'm paid up front!” Then, with a merchant's gravity: “Crabs not included.”")
         cond(biome(Biome.COAST))
         art = "coast"
         choice("نسابق المد عبر الطين", "Race the tide across the flats") {
@@ -502,8 +502,8 @@ val LANDS_EVENTS: List<EventDef> = listOf(
 
     event("land_flash_flood", Trigger.TRAVEL) {
         title("السيل جاي", "The Flood Is Coming")
-        text("السماء فوقكم صافية، لكن رعدًا بعيدًا يتدحرج من الجبال في رأس الوادي. تلتصق أذن {actor} بالأرض لحظة، ثم يأتي الصوت شاحبًا: «السيل جاي. ما ندري متى، بس جاي.» قاع الوادي الرملي يمتد أمامكم ناعمًا مغريًا، والضفة العالية بعيدة ووعرة.",
-            "The sky overhead is clear, but distant thunder rolls down from the mountains at the head of the valley. {actor} stops, puts an ear to the ground, and looks up pale: “Flood's coming. Don't know when — but it's coming.” The sandy wadi bed stretches ahead, smooth and tempting; the high bank is far off and rough going.")
+        text("السماء فوقكم صافية، لكن رعدًا بعيدًا يتدحرج من الجبال في رأس الوادي. تلتصق أذن {actor} بالأرض لحظة، ثم يأتي الصوت شاحبًا: «السيل جاي. ما ندري متى، بس جاي.» قاع الوادي الرملي يمتد أمامكم ناعمًا مغريًا، والضفة العالية بعيدة ووعرة، والإبل ترفع آذانها قلقة.",
+            "The sky overhead is clear, but distant thunder rolls down from the mountains at the head of the valley. {actor} stops, puts an ear to the ground, and looks up pale: “Flood's coming. Don't know when — but it's coming.” The sandy wadi bed stretches ahead, smooth and tempting; the high bank is far off and rough going, and the camels have pricked up their ears.")
         cond(biome(Biome.WADI))
         art = "storm"
         choice("نصعد الضفة العالية فورًا", "Climb to the high bank at once") {
@@ -742,8 +742,8 @@ val LANDS_EVENTS: List<EventDef> = listOf(
 
     event("land_spring_flowers", Trigger.TRAVEL) {
         title("ثوب الربيع", "The Plains in Bloom")
-        text("بعد أمطار الوسم لبست السهول ثوب الربيع: خزامى بنفسجية حتى الأفق، وأقحوان أبيض، ونَفَل أصفر تتخبّط فيه النحلات. الهواء نفسه معطّر، وأحد الرجال خلع نعليه ومشى حافيًا يضحك كطفل. والإبل تنتقي الزهر بدلع، وتمشي كأنها مدعوّة إلى عرس.",
-            "After the autumn rains the plains have put on their spring finery: purple lavender to the horizon, white daisies, yellow clover full of bumbling bees. The very air is perfumed, and one of the men has kicked off his sandals to walk barefoot, laughing like a child. The camels pick at the blossoms daintily and stroll as though they've been invited to a wedding.")
+        text("بعد أمطار الوسم لبست السهول ثوب الربيع: خزامى بنفسجية حتى الأفق، وأقحوان أبيض، ونَفَل أصفر تتخبّط فيه النحلات. الهواء نفسه معطّر، وأحد الرجال خلع نعليه ومشى حافيًا يضحك كطفل، وحتى أكثرهم تجهّمًا عجز عن إخفاء ابتسامته. والإبل تنتقي الزهر بدلع، وتمشي كأنها مدعوّة إلى عرس.",
+            "After the autumn rains the plains have put on their spring finery: purple lavender to the horizon, white daisies, yellow clover full of bumbling bees. The very air is perfumed, and one of the men has kicked off his sandals to walk barefoot, laughing like a child, and even your sourest man can't hide a smile. The camels pick at the blossoms daintily and stroll as though they've been invited to a wedding.")
         cond(biome(Biome.STEPPE), season(SeasonPhase.WINTER, SeasonPhase.SPRING))
         art = "camp"
         choice("نجمع الخزامى والأعشاب", "Gather lavender and herbs") {
@@ -865,8 +865,8 @@ val LANDS_EVENTS: List<EventDef> = listOf(
 
     event("land_wolves_flock", Trigger.TRAVEL) {
         title("ذئاب عند الغسق", "Wolves at Dusk")
-        text("عند الغسق ينبح كلب راعٍ بجنون. على التل المقابل قطيع غنم متجمّع في رعب، وحوله ظلال رمادية تتحرك بصبر الصيادين: ذئاب، خمسة أو ستة. الراعي فتى نحيل يلوّح بعصاه ويصيح، لكن صوته يرتجف. الذئاب لم تنتبه لكم بعد.",
-            "At dusk a shepherd's dog is barking itself hoarse. On the facing hill a flock of sheep huddles in terror, and around it grey shadows move with a hunter's patience: wolves, five or six of them. The shepherd is a skinny lad waving his staff and shouting, but his voice is shaking. The wolves haven't noticed you yet.")
+        text("عند الغسق ينبح كلب راعٍ بجنون. على التل المقابل قطيع غنم متجمّع في رعب، وحوله ظلال رمادية تتحرك بصبر الصيادين: ذئاب، خمسة أو ستة. الراعي فتى نحيل يلوّح بعصاه ويصيح، لكن صوته يرتجف، والكلب وحده لا يكفي. الذئاب لم تنتبه لكم بعد.",
+            "At dusk a shepherd's dog is barking itself hoarse. On the facing hill a flock of sheep huddles in terror, and around it grey shadows move with a hunter's patience: wolves, five or six of them. The shepherd is a skinny lad waving his staff and shouting, but his voice is shaking, and one dog is not enough. The wolves haven't noticed you yet.")
         cond(biome(Biome.STEPPE))
         art = "beast"
         choice("نهبّ لنجدته", "Charge to his rescue") {
@@ -914,5 +914,462 @@ val LANDS_EVENTS: List<EventDef> = listOf(
         }
     },
 
+    // ───────────────────────────── RUINS (exploring ancient sites) ─────────────────────────────
 
+    event("ruin_old_inscription", Trigger.RUINS) {
+        title("سطور على الصخر", "Lines on the Rock")
+        text("على واجهة صخرية ملساء سطور من خط قديم، حروفه قائمة كأعمدة صغيرة، نقشها أحدهم بعناية قبل ألف عام أو أكثر. بعض الحروف حادّ كأنه نُقش أمس، وبعضها محته الريح. يتحلّق الرجال حوله صامتين على غير عادتهم، كأن الحجر يوشك أن يتكلم ولا أحد يريد أن يقاطعه.",
+            "Across a smooth rock face run lines of an ancient script, its letters standing upright like little columns, carved with care a thousand years ago or more. Some letters are crisp as if cut yesterday; others the wind has rubbed away. Your crew gather round in unusual silence, as if the stone were about to speak and nobody wanted to interrupt.")
+        art = "ruins"
+        choice("نحاول قراءته", "Try to read it") {
+            check(Skill.LORE, 4)
+            success("ببطء سلّمت الحروف معناها لعيني {actor}: مفاخرة بانٍ للطرق، تذكر آبارًا وثنيّة على درب البخور القديم. نسختم كل سطر، فصار لكل ما حولكم اسم.",
+                "Slowly the letters gave up their meaning to {actor}: a road-builder's boast, naming wells and a pass on the old incense road. You copied every line, and suddenly the land around you had names.") { reveal(2); actorSkill(Skill.LORE, 1); rep("scribes", 4) }
+            failure("فككتم «هنا» و«ماء» وكلمة قد تكون «جمل» وقد تكون «جبل». ملهم، لكنه غير نافع.",
+                "You managed “here”, “water”, and a word that might be “camel” or might be “mountain”. Inspiring, but not much use.") { morale(2) }
+        }
+        choice("نقرؤه بعون الراوي أو الديوان", "Read it with your scholar or the poetry diwan") {
+            requires(anyOf(role(Role.SCHOLAR), item("poetry_diwan")))
+            outcome("بقليل من العلم الصحيح تطابقت الحروف القديمة مع أخواتها الحديثة حرفًا حرفًا. انفتح النقش سطرًا بعد سطر: دعوة مسافر بطرق آمنة، وقائمة آبار بين كل واحدة والأخرى ثلاثة أيام.",
+                "With the right learning to hand, the old letters lined up with their modern cousins one by one. Line by line the inscription opened up: a traveller's wish for safe roads, and a list of wells three days apart.") { reveal(3); rep("scribes", 6) }
+        }
+        choice("ننسخه بعناية للورّاقين", "Copy it carefully for the scribes") {
+            outcome("يوم كامل تحدّقون في الصخر والفحم على القماش. لا تفهمون منه كلمة، لكن الورّاقين في المدن يقدّرون النسخة النظيفة ويذكرون من جاء بها.",
+                "A whole day squinting at the rock, charcoal on cloth. You can't read a word, but the scribes in town prize a clean copy — and remember who brought it.") { days(1); rep("scribes", 7); renown(1) }
+        }
+    },
+
+    event("ruin_pointing_inscription", Trigger.RUINS) {
+        title("الحجر المقلوب", "The Overturned Stone")
+        text("عند باب البرج المهدوم حجر مقلوب على وجهه. حين قلبتموه وجدتم نقشًا أوضح من كل ما في الأطلال، وتحته رسم نجمة ووادٍ وسهم. لا يبدو أنه يتحدث عن هذا المكان، بل عن مكان آخر، كأن البنّائين القدامى تركوا لمن بعدهم دليلًا إلى بيت ثانٍ لهم.",
+            "By the doorway of the fallen tower lies a stone, face down. When you heave it over you find the clearest inscription in the whole ruin, and beneath it a carving of a star, a valley and an arrow. It doesn't seem to be about this place at all, but about another — as if the old builders had left directions to a second house of theirs for whoever came after.")
+        art = "ruins"
+        choice("نفكّ رموزه", "Work out what it says") {
+            check(Skill.LORE, 3)
+            success("«إذا وقفت نجمة الصيّاد فوق التلّين التوأمين، فامشِ نحوها ثلاث ليالٍ.» نسختموه بعناية، وظلّت عينا {actor} معلّقتين بالسماء بعد حلول الظلام.",
+                "“When the Hunter's Star stands over the twin hills, walk toward it three nights.” You copied it with care, and {actor} kept glancing up at the sky long after dark.") {
+                rep("scribes", 3); flag("land_star_clue"); chain("chain_land_star_wall", 4)
+            }
+            failure("النجمة والوادي والسهم يرفضون الاتفاق على أي شيء. نسختموه على كل حال، فلعل أحدًا في المدن يقرؤه.",
+                "The star, the valley and the arrow refuse to agree on anything. You copied it anyway; perhaps someone in town can read it.") { rep("scribes", 2) }
+        }
+        choice("نقرؤه بعون الراوي أو الديوان", "Read it with your scholar or the poetry diwan") {
+            requires(anyOf(role(Role.SCHOLAR), item("poetry_diwan")))
+            outcome("قُرئ النقش بصوت عالٍ مرتين، والثانية بعينين لامعتين: إنها إرشادات لا لبس فيها إلى موضع آخر. «ثلاث ليالٍ نحو نجمة الصيّاد. لازم نشوف.»",
+                "The inscription was read aloud twice, the second time with shining eyes: unmistakable directions to another site. “Three nights toward the Hunter's Star. We have to see.”") {
+                morale(4); flag("land_star_clue"); chain("chain_land_star_wall", 4)
+            }
+        }
+        choice("نعيده كما وجدناه", "Lay it back as we found it") {
+            outcome("بعض الألغاز أجمل حين تُترك لمسافرين آخرين. أعدتم الحجر على وجهه برفق، ومضيتم تتساءلون.",
+                "Some riddles are best left for other travellers. You laid the stone face down again, gently, and walked away wondering.") { morale(1) }
+        }
+    },
+
+    event("ruin_collapsed_gallery", Trigger.RUINS) {
+        title("الدهليز المنهار", "The Collapsed Gallery")
+        text("دهليز تحت الأرض يمتد من قاعة الأطلال الكبرى، انهار سقفه في منتصفه فترك فجوة ضيقة بين الركام. من خلفها يلمع شيء حين يصيبه ضوء المشعل: معدن، أو جرة مزجّجة، أو مجرد ماء. الغبار ما زال يتساقط من الشقوق في خيوط رفيعة، والحجارة فوقكم تبدو متعبة.",
+            "A gallery runs underground from the ruin's great hall, its roof collapsed halfway along, leaving a narrow gap in the rubble. Beyond it something glints when the torchlight catches it: metal, or glazed pottery, or just water. Dust still sifts from the cracks in fine threads, and the stones overhead look tired.")
+        art = "ruins"
+        choice("نزحف عبر الفجوة", "Crawl through the gap") {
+            check(Skill.NAVIGATION, 3)
+            success("أكواع وركب وأنفاس محبوسة. خلف الفجوة كوّة مخزن: قليل من الفضة اسودّت، وسراج على شكل ناقة. أخرجتم الفضة وتركتم السراج ليجده الورّاقون.",
+                "Elbows, knees and held breath. Beyond the gap lay a storeroom niche: a little silver gone black with age, and a lamp shaped like a camel. You brought out the silver and left the lamp for the scribes to find.") { good("silver", 1); morale(3) }
+            failure("تحرّك حجر في منتصف الزحف، فكان لا بد من سحب {actor} من الكاحلين وسط السعال والخدوش، بلا غنيمة سوى الكدمات.",
+                "A stone shifted halfway through, and {actor} had to be hauled out by the ankles, coughing and scraped, with nothing to show but bruises.") { injure(3); morale(-3) }
+        }
+        choice("ندعم السقف بالأخشاب أولًا", "Shore up the roof with timbers first") {
+            outcome("يوم من قطع الدعائم وتثبيت العوارض. آمن وبطيء، وخلف الركام وجدتم قدورًا نحاسية وجرّة من الأختام الطينية القديمة.",
+                "A day of cutting props and wedging beams. Safe and slow — and behind the rubble you found copper pans and a jar of old clay seals.") { days(1); good("copper", 4); good("pottery", 2) }
+        }
+        choice("لا نخاطر", "Not worth the risk") {
+            outcome("علّمتم المدخل برجم تحذير لمن يأتي بعدكم، وعدتم إلى ضوء الشمس.",
+                "You marked the entrance with a warning cairn for those who come after, and turned back to the sunlight.") { morale(1) }
+        }
+    },
+
+    event("ruin_old_cistern", Trigger.RUINS) {
+        title("الصهريج القديم", "The Old Cistern")
+        text("في قلب الأطلال درج حجري ينزل إلى صهريج قديم، جدرانه مكسوّة بجصّ أملس ما زال يلمع. في القاع ماء صافٍ بارد، تتسرّب إليه القطرات من قنوات نحتها بنّاؤون رحلوا منذ قرون، وما زالت تعمل. وعلى حافته نقش بسيط: يد مفتوحة تحتها خطّان. الماء يكفي قافلة، إن لم تكن مستعجلة.",
+            "In the heart of the ruins a stone stair descends to an ancient cistern, its walls coated in smooth plaster that still shines. At the bottom lies clear, cold water, fed drop by drop through channels cut by builders gone for centuries — and still working. On the rim, a simple carving: an open hand above two lines. There's water here for a whole caravan, if it isn't in a hurry.")
+        art = "well"
+        choice("نملأ القرب ونسقي الإبل", "Fill the skins and water the camels") {
+            outcome("بارد عذب، بطعم خفيف من الحجر. شربت الإبل كأنها كانت تدّخر عطشها لهذا اليوم.",
+                "Cold and sweet, with a faint taste of stone. The camels drank as if they'd been saving their thirst for this.") { water(12); camelHealth(5) }
+        }
+        choice("ننظّف القنوات لمن يأتي بعدنا", "Clear the channels for whoever comes next") {
+            outcome("يوم من جرف الطمي من القنوات القديمة. مع المساء صار التقطّر جريانًا ثابتًا، وفهمتم اليد المفتوحة: خذ، واترك المكان أفضل. سيصل الخبر إلى حلف الواحات.",
+                "A day of scooping silt from the old channels. By evening the trickle had become a steady flow, and you understood the open hand: take, and leave it better. Word of it will reach the Oasis League.") { days(1); water(12); rep("oasis_league", 6); renown(1) }
+        }
+        choice("يدرس الراوي نظام القنوات", "Let your scholar study the channels") {
+            requires(role(Role.SCHOLAR))
+            outcome("تتبّع راويك القنوات إلى منبعها ورسم النظام كله، ثم أشار إلى صهريجين آخرين على الخط نفسه في التلال.",
+                "Your scholar traced the channels to their source and sketched the whole system — then pointed out two more cisterns on the same line, out in the hills.") { water(8); reveal(2) }
+        }
+    },
+
+    event("ruin_abandoned_khan", Trigger.RUINS) {
+        title("الخان المهجور", "The Abandoned Caravanserai")
+        text("خان قديم للقوافل، جدرانه العالية ما زالت قائمة، وبوابته الخشبية صارت غبارًا منذ زمن. في الفناء معالف حجرية للإبل، وعلى جدران الغرف خدوش وحسابات: خطوط عدّ، ورسوم أكياس وجرار، وأرقام. هنا نام تجّار قبل قرون، وكتبوا أسعارهم على الجدار، وتشاجروا عليها على الأرجح.",
+            "An old caravanserai, its high walls still standing, its wooden gate long since turned to dust. In the courtyard are stone mangers for camels, and the room walls are covered in scratches and sums: tally marks, drawings of sacks and jars, numbers. Merchants slept here centuries ago, wrote their prices on the wall — and very likely argued about them.")
+        art = "ruins"
+        choice("نبيت داخل أسواره", "Spend the night within its walls") {
+            outcome("نامت قافلتك ليلة حيث نامت قوافل لا تُحصى من قبل، ببوابة أو بلا بوابة. استيقظ الجميع مرتاحين، وفخورين على نحو غريب.",
+                "For one night your caravan slept where countless caravans had slept before, gate or no gate. Everyone woke rested, and oddly proud.") { morale(6); health(6) }
+        }
+        choice("نقرأ حسابات التجّار القدامى", "Decipher the old merchants' tallies") {
+            check(Skill.LORE, 3)
+            success("أسعار من زمن بعيد، ونمط واضح: كلما شحّت الأمطار في الجنوب ارتفعت البهارات هنا. وأنتم تعرفون ما تفعله السماء هذه الأيام.",
+                "Prices from long ago — and a pattern: whenever the rains failed in the south, spices climbed here. And you know what the sky has been doing lately.") { rumor(GoodCategory.SPICE, true); rep("scribes", 3) }
+            failure("خطوط العدّ تبقى خطوط عدّ. عرفتم أن فلانًا كان مدينًا لفلان بتسعة من شيء ما. مثير جدًا.",
+                "Tally marks are tally marks. You learned that someone once owed somebody nine of something. Riveting.") { morale(1) }
+        }
+        choice("نفتّش المخازن", "Search the storerooms") {
+            outcome("رمل وسحالي في الغالب، لكن في زاوية جرار فخار بسيطة مدفونة سليمة. حزمها أحدهم لرحلة لم يقم بها قط.",
+                "Mostly sand and lizards — but in one corner, buried jars of plain pottery, unbroken. Someone packed them for a journey they never made.") { good("pottery", 5) }
+        }
+    },
+
+    event("ruin_rock_art", Trigger.RUINS) {
+        title("نعام على الصخر", "Ostriches on the Rock")
+        text("على صخرة حمراء عند الأطلال رسوم محفورة: نعام بأعناق طويلة، وصيّادون بأقواس، وسلوقيات تعدو، وإبل بأسنمة صغيرة كأنها رُسمت قبل أن تتعلم الإبل الصبر. يقف أمامها طفل من رعاة المنطقة ويعلن بفخر: «هذي رسمها جد جد جد جدّي.» ثم يفكّر قليلًا: «أو جد واحد ثاني.»",
+            "On a red boulder by the ruins are carved pictures: long-necked ostriches, hunters with bows, salukis at full stretch, camels with tiny humps, as if drawn before camels had learned patience. A herder's child stands before it and announces proudly, “My great-great-great-grandfather drew this.” Then, after some thought: “Or somebody else's.”")
+        art = "ruins"
+        choice("ننسخ الرسوم في دفتر", "Copy the carvings into a notebook") {
+            outcome("ساعات من الرسم الدقيق والطفل يشرف ويصحّح نعامكم. الورّاقون يجمعون مثل هذه النسخ، ونسختكم ستكون من أحسنها.",
+                "Hours of careful sketching while the boy supervised and corrected your ostriches. The scribes collect such copies, and yours will be among the best.") { rep("scribes", 6); morale(2) }
+        }
+        choice("نسأل الطفل عن رسوم أخرى", "Ask the boy where there are more") {
+            outcome("مقابل حفنة تمر قادكم إلى ثلاث صخور أخرى، ومن فوق آخرها أشار إلى الدروب التي يسلكها أهله بين الآبار.",
+                "For a handful of dates he led you to three more boulders — and from the top of the last one pointed out the paths his family uses between the wells.") { good("dates", -3); reveal(2) }
+        }
+        choice("يتأملها الراوي", "Let your scholar study the scenes") {
+            requires(role(Role.SCHOLAR))
+            outcome("«نعام،» همس راويك، «وتحت أقدامها عشب. هذا السهل كان أخضر يومًا.» ظلّت الفكرة مع القافلة كلها طوال النهار.",
+                "“Ostriches,” your scholar murmured, “and grass beneath their feet. This plain was green once.” The thought stayed with the whole caravan all day.") { morale(5); rep("scribes", 4); reveal(1) }
+        }
+    },
+
+    event("ruin_buried_storeroom", Trigger.RUINS) {
+        title("المخزن المطمور", "The Buried Storeroom")
+        text("أسقطت السيول جزءًا من جدار فكشفت مخزنًا مطمورًا: صفوف من الجرار الفخارية مدفونة حتى أعناقها في الرمل، بعضها مختوم بالطين. ليس كنزًا ولا قبرًا، بل مؤونة بيت عادي: جرار للزيت والحبوب، وعلى إحداها بصمة إبهام الفخّاري واضحة كأنه خرج للتو.",
+            "Floods have brought down part of a wall, exposing a buried storeroom: rows of clay jars sunk to their necks in sand, some still sealed with mud. Not treasure, and not a tomb — just an ordinary household's stores: jars for oil and grain, and on one the potter's thumbprint, as clear as if he'd only just stepped out.")
+        art = "ruins"
+        choice("نحفر بعناية", "Dig them out carefully") {
+            outcome("يوم بطيء بالفُرَش والأيدي العارية. خرجت أغلب الجرار سليمة: متينة بسيطة جميلة، مما تشتريه أي بلدة.",
+                "A slow day with brushes and bare hands. Most of the jars came out whole: sturdy, plain and handsome, the kind any town will buy.") { days(1); good("pottery", 8) }
+        }
+        choice("نأخذ ما فوق الرمل ونمضي", "Take what's above the sand and go") {
+            outcome("سريع ومستعجل؛ تشقّق نصف الجرار حين سحبتموها. نجا بعضها على أي حال.",
+                "Quick and careless; half the jars cracked as you pulled them free. A few survived, at least.") { good("pottery", 3) }
+        }
+        choice("نتركه سليمًا ونبلّغ الورّاقين", "Leave it intact and tell the scribes") {
+            outcome("رسمتم الغرفة، ودوّنتم البصمة، وسددتم الفتحة بالحجارة. سيرغب الورّاقون في رؤيته كما هو، وسيشكرون لكم ذلك.",
+                "You sketched the room, noted the thumbprint, and closed the gap with stones. The scribes will want to see it just as it is — and will be grateful you left it so.") { rep("scribes", 6); reveal(1) }
+        }
+    },
+
+    event("ruin_copper_foundry", Trigger.RUINS) {
+        title("مسبك النحاس", "The Copper Foundry")
+        text("تلال من الخبث الأسود تحيط بالأطلال، وبينها أفران دائرية من الطين المشوي تشبه خلايا نحل عملاقة. هنا صُهر النحاس قبل قرون، وما زال الخبث يلمع بعروق خضراء. وعند فوهة أكبر الأفران عظام مكوّمة وآثار أقدام عريضة، ورائحة لا تخطئها الإبل: الضباع اتخذت المكان بيتًا.",
+            "Mounds of black slag ring the ruins, and among them round furnaces of baked clay like giant beehives. Copper was smelted here centuries ago, and the slag still glints with green veins. At the mouth of the largest furnace lie heaped bones, broad pawprints and a smell the camels recognise at once: hyenas have made the place their home.")
+        art = "ruins"
+        choice("نغربل الخبث بحثًا عن النحاس", "Sift the slag heaps for copper") {
+            outcome("يوم طويل حار قذر، لكن الصهّارين القدامى كانوا مهملين: خرجتم بكومة محترمة من حبّات النحاس وكتله.",
+                "A long, hot, filthy day — but the old smelters were careless, and you came away with a respectable heap of copper beads and lumps.") { days(1); good("copper", 6) }
+        }
+        choice("نفتّش الفرن الكبير بحثًا عن السبائك", "Search the big furnace for ingots") {
+            outcome("كانت هناك سبائك فعلًا… وأصحاب الوكر، الذين عادوا إلى البيت وأنتم تعدّونها.",
+                "There were ingots, all right — and the den's owners, who came home while you were counting them.") { good("copper", 4); encounter("hyenas") }
+        }
+        choice("يقرأ الراوي ترتيب الأفران", "Let your scholar work out how it ran") {
+            requires(role(Role.SCHOLAR))
+            outcome("من ترتيب الأفران ولون الخبث عرف راويك من أين جاء الخام: تلّ على مسيرة يومين، لا تذكره خريطة.",
+                "From the furnace layout and the colour of the slag your scholar worked out where the ore came from: a hill two days off that appears on no map.") { reveal(2); rep("scribes", 3) }
+        }
+    },
+
+    event("ruin_scholar_dig", Trigger.RUINS) {
+        title("حفريات نورة", "Noura's Dig")
+        text("بين الأطلال خيمة بيضاء وحبال مشدودة تقسم الأرض مربعات، وامرأة في منتصف العمر جاثية في خندق تنظّف كسرة فخار بفرشاة دقيقة. ترفع رأسها وتنفض الغبار عن عينيها: «أنا نورة، ورّاقة من دار النسخ. عاملي الوحيد هرب من الشمس أمس، والحفر ما ينتظر. عندكم أيادٍ؟ أدفع بالعلم، وأحيانًا بالفلوس.»",
+            "Among the ruins stands a white tent, with strings pegged out to divide the ground into squares, and a middle-aged woman kneeling in a trench, cleaning a potsherd with a fine brush. She looks up and blinks the dust from her eyes: “I'm Noura, a copyist from the scribes' house. My one labourer fled the sun yesterday, and a dig won't wait. Have you got hands? I pay in knowledge — and occasionally in coin.”")
+        art = "ruins"
+        choice("نعمل معها يومين", "Work the dig with her") {
+            outcome("يومان من الغربلة والتنظيف وسماع «على هونك!» وجدت نورة حجر الأساس الذي تبحث عنه، وكتبت اسم قافلتك في دفترها بخط مزخرف.",
+                "Two days of sieving, brushing and being told “Gently!” Noura found the foundation stone she'd been hunting, and wrote your caravan's name in her journal with a flourish.") {
+                days(2); rep("scribes", 8); flag("land_noura_dig"); chain("chain_land_dig_report", 8)
+            }
+        }
+        choice("نعيرها راوي القافلة يومًا", "Lend her your scholar for a day") {
+            requires(role(Role.SCHOLAR))
+            outcome("تجادل راويك ونورة في الأزمنة والممالك حتى الغروب، ثم تصافحا كصديقين قديمين. «أرسلوا لي نسخكم،» قالت، «وأنا أوصلها للمكاتب الصحيحة.»",
+                "Your scholar and Noura argued about eras and kingdoms until sunset, then shook hands like old friends. “Send me your copies,” she said, “and I'll see they reach the right desks.”") {
+                days(1); rep("scribes", 6); flag("land_noura_dig"); chain("chain_land_dig_report", 8)
+            }
+        }
+        choice("نترك لها ماءً ومؤونة", "Leave her water and food") {
+            outcome("قبلتها شاكرة وعادت إلى خندقها تتمتم بشيء عن طبقات التربة.",
+                "She accepted gratefully and went back to her trench, already muttering about soil layers.") { water(-5); food(-3); rep("scribes", 4) }
+        }
+        choice("نتمنى لها التوفيق", "Wish her luck") {
+            outcome("لوّحت بفرشاتها دون أن ترفع رأسها. بعض الناس يعيشون في قرن آخر.",
+                "She waved her brush without looking up. Some people live in another century.") { }
+        }
+    },
+
+    event("ruin_watchtower", Trigger.RUINS) {
+        title("برج المراقبة", "The Watchtower")
+        text("على رأس التل برج مراقبة مهدوم نصفه، درجه الحلزوني ما زال يصعد إلى منصة مكشوفة. من هناك كان الحرّاس القدامى يرون القوافل قبل وصولها بيوم. الدرجات مكسورة في مواضع، والريح تصفّر في فتحات الرماية. يقول أحد الرجال: «اللي يطلع فوق يشوف الدنيا كلها… واللي يطيح يشوفها بسرعة.»",
+            "On the hilltop stands a half-ruined watchtower, its spiral stair still climbing to an open platform. From up there the old sentries could see a caravan a day before it arrived. The steps are broken in places, and the wind whistles through the arrow slits. One of the men says, “Whoever climbs up sees the whole world… and whoever falls sees it quickly.”")
+        art = "ruins"
+        choice("نصعد بحذر", "Climb carefully") {
+            check(Skill.NAVIGATION, 3)
+            success("من الأعلى انبسطت الأرض كبساط تاجر: آبار ودروب ودخان بلدات بعيدة. علّمتم كل شيء.",
+                "From the top the land spread out like a merchant's carpet: wells, roads, the smoke of distant towns. You marked it all down.") { reveal(3) }
+            failure("انهارت درجة، وأنقذت قبضة يائسة {actor}، لكن الكاحل لم ينجُ. رأيتم شيئًا من الأرض قبل النزول عرجًا.",
+                "A step gave way; a desperate grab saved {actor}, but not an ankle. You saw a little of the country before limping back down.") { injure(2); reveal(1) }
+        }
+        choice("نقارن المنظر بأطلس الدروب", "Compare the view with your route atlas") {
+            requires(item("route_atlas"))
+            outcome("فتحتم الأطلس على حافة السور، فصحّحتم ثلاثة دروب وأضفتم بئرين لم يعرفهما رسّامه.",
+                "With the atlas spread on the parapet, you corrected three roads and added two wells its maker never knew.") { reveal(4) }
+        }
+        choice("نخيّم في ظل البرج", "Camp in the tower's shade") {
+            outcome("ظلّ وريح باردة وحكايات عن الحرّاس القدامى، نصفها مختلق. راحة طيبة.",
+                "Shade, a cool wind, and stories about the old sentries, half of them invented. A good rest.") { morale(4); health(3) }
+        }
+    },
+
+    event("ruin_vipers_cellar", Trigger.RUINS) {
+        title("القبو البارد", "The Cool Cellar")
+        text("تحت أرضية القاعة الكبرى قبو بارد تصعد رائحة رطوبته من الفتحة. في الضوء الشاحب يظهر في الزاوية البعيدة صندوق خشبي مقوّى بالنحاس. لكن الأرض حوله تتحرك… لا، ليست الأرض: أفاعٍ، كثيرة، ملتفّة في البرودة كأنها تحرس شيئًا لم يطلب منها أحد حراسته.",
+            "Beneath the great hall's floor lies a cool cellar, its damp smell rising through the opening. In the pale light a wooden chest bound with copper sits in the far corner. But the floor around it is moving… no, not the floor: vipers, a great many, coiled in the cool as though guarding something nobody asked them to guard.")
+        art = "ruins"
+        choice("نصطاد الصندوق بخطاف وحبل", "Fish the chest out with a hook and rope") {
+            check(Skill.ANIMALS, 4)
+            success("ببطء، ثم أبطأ، ثم أبطأ. انزلق الصندوق عبر الأرض دون أن توقظ حركته أفعى واحدة. في داخله أساور فضة ودفتر حسابات تاجر.",
+                "Slowly, slower, slower still — and the chest slid across the floor without stirring a single snake. Inside: silver bangles and a merchant's ledger.") { good("silver", 1); good("manuscripts", 1) }
+            failure("علق الخطاف بلفّة أفعى بدل الصندوق. أخذت الأفاعي الأمر على محمل شخصي وفارت صاعدة على الدرج.",
+                "The hook snagged a coil instead of the chest. The vipers took it personally and came boiling up the steps.") { encounter("vipers_nest") }
+        }
+        choice("ندخّنها وننتظر", "Smoke them out and wait") {
+            outcome("أشعلتم أغصانًا رطبة عند الفتحة وانتظرتم يومًا. انسلّت الأفاعي إلى الشقوق، وصار الصندوق لكم: نحاس قديم مسكوك، لا أكثر.",
+                "You lit damp brush at the opening and waited a day. The vipers slithered off into the cracks and the chest was yours: old copper coins, nothing more.") { days(1); good("copper", 4) }
+        }
+        choice("نغلق الفتحة ونحذّر من بعدنا", "Seal the opening and leave a warning") {
+            outcome("دحرجتم بلاطة على الفتحة ونقشتم عليها أفعى لمن يأتي بعدكم. بعض الصناديق أجمل مغلقة.",
+                "You rolled a slab over the hole and scratched a viper on it for whoever comes after. Some chests are best left shut.") { morale(1) }
+        }
+    },
+
+    event("ruin_market_weights", Trigger.RUINS) {
+        title("سوق بلا تجّار", "A Market Without Merchants")
+        text("ساحة مرصوفة تحيط بها دكاكين بلا سقوف، وفي وسطها حجر كبير محفورة عليه مقاييس: ذراع وشبر وكفّ، وحُفر صغيرة بأحجام المكاييل. هنا كان سوق، وهنا كان مراقب يتأكد ألا يغشّ أحد. بين البلاط أوزان برونزية صغيرة على شكل بطّات نائمة، وبعض الرجال يقلّبونها ويضحكون.",
+            "A paved square ringed by roofless shops, and at its centre a great stone carved with measures: a cubit, a span, a palm, and little hollows the size of grain measures. This was a market, and here an inspector made sure nobody cheated. Scattered among the paving are small bronze weights shaped like sleeping ducks, and some of the men are turning them over and laughing.")
+        art = "ruins"
+        choice("نقيس موازيننا على حجر السوق", "Test your scales against the market stone") {
+            check(Skill.TRADE, 3)
+            success("تبيّن أن موازينكم تنقص شعرة، لصالح المشترين، منذ سنوات. أصلحتها يدا {actor}، وسيعوّض الدرس نفسه بنفسه.",
+                "Your scales turned out to be short by a whisker — in your buyers' favour, for years. {actor} recalibrated them, and the lesson will pay for itself.") { actorSkill(Skill.TRADE, 1); morale(2) }
+            failure("قستم وأعدتم القياس وتجادلتم في ذراع من هذا. لم يتعلم أحد شيئًا سوى الصبر.",
+                "You measured, re-measured and argued about whose cubit it was. Nobody learned anything except patience.") { morale(-1) }
+        }
+        choice("نجمع الأوزان البطّية", "Collect the duck weights") {
+            outcome("دزينة بطّات برونزية في كيس. يحب الصاغة في المدن مثل هذا المعدن القديم، وسيدفعون فيه ثمنًا عادلًا.",
+                "A dozen bronze ducks in a bag. City smiths love old metal like this and will pay a fair price for it.") { good("copper", 3) }
+        }
+        choice("نسجّل المقاييس للورّاقين", "Record the measures for the scribes") {
+            outcome("نسختم الذراع والشبر والمكاييل بدقة. سيفرح الورّاقون؛ مقاييس الأسواق القديمة تحلّ ألغازًا في مخطوطاتهم.",
+                "You copied cubit, span and measures exactly. The scribes will be delighted; old market measures solve riddles in their manuscripts.") { rep("scribes", 5) }
+        }
+    },
+
+    event("ruin_library_niche", Trigger.RUINS) {
+        title("لفائف في الجدار", "Scrolls in the Wall")
+        text("في جدار غرفة صغيرة كوّة مسدودة بالطين، وخلفها، حين انفتحت بحذر، جرار مختومة فيها لفائف رقّ ملفوفة بالكتان. أكلت الأرضة أطراف بعضها، والبقية هشّة كأوراق الخريف. تصاعدت رائحة الماضي، غبار وجلد وحبر قديم، ولمعت عينا {actor} كعيني طفل عند بائع الحلوى.",
+            "In the wall of a small room is a niche sealed with clay. Opened with great care, it holds sealed jars, and in them rolls of parchment wrapped in linen. Termites have eaten the edges of some; the rest are brittle as autumn leaves. The smell of the past rises — dust, leather, old ink — and {actor}'s eyes shine like a child's at a sweet-seller's stall.")
+        actor = Role.SCHOLAR
+        art = "ruins"
+        choice("ننقذ الهشّ منها بعناية", "Rescue the fragile ones with care") {
+            check(Skill.LORE, 4)
+            success("ساعات من التنفّس الخافت واللمس بأطراف الأصابع. نجت ثلاث لفائف كاملة: كتاب أعشاب، وقائمة آبار، وقصيدة لم يقرأها أحد منذ ألف عام. ولم تفارق الابتسامة وجه {actor}.",
+                "Hours of shallow breathing and fingertip handling. Three scrolls came through whole: an herbal, a list of wells, and a poem nobody has read in a thousand years. {actor} hasn't stopped smiling since.") { good("manuscripts", 2); actorSkill(Skill.LORE, 1) }
+            failure("تفتّتت واحدة عند أول لمسة، وتبعتها ثانية. أنقذتم لفافة واحدة، وخيّم الصمت على {actor} بقية اليوم.",
+                "One crumbled at the first touch, and a second followed. You saved a single scroll, and {actor} was quiet for the rest of the day.") { good("manuscripts", 1); actorMorale(-6) }
+        }
+        choice("ننسخها في مكانها", "Copy them where they lie") {
+            outcome("يوم وليلة على ضوء السراج، والأصول لم تغادر جرارها. النسخ أقل قيمة في السوق، لكن الورّاقين سيقدّرون هذه العناية.",
+                "A day and a night by lamplight, the originals never leaving their jars. Copies fetch less at market, but the scribes will treasure the care.") { days(1); actorSkill(Skill.LORE, 1); rep("scribes", 8) }
+        }
+        choice("نعيد ختم الكوّة ونكتب للورّاقين", "Reseal the niche and write to the scribes") {
+            outcome("بعض الأشياء يجب أن يفتحها من يملك الأدوات الصحيحة. أعادت يدا {actor} ختم الكوّة، ورسمتا خريطة دقيقة، وكتبتا رسالة إلى دار النسخ.",
+                "Some things should be opened by people with the proper tools. {actor} resealed the niche, drew a careful map, and wrote a letter to the scribes' house.") { rep("scribes", 5); renown(1) }
+        }
+    },
+
+    event("ruin_herders_shelter", Trigger.RUINS) {
+        title("أهل الأطلال", "The Ruin's Residents")
+        text("اتخذ رعاة المنطقة من الأطلال مأوى: في القاعة القديمة موقد ورماد وأوتاد، وفي الزاوية امرأة عجوز تخضّ اللبن في سقاء معلّق، والأطفال يطلّون من خلف الأعمدة. ترمقكم بنظرة صاحبة البيت: «الأطلال هذي لنا من أيام جدّي. تبون تتفرجون؟ اقعدوا أول. القهوة قبل الحجارة.»",
+            "Local herders have made the ruins their shelter: in the old hall there's a hearth, ashes and tent pegs, and in a corner an old woman churns milk in a hanging skin while children peek out from behind the columns. She gives you a homeowner's look: “These ruins have been ours since my grandfather's day. Want to look around? Sit down first. Coffee before stones.”")
+        art = "camp"
+        choice("نجلس على قهوتها ونسمع حكاياتها", "Sit for her coffee and her stories") {
+            outcome("حكت لكم عن «العمالقة» الذين بنوا الأسوار، وكان واضحًا أنها لا تصدّق ذلك هي أيضًا، وضحكت على وجوهكم. ثم أخبرتكم بما هو أنفع: أين المرعى الطيب هذا الموسم.",
+                "She told you about the “giants” who built the walls — plainly not believing a word of it herself, and laughing at your faces — then, more usefully, where the good grazing is this season.") { morale(5); reveal(1); rep("sand_tribes", 3) }
+        }
+        choice("ندفع لها لتدلّنا في الأطلال", "Pay her to show you around") {
+            requires(gold(20))
+            outcome("تعرف كل حجر. في زاوية لا يجدها غريب أرتكم كوّة فيها نحاس قديم وقارورة زجاج مشروخة جميلة، وتركتكم تأخذونها بثمن عادل.",
+                "She knew every stone. In a corner no stranger would ever find, she showed you a niche of old copper and a cracked but lovely glass flask, and let you have them for a fair price.") { gold(-20); good("copper", 3); good("glassware", 1) }
+        }
+        choice("نشتري منها لبنًا وأقطًا", "Buy milk and dried curds from her") {
+            requires(gold(10))
+            outcome("لبن طازج وأقط يابس كالحجر يذوب في الفم ببطء. زاد طيب للطريق.",
+                "Fresh milk and curds dried hard as pebbles that melt slowly on the tongue. Good provisions for the road.") { gold(-10); food(6); morale(2) }
+        }
+    },
+
+    event("ruin_old_dam", Trigger.RUINS) {
+        title("السدّ العظيم", "The Great Dam")
+        text("عبر الوادي الجاف يمتد سدّ عظيم من حجارة منحوتة، كل حجر بحجم ناقة، مرصوفة بلا ملاط بدقة تحيّر العقل. في وسطه فتحات تصريف ما زالت فيها أخاديد الماء القديم، وخلفه سهل كان يومًا بحيرة وبساتين. وعلى أحد الحجارة كتابة بالخط القديم، لعلها أسماء البنّائين.",
+            "Across the dry valley stretches a mighty dam of dressed stone, every block the size of a camel, fitted without mortar with baffling precision. In its middle are sluice openings still grooved by ancient water, and behind it lies a plain that was once a lake and orchards. One stone bears an inscription in the old script — the builders' names, perhaps.")
+        art = "ruins"
+        choice("نقرأ الكتابة", "Read the inscription") {
+            check(Skill.LORE, 4)
+            success("أسماء البنّائين وسنوات العمل، وقائمة بالقنوات التي كان السد يسقيها مع المسافات. نصف القنوات جاف، والنصف الآخر ما زال يقود إلى الماء.",
+                "The builders' names, the years of work — and a list of the canals the dam once fed, with distances. Half the canals are dry; the other half still lead to water.") { reveal(3); rep("scribes", 4) }
+            failure("هزمكم الخط. تأملتم البناء بدلًا من ذلك، وليس هذا بالأمر الشاق.",
+                "The script defeated you. You admired the masonry instead, which was no hardship.") { morale(3) }
+        }
+        choice("نرسم مخطط السدّ لحلف الواحات", "Sketch the sluices for the Oasis League") {
+            requires(role(Role.SCHOLAR))
+            outcome("قاس راويك كل فتحة ورسم النظام كله. سيدفع أمناء الماء في حلف الواحات ودًّا كثيرًا مقابل مخطط بهذا القدم وهذا الذكاء.",
+                "Your scholar measured every sluice and drew the whole system. The Oasis League's water masters will pay handsomely in goodwill for a plan this old and this clever.") { rep("oasis_league", 8); rep("scribes", 3) }
+        }
+        choice("نخيّم في ظلّه", "Camp in its shade") {
+            outcome("خيّمتم حيث كانت بحيرة تتكسّر أمواجها يومًا، وهبّت ريح المساء باردة من الحجارة القديمة. صمت الجميع قليلًا، ولم يكن الكلام ضروريًا.",
+                "You camped where a lake once lapped, and the evening wind came cool off the old stones. Nobody spoke for a while; nobody needed to.") { morale(5); health(4) }
+        }
+    },
+
+    // ───────────────────────────── CHAIN follow-ups ─────────────────────────────
+
+    event("chain_land_terrace_harvest", Trigger.CHAIN) {
+        title("حقّكم محفوظ", "Your Share Is Waiting")
+        text("يلحق بكم فتى على حمار يلوّح بعمامته من بعيد. «أنا حفيد أبو الجدار!» يصيح لاهثًا. «جدّي يقول: الجدار صمد في المطر، والبن نضج، وحقكم محفوظ.» يفكّ عن الحمار كيسين تفوح منهما رائحة البن، ثم يُخرج من صدره رسالة مختومة: «ويقول: لو جيتوا للقطاف، العشا علينا والقهوة من أول حبّة.»",
+            "A boy on a donkey catches up with you, waving his headcloth from afar. “I'm the wall grandfather's grandson!” he pants. “Grandpa says the wall held through the rains, the coffee's ripe, and your share is waiting.” He unties two sacks fragrant with coffee, then pulls a sealed letter from his shirt: “And he says if you come for the harvest, supper's on us and coffee from the very first beans.”")
+        art = "mountain"
+        choice("نقبل الهدية ونشكرهم", "Accept the gift with thanks") {
+            outcome("كيسان من بن السراة، وفتى رفض الأجرة بإصرار جعلكم تدسّون دينارًا في خُرج حماره خلسة.",
+                "Two sacks of highland coffee, and a boy who refused payment so firmly you had to sneak a coin into his donkey's saddlebag.") { good("coffee", 4); rep("highland_clans", 4) }
+        }
+        choice("نطلب بدل البن معرفة الثنايا", "Ask instead for their knowledge of the passes") {
+            outcome("ابتسم الفتى ورسم لكم في التراب خريطة بكل درب ماعز وكل عين ماء حدّثه عنها جدّه. «أغلى من البن،» قال، ولعله محق.",
+                "The boy grinned and drew you a map in the dust: every goat trail and spring his grandfather ever told him about. “Worth more than coffee,” he said, and he may be right.") { reveal(4); rep("highland_clans", 4) }
+        }
+        choice("نرسل معه هدية للأسرة", "Send a gift back with him") {
+            requires(gold(40))
+            outcome("دنانير لشتلات جديدة، وقطعة قماش طيب للجدّة، والبن مقبول بامتنان. وعد الفتى أن يخبر الوادي كله، ووعد كهذا يسافر في الجبال أسرع من الخيل.",
+                "Coins for new seedlings, a length of good cloth for the grandmother, and the coffee accepted with thanks. The boy promised to tell the whole valley — and up here a promise like that travels faster than a horse.") { gold(-40); good("coffee", 4); rep("highland_clans", 10); renown(1) }
+        }
+    },
+
+    event("chain_land_pearl_returns", Trigger.CHAIN) {
+        title("وعد الغواص", "A Diver's Promise")
+        text("على الدرب يلوّح لكم شاب على حمار مستعار، وثوبه نظيف على غير عادة الغواصين. إنه جاسم! «الموسم كان كريم،» يقول وهو يقفز إلى الأرض، «سدّدت ديني واشتريت سهم في قارب. ووعد الغواص دين عليه.» ثم يمدّ يده بصرّة صغيرة، وفيها لؤلؤة بلون القمر.",
+            "Down the road a young man on a borrowed donkey is waving at you, his robe unusually clean for a diver. It's Jassim! “The season was generous,” he says, hopping down. “My debt's paid and I've bought a share in a boat. And a diver's promise is a debt too.” He holds out a small pouch. Inside is a pearl the colour of moonlight.")
+        art = "coast"
+        choice("نقبل اللؤلؤة", "Accept the pearl") {
+            outcome("ليست لؤلؤة الحمّصة، بل أجمل منها. ابتسم جاسم كأنك أسديت إليه معروفًا بقبولها.",
+                "It isn't the chickpea pearl — it's finer. Jassim beamed as if you'd done him a favour by taking it.") { good("pearls", 1); rep("coast_guild", 3) }
+        }
+        choice("نقول له احتفظ بها لقاربه", "Tell him to keep it for his boat") {
+            outcome("جادل، ثم ضحك، ثم عانقك. قبل الموسم القادم سيعرف كل غواص على الساحل اسمك، وستسمعه الطوائف أيضًا.",
+                "He argued, then laughed, then hugged you. Before next season every diver on the coast will know your name, and the guild will hear it too.") { morale(8); rep("coast_guild", 10); renown(1) }
+        }
+        choice("نطلب بدلها خبر المغاصات", "Ask for word of the pearl banks instead") {
+            outcome("خفض صوته وأخبرك أي المغاصات غنيّة هذا العام، وأي المرافئ تدفع أكثر فيما يخرج منها.",
+                "He lowered his voice and told you which beds are rich this year, and which ports pay best for what comes out of them.") { rumor(GoodCategory.SEA, true); reveal(2); rep("coast_guild", 4) }
+        }
+    },
+
+    event("chain_land_star_wall", Trigger.CHAIN) {
+        title("نجمة الصيّاد", "The Hunter's Star")
+        text("بعد ليالٍ من نسخ النقش يوقظكم صوت {actor} قبيل الفجر: «شوفوا!» ارتفعت نجمة الصيّاد تمامًا فوق تلّين توأمين في الأفق، كما قالت الحروف القديمة. وتحتها، حين أضاء الفجر، لاح خط مستقيم لا ترسمه الطبيعة: جدار. نصف يوم مسير، وربما أقل.",
+            "A few nights after you copied the inscription, {actor}'s voice wakes you just before dawn: “Look!” The Hunter's Star has risen exactly over twin hills on the horizon, just as the old letters said. And beneath it, as the light grows, a straight line nature never drew: a wall. Half a day's march, maybe less.")
+        art = "night"
+        choice("ننحرف إليه", "Turn aside to find it") {
+            check(Skill.LORE, 3)
+            success("محطة صغيرة مسوّرة نصفها مطمور، وعلى بابها النجمة نفسها. في الداخل كوّة فيها ألواح مختومة، ونقش ثانٍ يعدّد الدروب. نسختم كل شيء والأيدي ترتجف قليلًا.",
+                "A small walled station, half buried, its doorway carved with the same star. Inside, a niche of sealed tablets and a second inscription — this one listing roads. You copied everything, hands shaking a little.") {
+                days(1); good("manuscripts", 1); reveal(3); flag("land_star_found"); chain("chain_land_scribes_verdict", 6)
+            }
+            failure("وجدتم الجدار، ووراءه رملًا كثيرًا جدًا. ما تركه البنّاؤون هنا احتفظت به الكثبان لنفسها.",
+                "You found the wall, and a very great deal of sand behind it. Whatever the builders left here, the dunes have kept for themselves.") { days(1); reveal(1) }
+        }
+        choice("نرسل الخبر للورّاقين ونواصل", "Send word to the scribes and keep going") {
+            outcome("دوّنتم النجمة والتلّين والاتجاه، وأرسلتموها مع أول مسافر إلى المدينة. ليحفر العلماء؛ أمامكم أسواق.",
+                "You wrote down the star, the hills and the bearing, and sent it with the next traveller bound for town. Let the scholars dig; you have markets to reach.") { rep("scribes", 6) }
+        }
+        choice("ليس الآن", "Not now") {
+            outcome("علت النجمة ثم ذابت في الصباح. بعض الدروب لا تُرى إلا مرة واحدة.",
+                "The star climbed higher, then faded into morning. Some roads you only see once.") { morale(-2) }
+        }
+    },
+
+    event("chain_land_scribes_verdict", Trigger.CHAIN) {
+        title("كلمة الورّاقين", "The Scribes' Verdict")
+        text("يصلكم رسول من دار الورّاقين، ختمهم على صدره، ومعه رسالة بخط جميل: «النقوش التي نسختموها كشفت دربًا قديمًا ضاع ذكره منذ قرون، وقد قرأها كبار النسّاخ في مجلسهم بصوت عالٍ.» يتوقف الرسول ثم يضيف مبتسمًا: «وطلبوا مني أسألكم: وش تبون جزاءً؟»",
+            "A messenger from the scribes' house reaches you, their seal on his chest and a letter in beautiful script: “The inscriptions you copied have revealed an ancient road lost to memory for centuries. The master copyists read them aloud in full council.” The messenger pauses, then adds with a smile: “And they told me to ask what you'd like as your reward.”")
+        art = "town"
+        choice("رسالة توصية من الدار", "A letter of introduction from the house") {
+            outcome("مختومة، معقودة بشريط، ومليئة بالمديح. الأبواب تنفتح لمن يحمل مثل هذه الرسائل.",
+                "Sealed, ribboned, and full of flattery. Doors open for people who carry letters like this.") { item("letter_of_introduction"); rep("scribes", 5) }
+        }
+        choice("نُسخ من خزانة كتبهم", "Copies from their library") {
+            outcome("نسختان فاخرتان مجلّدتان بالجلد، من الكتب التي يتنافس عليها التجّار في السوق الكبير.",
+                "Two fine copies bound in leather — the kind of book merchants squabble over in the great market.") { good("manuscripts", 2); rep("scribes", 5) }
+        }
+        choice("أن يُكتب اسم قافلتنا على الاكتشاف", "Just put our caravan's name on the discovery") {
+            outcome("اسمك في حوليّات الدار، بالحبر الأحمر. لا يكلّفهم شيئًا ولا يكلّفك، وسيُقرأ بعد أن تصير إبلك ذكرى بعيدة.",
+                "Your name in the house chronicle, in red ink. It costs them nothing and you nothing — and it will still be read long after your camels are a distant memory.") { rep("scribes", 10); renown(2) }
+        }
+    },
+
+    event("chain_land_mare_owner", Trigger.CHAIN) {
+        title("صاحبة الكميت", "The Mare's Rider")
+        text("يقترب من القافلة فارس يعدو، ثم يبطئ حين يرى الكميت التي داويتموها. ينزل اللثام فإذا هي شابة سمراء حادّة العينين، ابنة صاحب المربط الذي وُلدت فيه الفرس. «طاحت بي في العجاج،» تقول وهي تمسح على عنقها، «وحسبتها راحت. أبوي يقول: اللي يردّ الخيل يردّ الكرامة، وله جزاه عندنا.»",
+            "A rider gallops toward the caravan, then slows on seeing the bay mare you tended. The veil comes down: a young woman with sharp eyes, daughter of the stud where the mare was foaled. “She threw me in a sandstorm,” she says, stroking the mare's neck, “and I thought she was gone. My father says whoever returns a horse returns honour — and that's owed a reward.”")
+        art = "camp"
+        choice("نقبل مهرة هدية", "Accept a filly as a gift") {
+            outcome("مهرة فتيّة طويلة القوائم بغرّة بيضاء. ستجلب ثمنًا ممتازًا في أي مدينة، إن طاوعك قلبك على بيعها.",
+                "A leggy young filly with a white blaze. She'll fetch a fine price in any city — if you can bear to sell her.") { good("horses", 1) }
+        }
+        choice("نقبل صرّة من الذهب", "Accept a purse of gold") {
+            outcome("صرّة ثقيلة وشكر صادق. «ودّي أعطيك أكثر،» قالت، «بس أبوي يقول: الكرم ما يُقاس بالوزن.»",
+                "A heavy purse and honest thanks. “I'd give you more,” she said, “but Father says generosity isn't measured by weight.”") { gold(120); rep("sand_tribes", 3) }
+        }
+        choice("نرفض الجزاء ونطلب صداقة أهلها", "Decline, and ask only for her people's friendship") {
+            outcome("نظرت إليك طويلًا ثم أومأت: «لك ذلك، على كل درب يسلكه أهلي.»",
+                "She looked at you for a long moment, then nodded. “Then you have it, on every road my people ride.”") { rep("sand_tribes", 10); renown(1); morale(5) }
+        }
+    },
+
+    event("chain_land_dig_report", Trigger.CHAIN) {
+        title("رسالة من نورة", "A Letter from Noura")
+        text("يصلكم طرد ملفوف بقماش، ومعه رسالة بخط نورة الورّاقة: «وجدنا حجر الأساس، وتحته اسم المدينة القديمة. كتبت عنكم في تقريري لدار النسخ، بالاسم، وبالتفصيل المملّ.» وفي الطرد هدية صغيرة، وقائمة بما يمكنها أن تفعله لكم «إن احتجتم يومًا شيئًا من الورّاقين».",
+            "A cloth-wrapped parcel reaches you with a letter in Noura the copyist's hand: “We found the foundation stone, and beneath it the old city's name. I've written about you in my report to the scribes' house — by name, and in tedious detail.” The parcel holds a small gift, and a list of what she can do for you “should you ever need anything from the scribes.”")
+        art = "ruins"
+        choice("نفتح الهدية", "Open the gift") {
+            outcome("نسخة من دفتر ميدانها، فيه خرائط ثلاثة مواقع والآبار التي بينها.",
+                "A copy of her own field notebook, with maps of three sites and the wells between them.") { good("manuscripts", 1); reveal(3) }
+        }
+        choice("نطلب نسخة من أطلس الدروب", "Ask for a copy of the scribes' route atlas") {
+            outcome("وصل الأطلس بعد أيام مع قافلة صديقة، وفي حاشيته بخط نورة: «الدرب الثالث من اليسار خطأ. صحّحته لكم.»",
+                "The atlas arrived days later with a friendly caravan, and in its margin, in Noura's hand: “The third road from the left is wrong. I've corrected it for you.”") { item("route_atlas"); rep("scribes", 3) }
+        }
+        choice("نطلب أخبار الأسواق من الورّاقين", "Ask for market news the scribes have heard") {
+            outcome("الورّاقون يسمعون كل شيء قبل الجميع. ردّت نورة بقائمة مختصرة: أين تُطلب الكتب، وأين تفيض.",
+                "Scribes hear everything before anyone else. Noura wrote back with a short list: where books are wanted, and where they're piling up.") { rumor(GoodCategory.KNOWLEDGE, true); rep("scribes", 4) }
+        }
+    },
 )

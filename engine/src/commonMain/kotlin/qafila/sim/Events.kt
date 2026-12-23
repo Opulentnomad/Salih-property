@@ -126,10 +126,17 @@ object Events {
         s.stats.events++
     }
 
+    private val genderToken = Regex("""\[\[([^|\]]*)\|([^\]]*)]]""")
+
+    /** Resolves [[masculine|feminine]] tokens by the acting crew member's gender (masculine if none). */
+    fun gendered(text: String, female: Boolean): String =
+        genderToken.replace(text) { m -> if (female) m.groupValues[2] else m.groupValues[1] }
+
     fun text(s: GameState, raw: L, actor: String?): L {
         val actorName = actor?.let { Names.crew(it) } ?: L("أحد الرجال", "one of the crew")
+        val female = actor?.let { db.crewById[it]?.female } ?: false
         val dest = s.journey?.let { Names.node(s, it.to) } ?: Names.node(s, s.caravan.node)
-        return raw.fill(
+        return L(gendered(raw.ar, female), gendered(raw.en, female)).fill(
             "actor" to actorName,
             "node" to Names.node(s, s.caravan.node),
             "dest" to dest,
@@ -212,6 +219,7 @@ object Events {
         val actor = inst?.actor?.let { a -> c.crew.firstOrNull { it.id == a } }
         when (e) {
             is Effect.Gold -> {
+                s.counters["event_gold"] = s.counter("event_gold") + e.amount
                 if (e.amount >= 0) { c.gold += e.amount; summary += L("+{n} دينار", "+{n} dinars").fillRaw("n" to "${e.amount}") }
                 else {
                     val pay = min(c.gold, -e.amount)

@@ -133,6 +133,7 @@ object Contracts {
         c.status = ContractStatus.DONE
         s.caravan.cargo.remove("__parcel_${c.id}")
         s.caravan.gold += c.reward
+        s.counters["income_contracts"] = s.counter("income_contracts") + c.reward
         c.faction?.let { Events.changeRep(s, it, c.rep, null) }
         when (c.kind) {
             ContractKind.BOUNTY -> Events.changeRep(s, "road_wardens", 4, null)

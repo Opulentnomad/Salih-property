@@ -25,3 +25,27 @@ class ContentTest {
         assertTrue(db.modifiers.size == 10)
     }
 }
+
+class EventTextTest {
+    @Test
+    fun genderTokensResolve() {
+        val e = qafila.sim.Events
+        kotlin.test.assertEquals("عادت فاطمة", e.gendered("[[عاد|عادت]] فاطمة", true))
+        kotlin.test.assertEquals("spotted him", e.gendered("spotted [[him|her]]", false))
+        kotlin.test.assertEquals("no tokens", e.gendered("no tokens", true))
+    }
+
+    @Test
+    fun everyTriggerHasContent() {
+        val db = Content.db
+        for (t in listOf(qafila.model.Trigger.TRAVEL, qafila.model.Trigger.ARRIVAL, qafila.model.Trigger.TOWN,
+            qafila.model.Trigger.CAMP, qafila.model.Trigger.RUINS, qafila.model.Trigger.CREW, qafila.model.Trigger.CHAIN)) {
+            val n = db.eventsByTrigger[t]?.size ?: 0
+            println("TRIGGER $t = $n")
+            assertTrue(n >= 10, "trigger $t has only $n events")
+        }
+        assertTrue(db.events.size >= 250, "need 250 events, have ${db.events.size}")
+        // every crew member has a two-part personal storyline
+        assertTrue(db.crew.all { it.story.size >= 2 }, "crew without stories: ${db.crew.filter { it.story.size < 2 }.map { it.id }}")
+    }
+}

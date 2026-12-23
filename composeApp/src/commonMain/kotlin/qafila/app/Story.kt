@@ -77,7 +77,7 @@ fun EventOverlay(app: AppState, session: GameSession) {
                             ch.check?.let { add("${t(it.skill.label)}: ${tf(S.chance, "p" to n((Calc.checkChance(s, it.skill, it.difficulty) * 100).roundToInt()))}") }
                             if (!ok) addAll(ch.requires.filter { !Events.eval(s, it) }.map { t(Describe.cond(it)) })
                         }.joinToString(" · ").ifBlank { null }
-                        QButton(t(ch.label), { app.audio.play("click"); session.act(Action.Choose(i)) }, Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                        QButton(t(Events.text(s, ch.label, inst.actor)), { app.audio.play("click"); session.act(Action.Choose(i)) }, Modifier.fillMaxWidth().padding(vertical = 3.dp),
                             enabled = ok, sub = sub, focusRequester = if (i == def.choices.indexOfFirst { Events.choiceAvailable(s, it) }) first else null)
                     }
                 } else {

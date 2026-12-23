@@ -154,11 +154,12 @@ object Calc {
         }
         avgHealth /= camels.size
         val weather = s.weather[route.biome] ?: Weather.CLEAR
+        val weatherSpeed = if (weather == Weather.SANDSTORM) (weather.speed + 0.15 * stat(s, Stat.STORM_PROTECT)).coerceAtMost(0.8) else weather.speed
         val load = loadRatio(s)
         val loadFactor = if (load <= 1.0) 1.0 else max(0.3, 1.0 - (load - 1.0) * 1.6)
         val healthFactor = 0.6 + 0.4 * (avgHealth / 100.0)
         val nav = 1.0 + 0.03 * max(0, skill(s, Skill.NAVIGATION) - 2)
-        return 92.0 * route.biome.speed * weather.speed * slowest * loadFactor * healthFactor * nav * pct(s, Stat.SPEED_PCT)
+        return 92.0 * route.biome.speed * weatherSpeed * slowest * loadFactor * healthFactor * nav * pct(s, Stat.SPEED_PCT)
     }
 
     fun travelDays(s: GameState, route: Route): Int = kotlin.math.ceil(route.length / speed(s, route)).toInt().coerceAtLeast(1)

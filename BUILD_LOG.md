@@ -81,3 +81,26 @@ Build environment note
 - Maven Central via the session proxy returns spurious 404s (~20% of requests). `settings.gradle.kts` lists two
   Central mirrors so a flaky 404 falls through. If a build reports "Could not find …jar", rerun with
   `--refresh-dependencies --max-workers=2`.
+
+## Checkpoint 4 — Phase 4: Events + encounters ✅
+Shipped
+- Event engine: 40 condition types, 38 effect types, skill checks with visible odds, requirement-gated choices
+  (shown greyed with the reason), memory flags and counters, chained follow-ups with delays, repeatable events
+  with cooldowns, crew personal storylines (two beats per crew member, timed by days in the caravan), contraband
+  inspection event, `[[masculine|feminine]]` gender agreement for the acting crew member, actor/node/rival/
+  faction placeholders in text and choice labels.
+- Turn-based encounters: 30 enemy types with personalities (intent weights/powers), telegraphed intents, guard
+  abilities with cooldowns (strike, shield wall, intimidate, volley with bows, rally, feint), and always the
+  non-violent exits (negotiate with odds, bribe in gold or provisions for beasts, flee with odds, surrender
+  cargo); victory loot and reputation, defeat costs cargo/coin, rare crew loss.
+- Items now matter in the road model: SCOUT lowers encounter odds, STORM_PROTECT softens sandstorms.
+- Content (validated by ContentTest + EventTextTest): **252 events** (85 travel, 17 arrival, 22 town, 15 camp,
+  15 ruins, 80 crew, 18 chain), **40 crew** each with a 2-part storyline, 22 traits, **80 items**, **30 enemies**,
+  **60 contract templates**, 8 caravans, 10 modifiers, 12 factions, 40 goods.
+
+Verified
+- `./gradlew :engine:jvmTest` all green (content schema, gender tokens, trigger coverage, determinism, economy).
+- 300-run sim: 35.9 events per run, 205/252 distinct events reached, 12.9% skill-check failure share,
+  2.6 encounters per run; no crashes.
+- Money flow (bot average): trade +1,854, contracts +567, events +51; spend gear 821, food 555, wages 551,
+  water 283 → too little growth for the grand contract; this is the main Phase 7 target.
