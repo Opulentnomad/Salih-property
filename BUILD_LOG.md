@@ -265,3 +265,8 @@ event/encounter illustrations scale with screen height.
 12. **Season length**: floor of 70 days; legacy rank capped at 10.
 - Verification: engine tests green (+8 regression tests), desktop storage test green, JVM/native cross-check
   still bit-identical over 40 seasons, 1,500-season sim win rates unchanged within noise.
+
+## Release binaries moved to Git LFS
+- `.gitattributes` tracks `release/*.apk`, `*.aab`, `*.zip`; the v0.10.1 files were re-added as LFS objects
+  (91 MB uploaded). Verified from a fresh clone: `git lfs pull` restores all three, `sha256sum -c` OK.
+- History was not rewritten: earlier builds stay as normal blobs (`.git` ≈ 270 MB locally).

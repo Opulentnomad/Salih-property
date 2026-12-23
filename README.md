@@ -36,6 +36,10 @@ codebase. Fully offline — no accounts, ads, purchases or tracking.
 | Map | drag, pinch or wheel to zoom, tap a stop | — | roads are listed in the side panel |
 
 ## Build and run
+Release binaries in `release/` (APK, AAB, Windows zip) are stored with **Git LFS**: install it once
+(`git lfs install`) before cloning, or run `git lfs pull` in an existing clone. Without it those files are small
+pointer files. Downloading a file from the GitHub website works without LFS.
+
 Requirements: JDK 17+ (built with 21), Android SDK platform 36 + build-tools 36 for Android
 (`local.properties`: `sdk.dir=/path/to/android-sdk`). Gradle wrapper included (8.14.3).
 
