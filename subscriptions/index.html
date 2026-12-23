@@ -1,0 +1,1154 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>لوحة اشتراكاتي</title>
+<meta name="claude:search" content="لوحة عربية لإدارة الاشتراكات الشهرية: فاتورة تشطب منها ما لا تحتاجه، وحاسبة لتكلفة ساعة المشاهدة وتقسيم السعر على عدة أشخاص، ومواعيد التجديد، وخطة تناوب، ودليل للخدمات وخطة مشاهدة أسبوعية. Subscription tracker and budget dashboard.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap">
+<style>
+:root{--s-bg:#0f1a19;--s-line:#26403d;--s-fg:#e8f2f0;--s-mute:#9fb8b4;--s-acc:#ffb347;--s-acc-ink:#1f1300;--s-panel:#162524;
+ --f-display:'Cairo',system-ui,sans-serif;--f-body:'IBM Plex Sans Arabic','Cairo',system-ui,sans-serif}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--s-bg:#f1f6f5;--s-line:#d3e0de;--s-fg:#142422;--s-mute:#50706b;--s-acc:#9a5a00;--s-acc-ink:#fff;--s-panel:#fff}}
+:root[data-theme="light"]{--s-bg:#f1f6f5;--s-line:#d3e0de;--s-fg:#142422;--s-mute:#50706b;--s-acc:#9a5a00;--s-acc-ink:#fff;--s-panel:#fff}
+body{background:var(--s-bg);color:var(--s-fg);font-family:var(--f-body)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--s-bg)}
+.shell-nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;height:52px;background:var(--s-bg);border-bottom:1px solid var(--s-line);
+ display:flex;align-items:center;gap:14px;padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px));overflow-x:auto}
+.shell-nav b{font:900 18px var(--f-display);white-space:nowrap}
+.shell-tabs{display:flex;gap:6px}
+.shell-tabs button{font:700 14px var(--f-display);color:var(--s-mute);background:transparent;border:1px solid var(--s-line);border-radius:999px;padding:6px 14px;cursor:pointer;white-space:nowrap}
+.shell-tabs button[aria-selected="true"]{background:var(--s-acc);border-color:var(--s-acc);color:var(--s-acc-ink)}
+.shell-tabs button:focus-visible{outline:2px solid var(--s-acc);outline-offset:2px}
+.chip-sum{margin-inline-start:auto;font:500 13px var(--f-body);color:var(--s-mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.pn{display:block}
+.pn[hidden]{display:none!important}
+@media (max-width:600px){.shell-nav b,.chip-sum{display:none}}
+
+.shell-btn,.shell-chip{font:700 13px var(--f-display);border:1px solid var(--s-line);background:transparent;color:var(--s-fg);border-radius:999px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+.shell-btn{background:var(--s-acc);border-color:var(--s-acc);color:var(--s-acc-ink)}
+.shell-chip:hover{border-color:var(--s-acc)}
+.addbox{background:var(--s-panel);border-bottom:1px solid var(--s-line);padding:14px max(16px,env(safe-area-inset-right,0px)) 14px max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:10px;position:relative;z-index:15}
+.addbox[hidden]{display:none!important}
+.addbox b{font:900 16px var(--f-display)}
+.addchips,.addbox form{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.addbox input{font:inherit;color:var(--s-fg);background:var(--s-bg);border:1px solid var(--s-line);border-radius:8px;padding:7px 10px;min-width:0}
+.addbox input[type=number]{width:120px}
+.shell-note{font-size:13px;color:var(--s-mute)}
+@media (max-width:600px){.shell-nav{gap:8px}}
+.item .ren{grid-column:1/-1;margin:0;margin-inline-start:32px;font-size:13px;color:var(--ink-soft)}
+.item .ren:empty{display:none}
+#p-calc label.f input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+.renlist{display:flex;flex-direction:column}
+.renrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:6px 14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.renrow a{font-size:13px;color:var(--accent)}
+@media (max-width:520px){.renrow{grid-template-columns:minmax(0,1fr) auto}.renrow a{grid-column:1/-1}}
+
+.bk{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.bk textarea{flex:1 0 100%;font:12px monospace;padding:6px;border:1px solid currentColor;border-radius:6px;background:transparent;color:inherit;opacity:.85}
+.insight{margin:14px 0}.insgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.insgrid>div{border:1px solid currentColor;border-radius:8px;padding:8px;opacity:.95}.insgrid small{display:block;opacity:.7}
+.hist{display:flex;gap:8px;align-items:flex-end;height:110px;margin-top:8px}.hbar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px}.hbar i{display:block;flex:none;width:70%;background:currentColor;opacity:.55;border-radius:3px 3px 0 0;min-height:2px}.hbar b{font-weight:600}
+#p-home{
+  --wall: #0f5f5a; --wall-deep: #0a4541; --paper: #fdfdf8; --ink: #11302e; --ink-soft: #55706d;
+  --hi: #ffb347; --on-wall: #ffffff; --on-wall-soft: #c6e6e2;
+  --display: "Cairo", "Segoe UI", Tahoma, Arial, sans-serif;
+  --body: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif;
+  color-scheme: light;
+}
+#p-home *{ box-sizing: border-box }
+#p-home{ background: var(--wall); color: var(--on-wall); font: 400 18px/1.75 var(--body) }
+#p-home p,#p-home h1,#p-home h2,#p-home ol,#p-home ul,#p-home dl{ margin: 0 }
+#p-home a{ color: inherit }
+#p-home bdi{ unicode-bidi: isolate }
+#p-home :focus-visible{ outline: 3px solid var(--hi); outline-offset: 3px; border-radius: 3px }
+#p-home .page{ max-width: 1160px; margin: 0 auto; padding-block: 48px 80px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 88px }
+#p-home .hero{ display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 56px; align-items: start }
+#p-home .pitch{ display: flex; flex-direction: column; gap: 24px; padding-top: 24px }
+#p-home h1{ font: 900 clamp(40px, 6vw, 80px)/1.2 var(--display); text-wrap: balance }
+#p-home .pitch p{ max-width: 30em; font-size: 20px; color: var(--on-wall-soft) }
+#p-home .actions{ display: flex; flex-wrap: wrap; gap: 12px }
+#p-home .btn{ font: 700 17px/1 var(--body); text-decoration: none; padding: 16px 22px; border-radius: 4px; border: 2px solid var(--on-wall); cursor: pointer; background: transparent; color: var(--on-wall) }
+#p-home .btn.main{ background: var(--hi); border-color: var(--hi); color: var(--ink) }
+#p-home .btn:hover{ transform: translateY(-2px) }
+#p-home .receipt{ background: var(--paper); color: var(--ink); font: 400 16px/1.6 var(--body); padding: 28px 24px 44px; transform: rotate(1.4deg);
+  box-shadow: -14px 16px 0 var(--wall-deep);
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 18px 100%;
+          mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 18px 100% }
+#p-home .receipt h2{ font: 900 22px/1.4 var(--display); text-align: center }
+#p-home .receipt .small{ text-align: center; color: var(--ink-soft); font-size: 14px; margin-top: 4px }
+#p-home .rule{ border: 0; border-top: 2px dashed var(--ink); margin: 16px 0; opacity: .55 }
+#p-home .items{ list-style: none; padding: 0; display: flex; flex-direction: column; gap: 10px }
+#p-home .item{ display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center }
+#p-home .item label{ display: flex; align-items: center; gap: 10px; cursor: pointer; min-width: 0 }
+#p-home .item input[type="checkbox"]{ appearance: none; -webkit-appearance: none; flex: none; width: 22px; height: 22px; margin: 0; border: 2px solid var(--ink); border-radius: 2px; background: var(--paper); cursor: pointer; display: grid; place-content: center }
+#p-home .item input[type="checkbox"]:checked{ background: var(--ink) }
+#p-home .item input[type="checkbox"]:checked::after{ content: ""; width: 10px; height: 5px; border-left: 2.5px solid var(--hi); border-bottom: 2.5px solid var(--hi); transform: rotate(-45deg) translate(1px, -1px) }
+#p-home .nm{ background: linear-gradient(var(--ink), var(--ink)) no-repeat 100% 55% / 0 2px; transition: background-size .28s ease-out; overflow-wrap: anywhere }
+#p-home .amt{ width: 5.2em; direction: ltr; font: 500 16px var(--body); font-variant-numeric: tabular-nums; color: var(--ink); text-align: left; background: transparent; border: 0; border-bottom: 1px dashed var(--ink-soft); padding: 2px 0; border-radius: 0; -moz-appearance: textfield }
+#p-home .amt::-webkit-outer-spin-button,#p-home .amt::-webkit-inner-spin-button{ -webkit-appearance: none; margin: 0 }
+#p-home .swap{ grid-column: 1 / -1; margin: 5px 0 2px; margin-inline-start: 32px; font-size: 14.5px; display: none }
+#p-home .swap span{ background: var(--hi); padding: 2px 6px; box-decoration-break: clone; -webkit-box-decoration-break: clone }
+#p-home .item.off .nm{ background-size: 100% 2px; color: var(--ink-soft) }
+#p-home .item.off .amt{ color: var(--ink-soft); text-decoration: line-through }
+#p-home .item.off .swap{ display: block }
+#p-home .sums{ display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; font-variant-numeric: tabular-nums }
+#p-home .sums dt,#p-home .sums dd{ margin: 0 }
+#p-home .sums dd{ direction: ltr; text-align: left }
+#p-home .sums .big{ font: 900 22px/1.4 var(--display); padding-top: 6px }
+#p-home .sums .big span{ background: var(--hi); padding: 0 6px }
+#p-home .all{ display: block; width: 100%; margin-top: 18px; font: 700 16px var(--body); color: var(--paper); background: var(--ink); border: 0; border-radius: 2px; padding: 13px; cursor: pointer }
+#p-home .all:hover{ background: var(--wall) }
+#p-home .receipt .thanks{ text-align: center; margin-top: 16px; font-size: 14px; color: var(--ink-soft) }
+#p-home .doors{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 3px solid var(--on-wall) }
+#p-home .door{ display: flex; flex-direction: column; gap: 10px; padding: 28px 0; padding-inline-end: 28px; text-decoration: none; border-bottom: 3px solid var(--on-wall) }
+#p-home .door + .door{ padding-inline-end: 0; padding-inline-start: 28px; border-inline-start: 3px solid var(--on-wall) }
+#p-home .door h2{ font: 900 clamp(28px, 3.4vw, 42px)/1.3 var(--display) }
+#p-home .door p{ color: var(--on-wall-soft); max-width: 28em }
+#p-home .door strong{ font-weight: 700; color: var(--hi); text-decoration: underline; text-underline-offset: 6px }
+#p-home .door:hover h2{ color: var(--hi) }
+#p-home .start{ display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 40px }
+#p-home .start h2{ font: 900 clamp(28px, 3.4vw, 42px)/1.3 var(--display); text-wrap: balance }
+#p-home .start ol{ padding: 0; list-style: none; counter-reset: n; display: flex; flex-direction: column; gap: 22px }
+#p-home .start li{ counter-increment: n; display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 2px 12px }
+#p-home .start li::before{ content: counter(n); font: 900 44px/1.1 var(--display); color: var(--hi); grid-row: span 2 }
+#p-home .start b{ font-weight: 700; font-size: 20px }
+#p-home .start li p{ color: var(--on-wall-soft); max-width: 32em }
+#p-home .fine{ color: var(--on-wall-soft); font-size: 15px; max-width: 46em }
+@media (max-width: 860px){#p-home .page{ gap: 64px; padding-block: 28px 56px }
+#p-home .hero{ grid-template-columns: 1fr; gap: 36px }
+#p-home .pitch{ padding-top: 0 }
+#p-home .receipt{ transform: none; box-shadow: -8px 10px 0 var(--wall-deep) }
+#p-home .doors{ grid-template-columns: 1fr }
+#p-home .door,#p-home .door + .door{ padding: 24px 0; border-inline-start: 0 }
+#p-home .start{ grid-template-columns: 1fr; gap: 24px }}
+@media (prefers-reduced-motion: reduce){#p-home .nm{ transition: none }
+#p-home .btn:hover{ transform: none }}
+#p-calc{
+  --bg:#f3f1ec; --paper:#fffdf9; --ink:#1d2430; --mute:#6a7280; --line:#ddd8cd;
+  --accent:#0e6b66; --accent-ink:#ffffff; --stamp:#b3322a;
+  --good:#1e7a46; --warn:#a8680b; --bad:#b3322a;
+  --good-bg:#e2f1e7; --warn-bg:#f6ead2; --bad-bg:#f6dfdc; --chip:#ece8de;
+  --f-display:'Cairo',system-ui,sans-serif; --f-body:'IBM Plex Sans Arabic','Cairo',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #p-calc{
+  --bg:#14181f; --paper:#1c222b; --ink:#e9e6df; --mute:#9aa2af; --line:#303846;
+  --accent:#4fc2b8; --accent-ink:#0b1c1b; --stamp:#ef7d73;
+  --good:#6cd297; --warn:#e5b25d; --bad:#ef7d73;
+  --good-bg:#1b3527; --warn-bg:#3a2e17; --bad-bg:#3d2220; --chip:#262d38; color-scheme:dark}}
+:root[data-theme="dark"] #p-calc{
+  --bg:#14181f; --paper:#1c222b; --ink:#e9e6df; --mute:#9aa2af; --line:#303846;
+  --accent:#4fc2b8; --accent-ink:#0b1c1b; --stamp:#ef7d73;
+  --good:#6cd297; --warn:#e5b25d; --bad:#ef7d73;
+  --good-bg:#1b3527; --warn-bg:#3a2e17; --bad-bg:#3d2220; --chip:#262d38; color-scheme:dark}
+#p-calc *{box-sizing:border-box}
+#p-calc{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.7;
+  padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+#p-calc .wrap{max-width:860px;margin-inline:auto;display:flex;flex-direction:column;gap:18px}
+#p-calc h1,#p-calc h2,#p-calc h3{font-family:var(--f-display);margin:0;text-wrap:balance;line-height:1.3}
+#p-calc h1{font-size:clamp(28px,6vw,40px);font-weight:900}
+#p-calc h2{font-size:20px;font-weight:700}
+#p-calc .lead{color:var(--mute);margin:6px 0 0;max-width:62ch}
+#p-calc .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+#p-calc .top{display:flex;justify-content:space-between;gap:16px;align-items:flex-end;flex-wrap:wrap}
+#p-calc .tabs{display:flex;gap:6px;background:var(--chip);padding:5px;border-radius:12px;align-self:flex-start;flex-wrap:wrap}
+#p-calc .tabs button{font:inherit;font-family:var(--f-display);font-weight:700;border:0;background:transparent;color:var(--mute);
+  padding:8px 16px;border-radius:8px;cursor:pointer}
+#p-calc .tabs button[aria-selected="true"]{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+#p-calc button:focus-visible,#p-calc input:focus-visible,#p-calc textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#p-calc .paper{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:20px;display:flex;flex-direction:column;gap:14px}
+#p-calc .sheet-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--mute);font-size:13px;
+  border-bottom:2px dashed var(--line);padding-bottom:12px}
+#p-calc .row{display:grid;grid-template-columns:auto 1fr auto;gap:8px 14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+#p-calc .row:last-of-type{border-bottom:0}
+#p-calc .chk{width:26px;height:26px;border:2px solid var(--ink);border-radius:5px;background:transparent;cursor:pointer;display:grid;place-items:center;font-size:17px;color:var(--stamp);font-weight:900;padding:0}
+#p-calc .row.off .chk{border-color:var(--stamp)}
+#p-calc .name{font-family:var(--f-display);font-weight:700;font-size:18px;min-width:0}
+#p-calc .sub{color:var(--mute);font-size:13px}
+#p-calc .price{font-family:var(--f-display);font-weight:700;font-size:20px;text-align:left}
+#p-calc .row.off .name,#p-calc .row.off .price{text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:var(--stamp);color:var(--mute)}
+#p-calc .fields{grid-column:1/-1;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+#p-calc label.f{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+#p-calc input[type=number]{font:inherit;width:84px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+#p-calc textarea{font:inherit;width:100%;min-height:62px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);resize:vertical}
+#p-calc .tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;border-top:2px solid var(--ink);padding-top:14px}
+#p-calc .tot div{display:flex;flex-direction:column}
+#p-calc .tot b{font-family:var(--f-display);font-size:26px;font-weight:900;line-height:1.2}
+#p-calc .tot small{color:var(--mute)}
+#p-calc .save b{color:var(--good)}
+#p-calc .note{font-size:13px;color:var(--mute);margin:0}
+#p-calc .pill{display:inline-block;padding:1px 10px;border-radius:99px;font-size:12px;font-weight:700;font-family:var(--f-display)}
+#p-calc .p-good{background:var(--good-bg);color:var(--good)}
+#p-calc .p-warn{background:var(--warn-bg);color:var(--warn)}
+#p-calc .p-bad{background:var(--bad-bg);color:var(--bad)}
+#p-calc .p-free{background:var(--chip);color:var(--mute)}
+#p-calc .bars{display:flex;flex-direction:column;gap:14px}
+#p-calc .bar{display:grid;grid-template-columns:96px 1fr auto;gap:10px;align-items:center}
+#p-calc .track{height:18px;background:var(--chip);border-radius:4px;overflow:hidden}
+#p-calc .fill{height:100%;background:var(--accent);border-radius:4px;transition:width .25s}
+#p-calc .fill.warn{background:var(--warn)}
+#p-calc .fill.bad{background:var(--bad)}
+#p-calc .scale{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+#p-calc .mgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+#p-calc .mrow{display:flex;flex-direction:column;gap:8px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+#p-calc .mrow:last-child{border-bottom:0}
+#p-calc .mhead{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
+#p-calc .months{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+#p-calc .m{font:inherit;font-size:13px;padding:6px 0;border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:6px;cursor:pointer}
+#p-calc .m[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+#p-calc .btns{display:flex;gap:8px;flex-wrap:wrap}
+#p-calc .btn{font:inherit;font-family:var(--f-display);font-weight:700;font-size:13px;border:1px solid var(--line);background:transparent;color:var(--ink);padding:6px 12px;border-radius:8px;cursor:pointer}
+#p-calc .btn:hover{border-color:var(--accent)}
+#p-calc .hidden-tab{display:none}
+@media (max-width:520px){#p-calc .bar{grid-template-columns:70px 1fr auto}
+#p-calc .months{grid-template-columns:repeat(4,minmax(0,1fr))}
+#p-calc .row{grid-template-columns:auto 1fr}
+#p-calc .price{grid-column:2}}
+@media (prefers-reduced-motion:reduce){#p-calc .fill{transition:none}}
+#p-guide{
+  --bg: #0f1a19; --panel: #162524; --line: #26403d; --fg: #e8f2f0; --muted: #9fb8b4;
+  --accent: #ffb347; --accent-ink: #1f1300; --mark: #6fd3c1;
+  --display: "Cairo", "Segoe UI", Tahoma, Arial, sans-serif;
+  --body: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]) #p-guide{
+  --bg: #f1f6f5; --panel: #ffffff; --line: #d3e0de; --fg: #142422; --muted: #50706b;
+  --accent: #9a5a00; --accent-ink: #ffffff; --mark: #0d7a6a; color-scheme: light }}
+:root[data-theme="light"] #p-guide{
+  --bg: #f1f6f5; --panel: #ffffff; --line: #d3e0de; --fg: #142422; --muted: #50706b;
+  --accent: #9a5a00; --accent-ink: #ffffff; --mark: #0d7a6a; color-scheme: light }
+#p-guide *{ box-sizing: border-box }
+#p-guide{ background: var(--bg); color: var(--fg); font: 400 17px/1.75 var(--body) }
+#p-guide .wrap{ max-width: 1120px; margin: 0 auto; padding-block: 40px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 40px }
+#p-guide a{ color: inherit }
+#p-guide bdi{ unicode-bidi: isolate }
+#p-guide p,#p-guide h1,#p-guide h2,#p-guide ol,#p-guide ul{ margin: 0 }
+#p-guide :focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px }
+#p-guide header{ display: flex; flex-direction: column; gap: 12px }
+#p-guide .eyebrow{ font: 500 14px/1.4 var(--body); color: var(--mark) }
+#p-guide h1{ font: 900 clamp(36px, 6vw, 64px)/1.2 var(--display); text-wrap: balance }
+#p-guide .lede{ max-width: 60ch; color: var(--muted); font-size: 18px }
+#p-guide .bar{ position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg);
+  padding-block: 12px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px }
+#p-guide #q{ width: 100%; max-width: 420px; font: 400 16px var(--body); color: var(--fg); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px }
+#p-guide #q::placeholder{ color: var(--muted) }
+#p-guide .chips{ display: flex; flex-wrap: wrap; gap: 6px }
+#p-guide .chip{ font: 500 14px/1.2 var(--body); color: var(--fg); background: transparent; border: 1px solid var(--line);
+  border-radius: 999px; padding: 7px 13px; cursor: pointer; display: inline-flex; gap: 8px; align-items: center }
+#p-guide .chip kbd{ font: 500 12px var(--body); color: var(--muted) }
+#p-guide .chip:hover{ border-color: var(--accent) }
+#p-guide .setup h2,#p-guide .band h2{ font: 900 26px/1.3 var(--display) }
+#p-guide .setup{ display: flex; flex-direction: column; gap: 16px }
+#p-guide .steps{ list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1px;
+  background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; counter-reset: s }
+#p-guide .steps li{ background: var(--panel); padding: 16px; counter-increment: s; min-width: 0 }
+#p-guide .steps li::before{ content: "الخطوة " counter(s); display: block; font: 700 13px var(--body); color: var(--accent); margin-bottom: 4px }
+#p-guide .steps b{ display: block; font-weight: 700; margin-bottom: 2px }
+#p-guide .steps span{ color: var(--muted); font-size: 15.5px }
+#p-guide .band{ display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px; scroll-margin-top: 130px }
+#p-guide .rail{ display: flex; flex-direction: column; gap: 6px; align-self: start; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 130px) }
+#p-guide .rail .ch{ font: 500 13px var(--body); color: var(--mark) }
+#p-guide .rail p{ color: var(--muted); font-size: 15px; line-height: 1.7 }
+#p-guide .rows{ border-top: 2px solid var(--fg); min-width: 0 }
+#p-guide .row{ display: grid; grid-template-columns: minmax(0, 190px) minmax(0, 1fr) auto; gap: 6px 20px; padding: 16px 0; border-bottom: 1px solid var(--line); align-items: start }
+#p-guide .name{ font: 900 19px/1.3 var(--display); text-decoration: none; overflow-wrap: anywhere }
+#p-guide .name:hover{ color: var(--accent); text-decoration: underline; text-underline-offset: 4px }
+#p-guide .need{ display: block; font: 400 13px/1.5 var(--body); color: var(--muted); margin-top: 4px }
+#p-guide .txt{ display: flex; flex-direction: column; gap: 6px; min-width: 0 }
+#p-guide .best{ font-weight: 500 }
+#p-guide .tip{ color: var(--muted); font-size: 15.5px }
+#p-guide .tip i{ font: 700 13px var(--body); font-style: normal; color: var(--accent); margin-inline-end: 6px }
+#p-guide .pin{ font: 500 13px var(--body); color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; cursor: pointer; white-space: nowrap }
+#p-guide .pin:hover{ color: var(--fg); border-color: var(--fg) }
+#p-guide .pin[aria-pressed="true"]{ background: var(--accent); color: var(--accent-ink); border-color: var(--accent) }
+#p-guide .empty,#p-guide .foot{ color: var(--muted); font-size: 15px; max-width: 70ch }
+#p-guide #bands{ display: flex; flex-direction: column; gap: 48px }
+@media (max-width: 760px){#p-guide .band{ grid-template-columns: 1fr; gap: 12px; scroll-margin-top: 170px }
+#p-guide .rail{ position: static }
+#p-guide .row{ grid-template-columns: minmax(0, 1fr) auto }
+#p-guide .txt{ grid-column: 1 / -1; grid-row: 2 }}
+#p-plan{
+  --bg: #0f1a19; --panel: #162524; --line: #26403d; --fg: #e8f2f0; --muted: #9fb8b4;
+  --accent: #ffb347; --accent-ink: #1f1300; --mark: #6fd3c1;
+  --display: "Cairo", "Segoe UI", Tahoma, Arial, sans-serif;
+  --body: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]) #p-plan{
+  --bg: #f1f6f5; --panel: #ffffff; --line: #d3e0de; --fg: #142422; --muted: #50706b;
+  --accent: #9a5a00; --accent-ink: #ffffff; --mark: #0d7a6a; color-scheme: light }}
+:root[data-theme="light"] #p-plan{
+  --bg: #f1f6f5; --panel: #ffffff; --line: #d3e0de; --fg: #142422; --muted: #50706b;
+  --accent: #9a5a00; --accent-ink: #ffffff; --mark: #0d7a6a; color-scheme: light }
+#p-plan *{ box-sizing: border-box }
+#p-plan{ background: var(--bg); color: var(--fg); font: 400 17px/1.75 var(--body) }
+#p-plan .wrap{ max-width: 1120px; margin: 0 auto; padding-block: 40px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 40px }
+#p-plan a{ color: inherit; text-underline-offset: 4px; text-decoration-color: var(--muted) }
+#p-plan a:hover{ color: var(--accent) }
+#p-plan bdi{ unicode-bidi: isolate }
+#p-plan :focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px }
+#p-plan p,#p-plan h1,#p-plan h2,#p-plan h3,#p-plan h4{ margin: 0 }
+#p-plan header{ display: flex; flex-direction: column; gap: 12px }
+#p-plan .eyebrow,#p-plan .lab{ font: 500 14px/1.4 var(--body); color: var(--mark) }
+#p-plan h1{ font: 900 clamp(36px, 6vw, 64px)/1.2 var(--display); text-wrap: balance }
+#p-plan .lede{ max-width: 62ch; color: var(--muted); font-size: 18px }
+#p-plan .nav{ position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 12px;
+  border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 6px }
+#p-plan .nav a{ font: 500 14px/1.2 var(--body); text-decoration: none; border: 1px solid var(--line); border-radius: 999px; padding: 7px 13px }
+#p-plan .nav a:hover{ border-color: var(--accent); color: var(--fg) }
+#p-plan .band{ display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px; scroll-margin-top: 110px }
+#p-plan .rail{ display: flex; flex-direction: column; gap: 6px; align-self: start }
+#p-plan .rail h2{ font: 900 26px/1.3 var(--display) }
+#p-plan .rail p,#p-plan .note{ color: var(--muted); font-size: 15px; line-height: 1.7 }
+#p-plan .body{ min-width: 0; display: flex; flex-direction: column; gap: 16px }
+#p-plan .rows{ border-top: 2px solid var(--fg) }
+#p-plan .row{ display: grid; grid-template-columns: minmax(0, 190px) minmax(0, 1fr); gap: 4px 20px; padding: 14px 0; border-bottom: 1px solid var(--line) }
+#p-plan .row h3{ font: 900 18px/1.4 var(--display); overflow-wrap: anywhere }
+#p-plan .row .meta{ display: block; font: 400 13px/1.5 var(--body); color: var(--muted); margin-top: 2px }
+#p-plan .row .txt{ display: flex; flex-direction: column; gap: 5px; min-width: 0 }
+#p-plan .row .sub{ color: var(--muted); font-size: 15.5px }
+#p-plan .sub b{ font: 700 13px var(--body); color: var(--accent); margin-inline-end: 6px }
+#p-plan .picker{ background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 16px }
+#p-plan .fields{ display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px }
+#p-plan fieldset{ border: 0; padding: 0; margin: 0; min-width: 0 }
+#p-plan legend{ font: 700 14px var(--body); color: var(--muted); padding: 0; margin-bottom: 7px }
+#p-plan .seg{ display: flex; flex-wrap: wrap; gap: 5px }
+#p-plan .seg label{ cursor: pointer }
+#p-plan .seg input{ position: absolute; opacity: 0; pointer-events: none }
+#p-plan .seg span{ display: block; font: 500 14.5px/1.2 var(--body); border: 1px solid var(--line); border-radius: 7px; padding: 8px 12px }
+#p-plan .seg input:checked + span{ background: var(--accent); color: var(--accent-ink); border-color: var(--accent) }
+#p-plan .seg input:focus-visible + span{ outline: 2px solid var(--accent); outline-offset: 2px }
+#p-plan .go{ align-self: flex-start; font: 900 17px var(--display); background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 9px; padding: 10px 20px; cursor: pointer }
+#p-plan .go:hover{ filter: brightness(1.08) }
+#p-plan .picks{ display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden }
+#p-plan .pick{ background: var(--bg); padding: 14px; display: flex; flex-direction: column; gap: 5px; min-width: 0 }
+#p-plan .pick a{ font: 900 18px/1.3 var(--display) }
+#p-plan .pick .where{ font: 400 13px var(--body); color: var(--muted) }
+#p-plan .pick p{ font-size: 15px; color: var(--muted); line-height: 1.7 }
+#p-plan .checks{ display: flex; flex-direction: column; border-top: 2px solid var(--fg) }
+#p-plan .checks label{ display: flex; gap: 12px; align-items: flex-start; padding: 13px 0; border-bottom: 1px solid var(--line); cursor: pointer }
+#p-plan .checks input{ width: 20px; height: 20px; margin: 4px 0 0; accent-color: var(--accent); flex: none }
+#p-plan .checks b{ font-weight: 700 }
+#p-plan .checks input:checked + span{ color: var(--muted); text-decoration: line-through }
+#p-plan .prog{ font: 700 14px var(--body); color: var(--accent) }
+@media (max-width: 760px){#p-plan .band{ grid-template-columns: 1fr; gap: 12px; scroll-margin-top: 150px }
+#p-plan .row{ grid-template-columns: 1fr }}
+#p-guide .bar{top:calc(env(safe-area-inset-top,0px) + 52px)}
+#p-guide .rail{top:calc(env(safe-area-inset-top,0px) + 182px)}
+#p-guide .band{scroll-margin-top:182px}
+#p-plan .nav{top:calc(env(safe-area-inset-top,0px) + 52px)}
+#p-plan .band{scroll-margin-top:170px}
+@media (max-width:760px){#p-guide .band{scroll-margin-top:230px}#p-plan .band{scroll-margin-top:200px}}
+</style>
+<div dir="rtl" lang="ar">
+<div class="shell-nav"><b>اشتراكاتي</b>
+<div class="shell-tabs" role="tablist" id="shell-tabs">
+<button role="tab" data-p="home" aria-selected="true">الفاتورة</button>
+<button role="tab" data-p="calc" aria-selected="false">الحاسبة والتناوب</button>
+<button role="tab" data-p="guide" aria-selected="false">الدليل</button>
+<button role="tab" data-p="plan" aria-selected="false">خطة المشاهدة</button></div>
+<span class="chip-sum" id="chip-sum"></span>
+<button class="shell-btn" type="button" id="add-toggle" aria-expanded="false" aria-controls="addbox">＋ أضف خدمة</button></div>
+<div class="addbox" id="addbox" hidden><b>أضف خدمة</b>
+<div class="addchips" id="addchips"></div>
+<form id="addform"><input id="add-name" type="text" placeholder="اسم خدمة أخرى" aria-label="اسم الخدمة"><input id="add-price" type="number" min="0" step="1" placeholder="السعر الشهري" aria-label="السعر الشهري"><input id="add-split" type="number" min="1" max="20" step="1" placeholder="عدد الدافعين" aria-label="عدد من يدفعون معك، وأنت منهم"><label class="shell-note"><input type="checkbox" id="add-util"> ليست للمشاهدة (تخزين، أدوات)</label><button class="shell-btn" type="submit">أضف</button></form>
+<div class="bk"><button class="shell-btn" type="button" id="mail-add">استورد اشتراكاتي من بريدي</button> <button class="shell-btn" type="button" id="bk-copy">انسخ بياناتي</button> <button class="shell-btn" type="button" id="bk-load">استعد من النص</button><textarea id="bk-text" rows="2" dir="ltr" aria-label="نسخة البيانات" placeholder="الصق هنا نسخة بياناتك ثم اضغط استعد"></textarea></div>
+<span class="shell-note" id="addnote">الأسعار الأولية للخدمات الجاهزة تقريبية، فعدّلها لتطابق فواتيرك.</span></div>
+<div class="pn" id="p-home">
+
+<div class="page" dir="rtl" lang="ar">
+  <section class="hero">
+    <div class="pitch">
+      <h1>اشطب كل اشتراك لا تشاهده.</h1>
+      <p>اشتراكات تُخصم كل شهر وأنت لا تفتح بعضها. ضع علامة على أي اشتراك لترى الخطوة الأذكى بدل الدفع، وكم توفّر.</p>
+      <div class="actions">
+        <a class="btn main" href="#guide">افتح لوحة الاشتراكات</a>
+        <a class="btn" href="#plan">افتح خطة المشاهدة الأسبوعية</a>
+      </div>
+    </div>
+
+    <form class="receipt" id="lbill" aria-label="فاتورة الاشتراكات الشهرية">
+      <h2>فاتورة اشتراكاتي الشهرية</h2>
+      <p class="small">أسعار تقريبية بالريال. عدّل أي مبلغ ليطابق فاتورتك.</p>
+      <hr class="rule">
+      <ul class="items" id="items"></ul>
+      <hr class="rule">
+      <dl class="sums" aria-live="polite">
+        <dt>ما زلت تدفع شهرياً</dt><dd id="s-pay">0.00</dd>
+        <dt>توفّر شهرياً</dt><dd id="s-keep">0.00</dd>
+        <dt class="big">توفّر سنوياً</dt><dd class="big"><span id="s-year">0.00</span></dd>
+      </dl>
+      <button class="all" type="button" id="all">اشطب الكل</button>
+      <p class="thanks" id="thanks">تم شطب بندين كبداية.</p>
+    </form>
+  </section>
+
+  <nav class="doors" aria-label="الصفحتان">
+    <a class="door" href="#guide">
+      <h2>لوحة الاشتراكات</h2>
+      <p>لكل خدمة ميزاتها التي تستحق أن تستخدمها، ومتى تشترك ومتى تلغي. وقسم لإدارة المدفوعات كلها. ثبّت ما يفيدك ليصعد إلى الأعلى.</p>
+      <strong>افتح لوحة الاشتراكات</strong>
+    </a>
+    <a class="door" href="#plan">
+      <h2>خطة المشاهدة الأسبوعية</h2>
+      <p>ماذا تشاهد كل ليلة ومن أي خدمة، دورة الأسابيع الأربعة، قائمة ما قبل الإلغاء، وأداة تختار لك سهرة الليلة.</p>
+      <strong>افتح خطة المشاهدة الأسبوعية</strong>
+    </a>
+  </nav>
+
+  <section class="start">
+    <h2>ابدأ اليوم في ثلاث خطوات</h2>
+    <ol>
+      <li><b>اكتب تواريخ التجديد</b><p>افتح صفحة الاشتراكات في هاتفك وكشف بطاقتك، وسجّل لكل خدمة المبلغ وموعد الخصم القادم.</p></li>
+      <li><b>اختر خدمة أساسية وخدمة تدور</b><p>ابقَ على الخدمة التي تفتحها كل أسبوع، وبدّل الأخريات حسب المسلسل الذي تنتظره.</p></li>
+      <li><b>اتبع الخطة شهراً</b><p>شاهد من القائمة بحسب الجدول، ثم ألغِ الخدمة التي لم تفتحها وعُد إليها حين يصدر ما تريد.</p></li>
+    </ol>
+  </section>
+
+  <p class="fine">المبالغ تقريبية وليست عروضاً من أي شركة. الأسعار والباقات والمحتوى تختلف حسب بلدك وتتغير، فتحقق منها في صفحة كل خدمة. علاماتك ومبالغك محفوظة في هذا المتصفح فقط.</p>
+</div>
+
+</div>
+<div class="pn" id="p-calc" hidden><div class="wrap">
+  <div class="top"><div><h1>الحاسبة والتناوب</h1>
+  <p class="lead">اشطب أي اشتراك لترى التوفير، وقارن كم تدفع لكل ساعة مشاهدة، ثم وزّع الاشتراكات على شهور السنة بدل تركها مفتوحة طوال الوقت.</p></div></div>
+  <div class="tabs" role="tablist" id="ctabs">
+    <button role="tab" aria-selected="true" data-t="cbill">الأسعار والإلغاء</button>
+    <button role="tab" aria-selected="false" data-t="ccmp">كم تدفع للساعة</button>
+    <button role="tab" aria-selected="false" data-t="crot">خطة التناوب</button>
+  </div>
+  <section id="cbill" class="paper">
+    <div class="sheet-head"><span>فاتورة شهرية</span><span>الأرقام الأولية أمثلة تقريبية بالريال، عدّلها لتطابق فواتيرك</span></div>
+    <div id="crows"></div>
+    <h3 style="margin-top:6px">التجديدات القادمة</h3>
+    <div id="renewals" class="renlist"></div>
+    <div id="insight" class="insight"></div>
+    <div class="tot">
+      <div><small>تدفع شهرياً</small><b class="num" id="t-m">0</b></div>
+      <div><small>تدفع خلال 12 شهراً</small><b class="num" id="t-y">0</b></div>
+      <div class="save"><small>توفير سنوي بالمشطوب</small><b class="num" id="t-s">0</b></div>
+    </div>
+    <p class="note">اكتب يوم التجديد لكل خدمة لتصلك قائمة بالأقرب. روابط التذكير تفتح Google Calendar في تبويب جديد. لإضافة خدمة استخدم زر «أضف خدمة» في أعلى الصفحة. الإزالة تحتاج ضغطتين تأكيداً. إن كنت تتقاسم الاشتراك فاكتب السعر كاملاً وعدد الدافعين وأنت منهم، وكل المجاميع تحسب حصتك فقط.</p>
+  </section>
+  <section id="ccmp" class="paper hidden-tab">
+    <h2>كم تدفع لكل ساعة مشاهدة؟</h2>
+    <p class="note">اكتب ساعات مشاهدتك الفعلية لكل خدمة في الشهر الأخير. الأرقام الأولية أمثلة وليست أرقامك، والخدمات المضافة حديثاً تبدأ بصفر ساعة.</p>
+    <div id="chours"></div>
+    <div class="bars" id="cbars"></div>
+    <div class="scale">
+      <span><span class="pill p-good">ممتاز</span> حتى 3 ريال للساعة</span>
+      <span><span class="pill p-warn">مقبول</span> حتى 6</span>
+      <span><span class="pill p-bad">راجِعه</span> أكثر من 6</span>
+    </div>
+    <p id="verdict" style="margin:0;font-weight:500"></p>
+  </section>
+  <section id="crot" class="paper hidden-tab">
+    <h2>خطة التناوب</h2>
+    <p class="note">اضغط الأشهر التي تريد الاشتراك فيها. الأشهر غير المضغوطة لا تُدفع. اكتب تحت كل خدمة ما تريد مشاهدته قبل الإلغاء.</p>
+    <div class="btns">
+      <button class="btn" id="c-p-all">كل الأشهر للجميع</button>
+      <button class="btn" id="c-p-one">خدمة واحدة كل شهر</button>
+      <button class="btn" id="c-p-q">كل خدمة ثلاثة أشهر</button>
+    </div>
+    <div class="mgrid" id="cmgrid"></div>
+    <div class="tot">
+      <div><small>سنة كاملة بلا تناوب</small><b class="num" id="r-full">0</b></div>
+      <div><small>سنة بخطتك</small><b class="num" id="r-plan">0</b></div>
+      <div class="save"><small>الفرق</small><b class="num" id="r-save">0</b></div>
+    </div>
+    <p class="note">تحقق من سياسة كل خدمة قبل الإلغاء. بعضها يحتفظ بقوائمك وسجلك وبعضها لا يفعل، والعروض والأسعار تتغير.</p>
+  </section>
+</div>
+</div>
+<div class="pn" id="p-guide" hidden>
+
+<div class="wrap" dir="rtl" lang="ar">
+  <header>
+    <span class="eyebrow" id="g-eyebrow"></span>
+    <h1>لوحة الاشتراكات</h1>
+    <p class="lede">لكل خدمة تدفع لها ما يستحق أن تستخدمه فيها، ومتى تشترك ومتى تلغي. وقسم أخير لإدارة الخصومات كلها. ثبّت ما يفيدك ليصعد إلى الأعلى.</p>
+    <p class="lede"><a href="#plan">افتح خطة المشاهدة الأسبوعية</a> لجدول الأسبوع وأداة «ماذا أشاهد؟».</p>
+  </header>
+
+  <section class="setup" aria-labelledby="setup-h">
+    <h2 id="setup-h">اضبطها مرة واحدة</h2>
+    <ol class="steps">
+      <li><b>اجمع الاشتراكات في مكان واحد</b><span>افتح صفحة الاشتراكات في هاتفك وكشف بطاقتك، وسجّل لكل خدمة السعر وتاريخ الخصم.</span></li>
+      <li><b>أضف تنبيهاً قبل كل تجديد</b><span>تنبيه في التقويم قبل الخصم بيومين، فتقرر قبل أن تدفع لا بعد أن تدفع.</span></li>
+      <li><b>اجعل Stremio قائمتك الموحدة</b><span>اجمع فيه ما تريد مشاهدته من كل الخدمات لتعرف أين يعرض وأي خدمة تستحق هذا الشهر.</span></li>
+      <li><b>اختر خدمة أساسية وخدمة تدور</b><span>الأساسية تبقى طوال السنة، والبقية تدخل وتخرج حسب ما تريد مشاهدته.</span></li>
+      <li><b>راجع آخر كل شهر</b><span>اسأل عن كل خدمة: هل فتحتها هذا الشهر؟ إن لم تفعل فاشطبها.</span></li>
+    </ol>
+  </section>
+
+  <div class="bar">
+    <input id="q" type="search" placeholder="ابحث في اللوحة، جرّب «تنزيل» أو «إلغاء» أو «بطاقة»" aria-label="ابحث في اللوحة">
+    <nav class="chips" id="chips" aria-label="انتقل إلى خدمة"></nav>
+  </div>
+
+  <div id="bands"></div>
+
+  <p class="foot">الأسعار والباقات والمحتوى والميزات تختلف حسب البلد وتتغير بمرور الوقت، فتحقق منها في صفحة كل خدمة قبل الاشتراك أو الإلغاء. الروابط تفتح الصفحة الرئيسية لكل خدمة. ستريميو لا يقدّم محتوى بنفسه، فاستخدم الإضافات الرسمية وخدماتك المشترك بها فقط. التثبيتات محفوظة في هذا المتصفح فقط.</p>
+</div>
+
+</div>
+<div class="pn" id="p-plan" hidden>
+
+<div class="wrap" dir="rtl" lang="ar">
+  <header>
+    <span class="eyebrow">رفيق لوحة الاشتراكات</span>
+    <h1>خطة المشاهدة الأسبوعية</h1>
+    <p class="lede">أسبوع من المشاهدة موزّع على الخدمات التي تدفع لها، حتى لا يمرّ شهر وأنت تدفع لخدمة لم تفتحها. مبنية على الخدمات التي أضفتها في الداشبورد.</p>
+    <p class="note">أسماء المسلسلات أمثلة معروفة، وتوفرها يختلف حسب بلدك ويتغير. كل رابط يفتح بحثاً في JustWatch، وهو يُظهر أين يُعرض العنوان في بلدك الآن. <a href="#guide">افتح لوحة الاشتراكات</a> لميزات كل خدمة.</p>
+  </header>
+
+  <nav class="nav" aria-label="الأقسام">
+    <a href="#tonight">اختيار الليلة</a><a href="#week">جدول الأسبوع</a><a href="#month">دورة الشهر</a><a href="#cancel">قبل الإلغاء</a>
+  </nav>
+
+  <section class="band" id="tonight">
+    <div class="rail"><span class="lab">الزر</span><h2>ماذا أشاهد؟</h2><p>ثلاث إجابات تعطيك اقتراحاً من كل خدمة. اضغط مرة أخرى لمجموعة مختلفة.</p></div>
+    <div class="body">
+      <form class="picker" id="picker">
+        <div class="fields" id="fields"></div>
+        <button class="go" type="submit" id="go">اختر لي</button>
+        <div class="picks" id="picks" aria-live="polite"></div>
+      </form>
+    </div>
+  </section>
+
+  <section class="band" id="week">
+    <div class="rail"><span class="lab">سبع ليالٍ</span><h2>جدول الأسبوع</h2><p>كل ليلة لها خدمة. تظهر الخدمات كلها في الأسبوع، فلا يبقى اشتراك بلا استخدام.</p></div>
+    <div class="body"><div class="rows" id="wk"></div></div>
+  </section>
+
+  <section class="band" id="month">
+    <div class="rail"><span class="lab">أربعة أسابيع</span><h2>دورة الشهر</h2><p>بدل أن تفتح كل الخدمات كل أسبوع، ركّز كل أسبوع على خدمة، وتخلّص من قائمتها.</p></div>
+    <div class="body"><div class="rows" id="mo"></div></div>
+  </section>
+
+  <section class="band" id="cancel">
+    <div class="rail"><span class="lab">قبل أن تشطب</span><h2>قبل الإلغاء</h2><p>خمسة أسئلة لكل خدمة تفكر في إلغائها. علاماتك محفوظة في هذا المتصفح.</p><span class="prog" id="prog"></span></div>
+    <div class="body"><div class="checks" id="checks"></div><p class="note">عادةً يبقى الاشتراك فعالاً حتى نهاية الفترة المدفوعة، فلا حاجة للاستعجال في أول الشهر. تحقق من سياسة كل خدمة.</p></div>
+  </section>
+</div>
+
+</div></div>
+<script>
+(function(){
+"use strict";
+const MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const KEY='subs-dash-v2';
+const $=id=>document.getElementById(id);
+const E=encodeURIComponent;
+const jw=q=>"https://www.justwatch.com/sa/search?q="+E(q);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=n=>Math.round(n).toLocaleString('ar-SA-u-nu-latn');
+const fmt1=n=>(Math.round(n*10)/10).toLocaleString('ar-SA-u-nu-latn');
+const A=(t,u)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+const J=(q,t)=>A(t||`<bdi>${esc(q)}</bdi>`,jw(q));
+
+/* ================= الكتالوج ================= */
+const CAT=[
+{id:'netflix',name:'Netflix',price:39,hours:12,home:'https://www.netflix.com',type:'video',
+ swap:['شهر واحد حين يصدر موسم تنتظره ثم ألغِ','خطة أرخص بإعلانات إن توفرت في بلدك'],
+ blurb:'الأوسع اختياراً. تستحق الاشتراك حين يصدر ما تنتظره.',
+ idea:['حلقتان من مسلسلك الحالي. وإن لم يكن عندك مسلسل فجرّب','Wednesday',60],
+ picks:[['Nailed It!','منافسة خبز تفشل بطرافة. تناسب الكل.','L','sm','pg'],['Wednesday','تشويق مدرسي بروح سوداء ساخرة.','TL','ml','ag'],['Chef\'s Table','حلقات عن طهاة، هادئة وجميلة.','UC','m','ap'],['Our Planet','طبيعة بتصوير باهر.','UC','m','pg'],['Stranger Things','مغامرة وغموض وحنين للثمانينات.','T','l','ag'],['Black Mirror','قصص مستقلة عن التقنية، كل حلقة تحتمل نقاشاً.','CT','ml','ap']],
+ rows:[
+  ['قائمتي','قبل أي إلغاء','اضغط «قائمتي» على كل عنوان يلفت نظرك ليصبح لديك طابور مشاهدة جاهز.','قبل الإلغاء افتح القائمة وانهِ ما يستحق، فلا تدفع شهراً آخر لأنك لم تنتهِ.'],
+  ['التنزيل دون إنترنت','السفر والزحام','نزّل الحلقات على هاتفك قبل الرحلة أو في أيام الشبكة الضعيفة.','عدد الأجهزة والجودة المسموحة يتبعان خطتك، فراجعها قبل أن تعتمد عليه.'],
+  ['الملفات الشخصية','كل فرد له ملف','ملف لكل شخص يحفظ تقدمه ويفصل توصياته عن الآخرين.','أنشئ ملفاً للأطفال بتصنيف عمري، وملفاً لك وحدك حتى لا تختلط توصياتك.'],
+  ['قائمة الأكثر مشاهدة','حين لا تعرف ماذا تشاهد','قائمة الأكثر مشاهدة في بلدك نقطة بداية سريعة لليلة بلا خطة.','اختر منها عنواناً واحداً فقط، وإن لم يشدك بعد 20 دقيقة فاتركه.'],
+  ['اختيار الخطة','قبل التجديد','قارن خطتك الحالية بأرخص خطة تلبي حاجتك فعلاً: جودة، عدد شاشات، إعلانات.','تتفاوت الخطط المتاحة بين البلدان. إن لم تتوفر خطة أرخص عندك فالتناوب هو توفيرك.'],
+  ['الإلغاء','لا تخف من الخروج','الإلغاء يُبقي الخدمة إلى نهاية الفترة المدفوعة، ويمكنك العودة متى شئت.','عادةً تحتفظ الخدمة بملفاتك وقائمتك فترة بعد الإلغاء. تأكد من ذلك في صفحة المساعدة.']]},
+{id:'appletv',name:'Apple TV',price:25,hours:6,home:'https://tv.apple.com',type:'video',
+ swap:['انتظر اكتمال الموسم، شاهده دفعة واحدة في شهر ثم ألغِ'],
+ blurb:'أعمال أصلية فقط. اشترك لمسلسل بعينه ثم اخرج.',
+ idea:['حلقة واحدة من مسلسل تتابعه مثل','Severance',50],
+ picks:[['Ted Lasso','كوميديا دافئة عن مدرب كرة قدم متفائل.','LU','m','apg'],['Slow Horses','جواسيس فاشلون وتشويق بروح ساخرة.','TL','m','ap'],['Severance','غموض مكتبي مقلق يحتاج تركيزاً.','CT','m','ap'],['Shrinking','كوميديا عن معالج نفسي يكسر القواعد.','LU','m','ap'],['Foundation','خيال علمي ملحمي عن سقوط إمبراطورية.','C','ml','a']],
+ rows:[
+  ['اشترك لعمل محدد','نمط الاشتراك','الخدمة تقوم على إنتاجاتها الأصلية أكثر من مكتبة قديمة ضخمة، فاشترك حين يوجد ما تريده.','اجعلها خدمتك الدائرة. اشترك حين يصدر مسلسل يهمك.'],
+  ['شاهد الموسم دفعة واحدة','أرخص طريقة','انتظر اكتمال حلقات الموسم، ثم اشترك شهراً وشاهده كاملاً.','ضع موعد آخر حلقة في التقويم، ولا تشترك قبل اكتمال الموسم فتدفع شهراً إضافياً.'],
+  ['قائمة «التالي»','جمع ما تتابعه','تطبيق Apple TV يجمع ما تتابعه من خدمات مدعومة في قائمة واحدة على أجهزة Apple.','افتحه قبل أن تفتح أي خدمة لتعرف أين توقفت.'],
+  ['المشاركة العائلية','إن كنت ضمن عائلة Apple','يمكن مشاركة الاشتراك مع أفراد عائلتك المضافين إلى مجموعة المشاركة.','تحقق من الشروط في صفحة المساعدة. لا تدفع مرتين لشخصين في العائلة نفسها.'],
+  ['الأشهر المجانية','مع جهاز جديد','قد تحصل على فترة مجانية عند شراء جهاز Apple جديد، بحسب بلدك وتاريخ الشراء.','فعّلها قبل أن تدفع، واكتب في التقويم تاريخ انتهائها.'],
+  ['الإدارة من الهاتف','إلغاء سريع','الاشتراك عبر Apple يُدار من إعدادات الاشتراكات في هاتفك.','الإعدادات، ثم اسمك، ثم الاشتراكات. ألغِ من هناك دون الدخول إلى موقع.']]},
+{id:'prime',name:'Amazon Prime',price:16,hours:10,home:'https://www.primevideo.com',type:'video',
+ swap:['تحقق هل تدفع له مرتين ضمن عضويتك أو عرض شركة الجوال'],
+ blurb:'قد تدفع لشيء آخر معه. افهم ما تشمله عضويتك.',
+ idea:['حلقة أو حلقتان من مسلسل أكشن وتشويق مثل','Reacher',60],
+ picks:[['Reacher','أكشن مباشر وبسيط ومرضٍ.','T','m','ap'],['The Marvelous Mrs. Maisel','كوميديا سريعة عن الستينات.','LU','m','ap'],['Fallout','تشويق وسخرية في عالم ما بعد الكارثة.','TC','ml','ap'],['The Boys','أبطال خارقون بسخرية سوداء. ليس للعائلة.','TL','m','ap'],['Jack Ryan','تشويق استخباراتي متقن.','T','m','a']],
+ rows:[
+  ['ما الذي تشمله عضويتك','قبل أن تعتبره اشتراكاً مستقلاً','اشتراكك قد يشمل أكثر من الفيديو، كالتوصيل أو مزايا أخرى، بحسب بلدك.','راجع صفحة عضويتك. إن كنت تستفيد من الباقي فالفيديو مجاني عملياً.'],
+  ['الاستئجار والشراء','فيلم حديث واحد','أفلام حديثة تُستأجر مرة واحدة بدل اشتراك كامل في خدمة أخرى.','للفيلم الواحد الذي يهمك، الاستئجار أرخص من شهر اشتراك.'],
+  ['القنوات الإضافية','تُلغى منفصلة','يمكن إضافة قنوات داخل Prime بسعر شهري مستقل، وتُلغى منفصلة.','افتح صفحة اشتراكاتك وراجع ما أضفته ونسيته.'],
+  ['معلومات أثناء المشاهدة','X-Ray','تعرض أسماء الممثلين والموسيقى لحظة التوقف.','أوقف المشهد لتعرف من هذا الممثل بدل البحث على هاتفك.'],
+  ['التنزيل','سفر وطائرة','نزّل العناوين المتاحة للتنزيل قبل الرحلة.','ليست كل العناوين قابلة للتنزيل، فاختر قبل السفر لا في المطار.'],
+  ['عروض الجوال والبنك','قبل الدفع مباشرة','بعض شركات الاتصال والبنوك تضيف اشتراكاً ضمن باقتها.','تحقق من عروضك قبل التجديد، فقد تدفع مرتين دون أن تدري.']]},
+{id:'shahid',name:'شاهد',price:30,hours:8,home:'https://shahid.mbc.net',type:'video',
+ swap:['اشترك قبل موسم المسلسلات التي تتابعها بأسبوع، وألغِ بعده'],
+ blurb:'المحتوى العربي والخليجي. موسمه في رمضان.',
+ idea:['حلقة من مسلسل عربي أو خليجي تتابعه، أو برنامج ترفيهي.',null,45],
+ picks:[['مسلسل خليجي أو عربي تتابعه','افتح «متابعة المشاهدة» وأكمل حلقتك.','UC','m','ap'],['كوميديا عربية','ابحث في قسم الكوميديا عن سهرة خفيفة.','L','sm','apg'],['برامج الترفيه','حلقة خفيفة من برامج المسابقات والترفيه.','LU','sm','pg'],['مسلسل تشويق عربي','اختر من قسم الدراما والتشويق حلقتين متتاليتين.','T','ml','ap']],
+ rows:[
+  ['المسلسلات العربية','سبب الاشتراك','الخدمة العربية الأقوى لمن يتابع المسلسلات والبرامج بلهجته.','اجعل اشتراكك موسمياً بحسب المسلسلات التي تتابعها فعلاً.'],
+  ['موسم رمضان','الذروة','أغلب المحتوى الذي ينتظره الناس يعرض في رمضان.','اشترك قبل بدايته بأسبوع، وألغِ بعد انتهاء ما تتابعه، فلا تدفع شهوراً فارغة.'],
+  ['البث المباشر','حسب الباقة','بعض الباقات تتضمن قنوات مباشرة وبرامج وقت عرضها.','تحقق من الباقة التي تشمل ما تحتاجه قبل الدفع.'],
+  ['مستويات الاشتراك','قبل التجديد','تختلف الباقات في الجودة والإعلانات وعدد الأجهزة.','اختر الأدنى الذي يكفي شاشتك وعدد من يشاهد.'],
+  ['عروض شركات الاتصال','قبل الدفع مباشرة','كثير من عروض الجوال والبنوك تتضمن اشتراكاً.','افتح تطبيق شركتك وابحث عن «الترفيه» قبل أن تدفع مباشرة.'],
+  ['ملفات الأطفال','للعائلة','ملف مخصص للأطفال بمحتوى مناسب.','أنشئه فيحتفظ كل فرد بتقدمه ويبتعد الصغار عن المحتوى الخاطئ.']]},
+{id:'stremio',name:'Stremio',price:0,hours:5,home:'https://www.stremio.com',type:'tool',
+ swap:['مجاني. اجمع فيه قوائمك لتعرف أين تشاهد كل عنوان'],
+ blurb:'مجاني. يجمع قوائمك، ولا يقدّم محتوى بنفسه.',
+ idea:null,picks:null,
+ rows:[
+  ['ما هو','قبل أن تثبّت شيئاً','تطبيق مجاني يجمع ما تريد مشاهدته في مكان واحد. المحتوى الذي يظهر يأتي من الإضافات التي تثبّتها.','اعتبره قائمتك الموحدة لا مصدراً للأفلام.'],
+  ['الإضافات الرسمية فقط','الأمان والقانون','ثبّت إضافات من جهات مرخصة أو لخدمات تشترك بها.','تجنّب أي إضافة تعرض أفلاماً ومسلسلات مدفوعة مجاناً: هي غالباً غير قانونية وقد تعرّض جهازك للخطر.'],
+  ['المكتبة وقائمة المشاهدة','كل شيء في مكان واحد','احفظ العناوين في مكتبتك وتنقل بها بين أجهزتك.','كلما سمعت بعنوان أضفه فوراً، وراجع القائمة في آخر الأسبوع.'],
+  ['ربط Trakt','تتبع ما شاهدت','يمكنك ربط حسابك بخدمة Trakt لتتبع المشاهدات وقوائمك.','اربطه لتعرف كم شاهدت فعلاً من كل خدمة قبل أن تقرر الإلغاء.'],
+  ['قرر قبل أن تدفع','قائمة الدور','ضع ما تريد مشاهدته من كل الخدمات في قائمة واحدة.','في أول الشهر اختر الخدمة التي فيها أكثر عناوين قائمتك، واشترك فيها وحدها.']]},
+/* ---- خدمات إضافية ---- */
+{id:'disney',name:'Disney+',price:35,hours:0,home:'https://www.disneyplus.com',type:'video',
+ swap:['اشترك حين يصدر مسلسل من Marvel أو Star Wars تنتظره، ثم ألغِ'],
+ blurb:'للعائلة والأطفال، وسلاسل Marvel وStar Wars وPixar.',
+ idea:['حلقة من سلسلة تتابعها، أو فيلم عائلي من مكتبة Disney وPixar.',null,60],
+ picks:[['Bluey','مسلسل أطفال قصير ولطيف يحبه الكبار أيضاً.','LU','s','pg'],['The Mandalorian','مغامرة فضائية بحلقات قصيرة.','T','m','ag'],['Moana','فيلم موسيقي عائلي.','U','l','pg']],
+ rows:[
+  ['ملفات الأطفال','للعائلة','ملف بتصنيف عمري يحصر المشاهدة بما يناسب كل طفل.','أنشئ ملفاً لكل طفل، فيحتفظ بتقدمه ولا يصل إلى ما لا يناسبه.'],
+  ['التصفح بالعلامة','حين تعرف ما تريد','تصفّح حسب Marvel أو Star Wars أو Pixar بدل التمرير في الرئيسية.','ابدأ بالعلامة التي تتابعها ورتّب عناوينها في قائمتك.'],
+  ['اشترك لموسم','النمط الأرخص','السلاسل تصدر على مواسم قصيرة، فلا حاجة لدفع شهور فارغة.','اشترك حين تصدر حلقاتها، وشاهدها، ثم ألغِ حتى الموسم التالي.'],
+  ['التنزيل','للسفر','نزّل ما يلزم لأطفالك قبل الرحلة على الهاتف أو اللوحي.','ليست كل الخطط متاحة التنزيل في كل بلد، فتحقق من خطتك.'],
+  ['الباقات','قبل التجديد','تختلف الباقات في الإعلانات والجودة وعدد الأجهزة.','اختر الأدنى الذي يكفي عائلتك.'],
+  ['العروض المجمعة','قبل الدفع','قد يأتي الاشتراك ضمن باقة جوال أو بنك أو حزمة خدمات.','تحقق من عروضك قبل أن تدفع مباشرة.']]},
+{id:'osn',name:'OSN+',price:30,hours:0,home:'https://osnplus.com',type:'video',
+ swap:['اشترك لمسلسل عالمي مترجم بعينه، وألغِ بعد إنهائه'],
+ blurb:'مسلسلات وأفلام عالمية مترجمة إلى جانب المحتوى العربي.',
+ idea:['حلقة من مسلسل عالمي مترجم تتابعه.',null,60],
+ picks:null,
+ rows:[
+  ['الكتالوج','قبل الاشتراك','تحقق من توفر ما تريد في بلدك قبل الدفع، فالمكتبات تختلف من بلد إلى آخر.','ابحث عن العنوان الذي يهمك في JustWatch أولاً.'],
+  ['شاهد المسلسل كاملاً','أرخص طريقة','اشترك حين يكتمل موسم تريده وشاهده دفعة واحدة.','ضع موعد آخر حلقة في التقويم ولا تدفع قبله.'],
+  ['التنزيل','للسفر','نزّل الحلقات قبل رحلتك.','راجع عدد الأجهزة والجودة في خطتك.'],
+  ['الباقات','قبل التجديد','تختلف الباقات في الجودة والأجهزة.','اختر الأدنى الذي يكفيك.'],
+  ['عروض الاتصال والبنوك','قبل الدفع','قد تتضمن بعض الباقات اشتراكاً مجانياً أو مخفضاً.','افتح تطبيق شركتك وبنكك وابحث عن «الترفيه».']]},
+{id:'ytpremium',name:'YouTube Premium',price:24,hours:0,home:'https://www.youtube.com/premium',type:'video',
+ swap:['إن كنت تستخدم YouTube Music فألغِ منصة الموسيقى الأخرى بدل الدفع للاثنتين'],
+ blurb:'يوتيوب بلا إعلانات، ويشمل YouTube Music.',
+ idea:['قائمة «المشاهدة لاحقاً» بلا إعلانات، ثم موسيقى في الخلفية.',null,40],
+ picks:null,
+ rows:[
+  ['بلا إعلانات','أكثر ما يستخدمه الناس','فيديوهات يوتيوب كلها بلا إعلانات.','إن كنت تشاهد يوتيوب يومياً فهو أعلى استفادة لكل ريال.'],
+  ['التشغيل في الخلفية','الاستماع والمشي','يستمر الصوت والشاشة مغلقة.','مفيد للبودكاست والمحاضرات الطويلة.'],
+  ['التنزيل','للسفر','نزّل الفيديوهات والموسيقى للاستماع دون إنترنت.','نزّل قوائمك قبل الرحلة.'],
+  ['YouTube Music','يغني عن اشتراك موسيقي ثان','الاشتراك يشمل تطبيق الموسيقى.','لا تدفع لمنصتين موسيقيتين. اختر واحدة.'],
+  ['الباقات العائلية والطلابية','قبل أن تدفع بالسعر الكامل','توجد خطط عائلية وطلابية في بعض البلدان.','تحقق مما يتوفر عندك وشارك التكلفة مع عائلتك إن سمحت الشروط.']]},
+{id:'starzplay',name:'STARZPLAY',price:25,hours:0,home:'https://starzplay.com',type:'video',
+ swap:['اشترك لموسم أو فيلم تريده، وألغِ بعده'],
+ blurb:'أفلام ومسلسلات عالمية. مناسبة للتناوب.',
+ idea:['فيلم أو حلقتان من قائمتك.',null,60],
+ picks:null,
+ rows:[
+  ['اشترك لعنوان','النمط الأرخص','اشترك حين يوجد عمل محدد تريده.','أضفه إلى قائمتك أولاً، وإن لم يكن لديك عنوان فلا تشترك.'],
+  ['تحقق من الكتالوج','قبل الدفع','تتغير المكتبة بين البلدان وبمرور الوقت.','ابحث عن عناوينك في JustWatch قبل التجديد.'],
+  ['عروض الاتصال','قبل الدفع','قد يأتي الاشتراك ضمن باقات الجوال.','تحقق من عروضك قبل أن تدفع مباشرة.'],
+  ['التنزيل','للسفر','نزّل ما تحتاجه قبل الرحلة.','راجع قيود الأجهزة في خطتك.']]},
+{id:'viu',name:'Viu',price:15,hours:0,home:'https://www.viu.com',type:'video',
+ swap:['استخدم الخطة المجانية بإعلانات إن توفرت في بلدك قبل أن تدفع'],
+ blurb:'مسلسلات آسيوية مترجمة. قد تتوفر خطة مجانية بإعلانات.',
+ idea:['حلقتان من مسلسل آسيوي تتابعه.',null,45],
+ picks:null,
+ rows:[
+  ['الخطة المجانية','قبل أن تدفع','تتوفر في بعض الأسواق خطة مجانية بإعلانات.','جرّبها أولاً، وادفع فقط إن أزعجتك الإعلانات فعلاً.'],
+  ['المسلسلات الآسيوية','سبب الاشتراك','المسلسلات الكورية وغيرها مترجمة إلى العربية.','تابع مسلسلاً واحداً حتى نهايته ثم قرر.'],
+  ['حلقات جديدة أسبوعياً','النمط','بعض المسلسلات تُعرض حلقاتها تباعاً.','اشترك حين تتراكم الحلقات وشاهدها دفعة.'],
+  ['الباقات','قبل التجديد','قارن بين الباقات في الجودة والأجهزة.','اختر الأدنى الذي يكفيك.']]},
+{id:'crunchyroll',name:'Crunchyroll',price:25,hours:0,home:'https://www.crunchyroll.com',type:'video',
+ swap:['اشترك في موسم الأنمي الذي تتابعه فقط، وألغِ بعده'],
+ blurb:'الأنمي. اشترك بحسب موسم ما تتابعه.',
+ idea:['حلقتان من أنمي الموسم الحالي.',null,40],
+ picks:null,
+ rows:[
+  ['حلقات الموسم الحالي','سبب الاشتراك','تُعرض حلقات الأنمي الجديدة بعد صدورها بفترة قصيرة في كثير من الأحيان.','اختر ثلاثة أعمال فقط تتابعها هذا الموسم.'],
+  ['المكتبة القديمة','للحاق بما فاتك','يمكنك مشاهدة مسلسلات كاملة سابقة.','اشترك شهراً لتنهي مسلسلاً قديماً ثم ألغِ.'],
+  ['التنزيل','للسفر','نزّل الحلقات قبل الرحلة.','راجع ما تتيحه خطتك.'],
+  ['قائمة المتابعة','تنظيم','أضف ما تتابعه لتصلك حلقاته الجديدة.','احذف ما لم تعد تتابعه آخر كل موسم.']]},
+{id:'hbomax',name:'HBO Max',price:35,hours:0,home:'https://www.hbomax.com',type:'video',
+ swap:['اشترك لموسم مسلسل تنتظره، شاهده كاملاً ثم ألغِ'],
+ blurb:'مسلسلات وأفلام HBO وWarner. تحقق من توفرها في بلدك.',
+ idea:['حلقة من مسلسل تتابعه، أو فيلم من قائمتك.',null,60],picks:null,
+ rows:[
+  ['اشترك لمسلسل','النمط الأرخص','مسلسلاتها الكبرى تصدر على مواسم، فاشترك حين يكتمل ما تريده.','ضع تاريخ آخر حلقة في التقويم ولا تدفع قبله.'],
+  ['تحقق من التوفر','قبل الدفع','تتفاوت توفر الخدمة ومكتبتها بين الدول.','ابحث عن عنوانك في JustWatch أولاً.'],
+  ['الباقات','قبل التجديد','قد تختلف الباقات في الإعلانات والجودة وعدد الأجهزة.','اختر الأدنى الذي يكفيك.'],
+  ['العروض المجمعة','قبل الدفع','قد تأتي ضمن باقة جوال أو حزمة خدمات.','تحقق من عروضك قبل أن تدفع مباشرة.']]},
+{id:'paramount',name:'Paramount+',price:30,hours:0,home:'https://www.paramountplus.com',type:'video',
+ swap:['اشترك حين يصدر ما تريد، وألغِ بعد إنهائه'],
+ blurb:'أفلام ومسلسلات Paramount. تحقق من توفرها في بلدك.',
+ idea:['حلقة أو فيلم من قائمتك.',null,60],picks:null,
+ rows:[
+  ['تحقق من التوفر','قبل الدفع','تتفاوت توفر الخدمة ومكتبتها بين الدول.','ابحث عن عنوانك في JustWatch أولاً.'],
+  ['اشترك لعنوان','النمط الأرخص','اشترك حين يوجد عمل محدد تريده.','اكتبه في قائمتك أولاً، وإن لم تجد عناوين فلا تشترك.'],
+  ['الباقات','قبل التجديد','تختلف الباقات في الإعلانات والجودة.','اختر الأدنى الذي يكفيك.'],
+  ['العروض المجمعة','قبل الدفع','قد تأتي ضمن باقات الاتصال أو الحزم.','افتح تطبيق شركتك وابحث عن «الترفيه».']]},
+{id:'watchit',name:'WATCH iT',price:20,hours:0,home:'https://www.watchit.com',type:'video',
+ swap:['اشترك لموسم المسلسلات المصرية التي تتابعها، وألغِ بعده'],
+ blurb:'مسلسلات مصرية وعربية. تحقق من باقتك وتوفرها.',
+ idea:['حلقة من مسلسل مصري تتابعه.',null,45],picks:null,
+ rows:[
+  ['المسلسلات المصرية','سبب الاشتراك','مكتبة للدراما المصرية والعربية.','اجعله موسمياً بحسب ما تتابعه فعلاً.'],
+  ['موسم رمضان','الذروة','معظم المسلسلات التي ينتظرها الناس تعرض في رمضان.','اشترك قبل بدايته بأسبوع، وألغِ بعد انتهاء ما تتابعه.'],
+  ['الباقات','قبل التجديد','تختلف الباقات بحسب البلد.','اختر الأدنى الذي يكفيك.'],
+  ['عروض الاتصال','قبل الدفع','قد تتضمن باقات الجوال اشتراكاً.','تحقق من عروضك قبل الدفع.']]},
+{id:'sports',name:'الرياضة',price:60,hours:0,home:'',type:'video',
+ swap:['اشترك في موسم الدوري أو البطولة التي تتابعها فقط، وألغِ بعدها'],
+ blurb:'beIN وSTC TV وغيرها. الاشتراك فيها يتبع المواسم.',
+ idea:['مباراة تتابعها، أو ملخص الجولة.',null,90],
+ picks:null,
+ rows:[
+  ['اشترك بالموسم','النمط الأرخص','الدوريات والبطولات تمتد أشهراً وتتوقف شهوراً.','اشترك في بدايتها وألغِ بعد نهايتها أو انتهاء ما تتابعه.'],
+  ['تحقق من حقوق البث','قبل الدفع','تختلف حقوق بث كل بطولة بين البلدان والمنصات.','تأكد أن البطولة التي تريدها داخل الباقة قبل الدفع.'],
+  ['المباراة الواحدة','حين لا تتابع كثيراً','إن كنت تتابع فريقاً واحداً أو مباريات قليلة فاحسب التكلفة لكل مباراة.','قارن سعر الاشتراك بعدد المباريات التي شاهدتها فعلاً.'],
+  ['الملخصات','إن لم يهمك المباشر','تتوفر ملخصات المباريات على القنوات الرسمية للأندية والبطولات في يوتيوب.','قد تغنيك عن اشتراك كامل إن كان المباشر غير ضروري.'],
+  ['الباقة السنوية أم الشهرية','إن عرضتها الخدمة','السنوية قد تكون أرخص إن كنت تتابع الموسم كله.','للمتابع المنتظم فقط. وإلا فالشهري أسلم.']]}
+];
+const CATBY={};CAT.forEach(c=>CATBY[c.id]=c);
+const DEFAULT_IDS=['netflix','appletv','prime','shahid','stremio'];
+const GENERIC_ROWS=[
+ ['اكتب ما تريد مشاهدته','قبل الدفع','ضع في قائمتك العناوين التي تريدها من هذه الخدمة.','إن لم تجد أكثر من عنوانين فلا تشترك هذا الشهر.'],
+ ['سجّل يوم الخصم','كل شهر','أضف تاريخ التجديد إلى التقويم مع تنبيه قبله بيومين.','حين يصلك التنبيه اسأل: هل فتحتها هذا الشهر؟'],
+ ['تحقق من العروض المجمعة','قبل الدفع','قد تكون الخدمة ضمن باقة جوال أو بنك أو عضوية أخرى.','افتح تطبيق شركتك وبنكك وابحث عن «الترفيه».'],
+ ['اشترك بالتناوب','التوفير الأكبر','اشترك في الأشهر التي تحتاجها فقط.','استخدم تبويب «الحاسبة والتناوب» لتخطط أشهرها.']];
+const UTIL_ROWS=[
+ ['راجع استخدامك','قبل التجديد','افتح إعدادات الخدمة وانظر كم تستخدم فعلاً من المساحة أو المزايا.','إن كنت تستخدم أقل من خطة أصغر فانزل إليها.'],
+ ['انقل بياناتك قبل الإلغاء','مهم','إلغاء خدمة تخزين قد يوقف النسخ الاحتياطي ويعرّض الملفات الزائدة للحذف بعد مهلة.','نزّل ملفاتك وتأكد منها أولاً، ثم ألغِ.'],
+ ['المشاركة العائلية','توزيع التكلفة','بعض الخطط تسمح بالمشاركة مع العائلة.','إن شاركتها فاكتب عدد الدافعين في تبويب «الحاسبة والتناوب» لترى حصتك.']];
+const PAY_ROWS=[
+ ['صفحة الاشتراكات في الهاتف','كل ما يُجدَّد عبر المتجر','iPhone: الإعدادات، اسمك، الاشتراكات. Android: متجر Google Play، الاشتراكات.','افتحها أول كل شهر، وألغِ ما لا تريد من مكان واحد.'],
+ ['كشف البطاقة','الأخير والأوضح','كشف البطاقة يُظهر كل خصم، بما فيها الاشتراكات التي نسيتها.','ابحث عن مبالغ صغيرة تتكرر. كثيراً ما تكون اشتراكاً لم تعد تستخدمه.'],
+ ['تنبيه التجديد','قبل الخصم بيومين','أضف تنبيهاً في التقويم قبل كل تجديد.','حين يصلك التنبيه اسأل: هل فتحتها هذا الشهر؟'],
+ ['التجربة المجانية','يوم البدء','التجربة المجانية تتحول غالباً إلى اشتراك مدفوع تلقائياً.','اضبط تنبيه الإلغاء في اليوم نفسه الذي تبدأ فيه.'],
+ ['الدفع السنوي أم الشهري','إن عرضته الخدمة','السنوي قد يكون أرخص إن كنت متأكداً أنك باقٍ طوال السنة.','للخدمة الأساسية فقط. وللخدمات الدائرة ابقَ على الشهري.'],
+ ['بطاقة افتراضية','إن وفّرها بنكك','بعض البنوك تقدم بطاقة افتراضية بحد إنفاق أو بتاريخ انتهاء قصير.','تمنع خصماً بعد انتهاء التجربة. تحقق مما يتيحه بنكك.']];
+
+/* ================= الحالة ================= */
+function mk(c){const all=[];for(let i=0;i<12;i++)all.push(true);
+ return {key:c.id,cat:c.id,name:c.name,price:c.price,hours:c.hours,off:false,months:all,note:'',renew:0}}
+let S=DEFAULT_IDS.map(id=>mk(CATBY[id]));
+S.forEach(s=>{if(s.key==='appletv'||s.key==='shahid')s.off=true});
+let touched=false,hist={},bank=0;
+const num=(v,lo,hi)=>{v=+v;return isFinite(v)?Math.min(hi,Math.max(lo,v)):lo};
+const isDay=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d);
+/* كل بيانات محفوظة أو ملصوقة تمر من هنا قبل استخدامها */
+function clean(list){
+ const seen=new Set(),out=[];
+ list.forEach(s=>{
+  if(!s||typeof s.name!=='string'||!/^[A-Za-z0-9_-]{1,40}$/.test(s.key)||seen.has(s.key))return;
+  seen.add(s.key);
+  const m=Array.isArray(s.months)?s.months:[],o={key:s.key,cat:CATBY[s.cat]?s.cat:'',name:s.name.slice(0,60),price:num(s.price,0,1e5),hours:num(s.hours,0,744),
+   split:Math.round(num(s.split||1,1,20)),off:!!s.off,months:MONTHS.map((_,i)=>i<m.length?!!m[i]:true),note:String(s.note||'').slice(0,2000),renew:Math.round(num(s.renew,0,31)),
+   util:!!s.util,
+   from:isDay(s.from)?s.from:''};
+  if(s.off&&num(s.offAt,0,Date.now()))o.offAt=num(s.offAt,0,Date.now());
+  out.push(o)});
+ return out;
+}
+function cleanHist(h){const o={};if(h&&typeof h==='object')Object.keys(h).forEach(k=>{if(/^\d{4}-\d\d$/.test(k))o[k]=num(h[k],0,1e6)});return o}
+try{const sv=JSON.parse(localStorage.getItem(KEY)||'null');if(sv&&Array.isArray(sv.svcs)&&(sv.svcs.length||sv.touched)){S=clean(sv.svcs);touched=!!sv.touched;hist=cleanHist(sv.hist);bank=num(sv.bank,0,1e6)}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({svcs:S,touched:touched,hist:hist,bank:bank}))}catch(e){}}
+const cat=s=>CATBY[s.cat]||null;
+const isTool=s=>!!(s.util||(cat(s)&&cat(s).type==='tool'));
+/* التقسيم والتجربة: price هو السعر الكامل، share حصتك، due ما تدفعه الآن */
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate())};
+const dayOf=k=>{const p=k.split('-');return new Date(+p[0],p[1]-1,+p[2])};
+const trial=s=>!!s.from&&s.from>today();
+const share=s=>s.price/(s.split||1);
+const due=s=>trial(s)?0:share(s);
+const year=s=>{if(!trial(s))return share(s)*12;const a=new Date(),b=dayOf(s.from);let m=(b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth();if(b.getDate()>=a.getDate());else m--;return share(s)*Math.max(0,12-m)};
+const money=n=>fmt1(n)+' ر.س';
+const splitNote=s=>s.split>1&&s.price?'حصتك '+money(share(s))+' من '+money(s.price)+'، مقسومة على '+s.split:'';
+const inDays=n=>n===0?'اليوم':n===1?'غداً':n===2?'بعد يومين':'بعد '+n+(n<=10?' أيام':' يوماً');
+function setOff(s,v){
+ if(s.off===v)return;
+ if(!v){bank+=saved(s);delete s.offAt}else s.offAt=Date.now();
+ s.off=v;
+}
+const saved=s=>s.off&&s.offAt?due(s)*Math.max(0,(Date.now()-s.offAt)/864e5/30.4):0;
+const home=s=>(cat(s)&&cat(s).home)||'';
+function verdict(s){
+ if(s.price===0)return ['مجاني','p-free',null];
+ if(trial(s))return ['تجربة مجانية','p-good',null];
+ if(isTool(s))return ['ليست للمشاهدة','p-free',null];
+ if(!s.hours)return ['اكتب ساعاتك','p-free',null];
+ const c=share(s)/s.hours;
+ return c<=3?['ممتاز','p-good',c]:c<=6?['مقبول','p-warn',c]:['راجِعه','p-bad',c];
+}
+
+/* ================= الهبوط ================= */
+function swapText(s){const c=cat(s);return c&&c.swap?c.swap.map(esc).join(' · '):'اشترك في الأشهر التي تحتاجها فقط، وألغِ بعد انتهاء ما تتابعه'}
+function renderHome(){
+ const ul=$('items');ul.innerHTML='';
+ S.forEach(s=>{
+  const li=document.createElement('li');li.className='item';li.id='hrow-'+s.key;
+  li.innerHTML=`<label><input type="checkbox" id="hx-${s.key}"><span class="nm"><bdi>${esc(s.name)}</bdi></span></label>
+   <input class="amt" type="number" id="hp-${s.key}" min="0" step="0.01" inputmode="decimal" aria-label="${esc(s.name)}، السعر الشهري">
+   <p class="ren" id="hsp-${s.key}"></p>
+   <p class="ren" id="hren-${s.key}"></p>
+   <p class="swap"><span>الخطوة الأذكى: ${swapText(s)}</span></p>`;
+  ul.append(li);
+  const box=li.querySelector('#hx-'+s.key),amt=li.querySelector('#hp-'+s.key);
+  box.checked=s.off;amt.value=Number(s.price).toFixed(2);
+  box.addEventListener('change',()=>{setOff(s,box.checked);touched=true;save();upd()});
+  amt.addEventListener('input',()=>{s.price=Math.max(0,parseFloat(amt.value)||0);touched=true;save();const o=$('cp-'+s.key);if(o)o.value=s.price;upd()});
+ });
+}
+$('all').addEventListener('click',()=>{const all=S.every(s=>s.off);S.forEach(s=>setOff(s,!all));touched=true;save();upd()});
+$('lbill').addEventListener('submit',e=>e.preventDefault());
+
+/* ================= الحاسبة ================= */
+function renderCalc(){
+ const rows=$('crows');rows.innerHTML='';
+ S.forEach(s=>{
+  const r=document.createElement('div');r.className='row';r.id='crow-'+s.key;
+  r.innerHTML=`<button class="chk" type="button" id="chk-${s.key}" aria-label="اشطب ${esc(s.name)}"></button>
+   <div class="name"><bdi>${esc(s.name)}</bdi><div class="sub" id="sub-${s.key}"></div></div>
+   <div class="price num" id="pr-${s.key}"></div>
+   <div class="fields"><label class="f" for="cp-${s.key}">السعر الشهري <input type="number" min="0" step="1" id="cp-${s.key}" value="${s.price}"> ريال</label>
+   <label class="f" for="cs-${s.key}">نقسمها على <input type="number" min="1" max="20" step="1" id="cs-${s.key}" value="${s.split||1}"> أشخاص</label>
+   <label class="f" for="cr-${s.key}">يوم التجديد <input type="number" min="1" max="31" step="1" id="cr-${s.key}" value="${s.renew||''}" placeholder="—"></label>
+   ${s.from?`<label class="f" for="cf-${s.key}">يبدأ الدفع <input type="date" id="cf-${s.key}" value="${s.from}" style="font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)"></label>`:''}
+   ${cat(s)&&cat(s).type==='tool'?'':`<label class="f" for="cu-${s.key}"><input type="checkbox" id="cu-${s.key}"${s.util?'':' checked'}> خدمة مشاهدة</label>`}
+   <button class="btn" type="button" id="rm-${s.key}">إزالة</button></div>`;
+  rows.append(r);
+  r.querySelector('.chk').onclick=()=>{setOff(s,!s.off);touched=true;save();upd()};
+  r.querySelector('#cp-'+s.key).oninput=e=>{s.price=Math.max(0,+e.target.value||0);touched=true;save();const o=$('hp-'+s.key);if(o)o.value=Number(s.price).toFixed(2);upd()};
+  r.querySelector('#cr-'+s.key).oninput=e=>{const v=Math.round(+e.target.value||0);s.renew=v>=1&&v<=31?v:0;touched=true;save();upd()};
+  const sp=r.querySelector('#cs-'+s.key);
+  sp.oninput=()=>{s.split=Math.round(num(sp.value||1,1,20));touched=true;save();upd()};
+  sp.onchange=()=>{sp.value=s.split};
+  const cf=r.querySelector('#cf-'+s.key);if(cf)cf.onchange=()=>{s.from=isDay(cf.value)?cf.value:'';touched=true;save();upd()};
+  const cu=r.querySelector('#cu-'+s.key);if(cu)cu.onchange=()=>{s.util=!cu.checked;touched=true;save();refreshAll()};
+  let armed=false;const rm=r.querySelector('#rm-'+s.key);
+  rm.onclick=()=>{if(!armed){armed=true;rm.textContent='تأكيد الإزالة';setTimeout(()=>{armed=false;rm.textContent='إزالة'},3000);return}removeService(s.key)};
+ });
+ const hours=$('chours');hours.innerHTML='';hours.style.cssText='display:flex;gap:12px;flex-wrap:wrap';
+ const bars=$('cbars');bars.innerHTML='';
+ S.filter(s=>!isTool(s)).forEach(s=>{
+  const l=document.createElement('label');l.className='f';l.htmlFor='ch-'+s.key;
+  l.innerHTML=`<bdi>${esc(s.name)}</bdi> <input type="number" min="0" step="1" id="ch-${s.key}" value="${s.hours}"> ساعة`;
+  hours.append(l);
+  l.querySelector('input').oninput=e=>{s.hours=Math.max(0,+e.target.value||0);touched=true;save();upd()};
+  const b=document.createElement('div');b.className='bar';
+  b.innerHTML=`<span><bdi>${esc(s.name)}</bdi></span><div class="track"><div class="fill" id="f-${s.key}"></div></div><span class="num" id="v-${s.key}"></span>`;
+  bars.append(b);
+ });
+ const mg=$('cmgrid');mg.innerHTML='';
+ S.forEach(s=>{
+  const m=document.createElement('div');m.className='mrow';
+  let h=`<div class="mhead"><h3><bdi>${esc(s.name)}</bdi></h3><span class="sub num" id="mc-${s.key}"></span></div><div class="months">`;
+  MONTHS.forEach((n,k)=>{h+=`<button class="m" type="button" id="m-${s.key}-${k}" aria-pressed="true">${n}</button>`});
+  h+=`</div><label class="f" for="nt-${s.key}">شاهد قبل الإلغاء</label><textarea id="nt-${s.key}" placeholder="مثال: أكمل الموسم، شاهد فيلماً محفوظاً"></textarea>`;
+  m.innerHTML=h;mg.append(m);
+  MONTHS.forEach((n,k)=>{$('m-'+s.key+'-'+k).onclick=()=>{s.months[k]=!s.months[k];touched=true;save();upd()}});
+  const t=$('nt-'+s.key);t.value=s.note||'';t.oninput=()=>{s.note=t.value;save()};
+ });
+}
+/* التناوب لخدمات المشاهدة فقط. التخزين والأدوات تبقى طوال السنة */
+function setPlan(fn){const v=S.filter(s=>!isTool(s)),n=v.length;S.forEach(s=>{const i=v.indexOf(s);s.months=MONTHS.map((_,k)=>i<0||fn(i,k,n))});touched=true;save();upd()}
+$('c-p-all').onclick=()=>setPlan(()=>true);
+$('c-p-one').onclick=()=>setPlan((i,k,n)=>k%n===i);
+$('c-p-q').onclick=()=>setPlan((i,k,n)=>Math.floor(k/3)%n===i);
+document.querySelectorAll('#ctabs button').forEach(b=>{b.onclick=()=>{
+ document.querySelectorAll('#ctabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+ ['cbill','ccmp','crot'].forEach(t=>$(t).classList.toggle('hidden-tab',t!==b.dataset.t))}});
+
+
+function nextRenew(s){
+ const day=s.renew,now=new Date(),t=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+ if(trial(s)){const f=dayOf(s.from);return {date:f,days:Math.round((f-t)/864e5)}}
+ const at=(y,m)=>new Date(y,m,Math.min(day,new Date(y,m+1,0).getDate()));
+ let d=at(t.getFullYear(),t.getMonth());
+ if(d<t){const m=t.getMonth()+1;d=at(t.getFullYear()+(m>11?1:0),m%12)}
+ return {date:d,days:Math.round((d-t)/864e5)};
+}
+const two=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+two(d.getMonth()+1)+two(d.getDate());
+/* تذكير قبل يومين. لا يتجاوز يوم 28 حتى لا يسقط من الأشهر القصيرة، ولا يبدأ في الماضي */
+function calLink(s,d){
+ const n=new Date(),t0=new Date(n.getFullYear(),n.getMonth(),n.getDate());
+ let r=new Date(d.getFullYear(),d.getMonth(),d.getDate()-2);
+ if(r.getDate()>28)r.setDate(28);
+ const md=r.getDate();
+ while(r<t0)r=new Date(r.getFullYear(),r.getMonth()+1,md);
+ const e=new Date(r.getFullYear(),r.getMonth(),r.getDate()+1);
+ return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+E('تجديد '+s.name+' قريباً')+'&dates='+ymd(r)+'/'+ymd(e)+'&details='+E('قرر قبل الخصم: هل استخدمتها هذا الشهر؟')+'&recur='+E('RRULE:FREQ=MONTHLY;BYMONTHDAY='+md);
+}
+const renews=s=>s.renew>0||trial(s);
+function renderRenewals(){
+ const box=$('renewals');if(!box)return;
+ const L=S.filter(renews).map(s=>({s,n:nextRenew(s)})).sort((a,b)=>a.n.days-b.n.days);
+ S.forEach(s=>{const el=$('hren-'+s.key);if(!el)return;
+  if(!renews(s)){el.textContent='';return}
+  const n=nextRenew(s);el.textContent=s.off?'ملغي':(trial(s)?'تجربة مجانية، يبدأ الدفع ':'يُجدَّد ')+inDays(n.days)});
+ if(!L.length){box.innerHTML='<p class="note">اكتب «يوم التجديد» لكل خدمة في الحقول أعلاه لتظهر هنا مرتبة بالأقرب.</p>';return}
+ box.innerHTML=L.map(({s,n})=>{
+  const when=(trial(s)?'يبدأ الدفع ':'')+inDays(n.days);
+  const cls=s.off?'p-free':n.days<=7?'p-warn':'p-good';
+  const dt=n.date.toLocaleDateString('ar-SA-u-ca-gregory-nu-latn',{day:'numeric',month:'long'});
+  return `<div class="renrow"><span><b><bdi>${esc(s.name)}</bdi></b> <span class="sub">${dt}</span></span><span class="pill ${cls}">${s.off?'ملغي':when}</span><span class="num">${s.price?money(share(s)):'مجاني'}</span>${s.off?'':A('أضف تذكيراً',calLink(s,n.date))}</div>`}).join('');
+}
+/* ================= القيم الحية ================= */
+function upd(){
+ renderRenewals();renderInsight();
+ let pay=0,keep=0,keepY=0,off=0;
+ S.forEach(s=>{
+  const li=$('hrow-'+s.key);if(li){li.classList.toggle('off',s.off);$('hx-'+s.key).checked=s.off}
+  const sn=$('hsp-'+s.key);if(sn)sn.textContent=splitNote(s);
+  if(s.off){keep+=due(s);keepY+=year(s);off++}else pay+=due(s);
+ });
+ const f=n=>n.toFixed(2);
+ $('s-pay').textContent=f(pay);$('s-keep').textContent=f(keep);$('s-year').textContent=f(keepY);
+ const all=S.length>0&&off===S.length;
+ $('all').textContent=all?'أعد الكل':'اشطب الكل';
+ $('thanks').textContent=!S.length?'لا توجد اشتراكات. أضف خدمة من الزر في الأعلى.':all?'المبلغ المستحق: لا شيء. شكراً لأنك لم تدفع.':!touched?'تم شطب بندين كبداية.':off===0?'لم تشطب أي بند بعد. ضع علامة على بند لترى الخطوة الأذكى.':`تم شطب ${off} من ${S.length} بنود.`;
+ const sm=$('chip-sum');if(sm)sm.textContent='تدفع شهرياً '+fmt(pay)+' ر.س · توفير سنوي '+fmt(keepY)+' ر.س';
+ // الحاسبة
+ let worst=null,best=null,m=0,o=0,my=0,full=0,plan=0;
+ S.forEach(s=>{
+  const row=$('crow-'+s.key);if(!row)return;
+  row.classList.toggle('off',s.off);
+  $('chk-'+s.key).textContent=s.off?'✕':'';
+  $('pr-'+s.key).textContent=s.price?money(share(s)):'مجاني';
+  const v=verdict(s);
+  $('sub-'+s.key).innerHTML=s.off?'ملغي':`<span class="pill ${v[1]}">${v[0]}</span>`+(splitNote(s)?' '+splitNote(s):'');
+  if(s.off)o+=year(s);else{m+=due(s);my+=year(s)}
+  const c=v[2]||0;
+  if($('f-'+s.key)){
+  $('f-'+s.key).style.width=Math.min(100,c/9*100)+'%';
+  $('f-'+s.key).className='fill'+(v[1]==='p-warn'?' warn':v[1]==='p-bad'?' bad':'');
+  $('v-'+s.key).textContent=s.price===0?'مجاني':(v[2]?fmt1(c)+' ر.س/ساعة':'—')}
+  if(v[2]!==null){if(!worst||c>worst[1])worst=[s,c];if(!best||c<best[1])best=[s,c]}
+  const n=s.months.filter(Boolean).length;full+=share(s)*12;plan+=share(s)*n;
+  MONTHS.forEach((_,k)=>{const bt=$('m-'+s.key+'-'+k);if(bt)bt.setAttribute('aria-pressed',s.months[k])});
+  $('mc-'+s.key).textContent=n+' من 12 شهراً · '+fmt(share(s)*n)+' ر.س';
+ });
+ $('t-m').textContent=fmt(m)+' ر.س';$('t-y').textContent=fmt(my)+' ر.س';$('t-s').textContent=fmt(o)+' ر.س';
+ $('verdict').textContent=(worst&&best&&worst[0]!==best[0])?
+  'أنفع اشتراك عندك '+best[0].name+'، وأغلاها للساعة '+worst[0].name+(worst[1]>6?'. اشطبه في تبويب الأسعار لترى التوفير.':'.'):'';
+ $('r-full').textContent=fmt(full)+' ر.س';$('r-plan').textContent=fmt(plan)+' ر.س';$('r-save').textContent=fmt(full-plan)+' ر.س';
+ renderWeek();renderMonth();
+ const sig=contentSvcs().map(s=>s.key).join();if(sig!==planSig){planSig=sig;showPicks(false)}
+}
+let planSig=null;
+
+/* ================= الدليل ================= */
+let pins=[];try{pins=JSON.parse(localStorage.getItem('subs-deck-pins-ar')||'[]')}catch(e){}
+const savePins=()=>{try{localStorage.setItem('subs-deck-pins-ar',JSON.stringify(pins))}catch(e){}};
+const mkEl=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+function gRow(item,bandName,url){
+ const [name,need,best,tip]=item,key=bandName+'/'+name;
+ const r=mkEl('div','row'),left=mkEl('div');
+ const t=url?mkEl('a','name'):mkEl('span','name');
+ if(url){t.href=url;t.target='_blank';t.rel='noopener'}
+ t.textContent=name;left.append(t,mkEl('span','need',need));
+ const txt=mkEl('div','txt'),p=mkEl('p','tip');p.append(mkEl('i',null,'كيف تستفيد:'),document.createTextNode(tip));
+ txt.append(mkEl('p','best',best),p);
+ const on=pins.includes(key),b=mkEl('button','pin',on?'مثبّت':'ثبّت');
+ b.type='button';b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',(on?'إلغاء تثبيت ':'تثبيت ')+name);
+ b.onclick=()=>{pins=on?pins.filter(x=>x!==key):pins.concat(key);savePins();renderGuide()};
+ r.append(left,txt,b);return r;
+}
+function gBand(id,ch,title,blurb,rows){
+ const s=mkEl('section','band');s.id=id;
+ const rail=mkEl('div','rail');rail.append(mkEl('span','ch',ch),mkEl('h2',null,title),mkEl('p',null,blurb));
+ const list=mkEl('div','rows');rows.forEach(x=>list.append(x));s.append(rail,list);return s;
+}
+function guideData(){
+ const mine=S.map(s=>({key:s.key,name:s.name,url:home(s),blurb:(cat(s)&&cat(s).blurb)||'خدمة أضفتها بنفسك.',rows:(cat(s)&&cat(s).rows)||(s.util?UTIL_ROWS:GENERIC_ROWS),active:true}));
+ const have=new Set(S.map(s=>s.cat).filter(Boolean));
+ const others=CAT.filter(c=>!have.has(c.id)).map(c=>({key:c.id,name:c.name,url:c.home,blurb:c.blurb,rows:c.rows,active:false}));
+ return mine.concat(others,[{key:'pay',name:'إدارة المدفوعات',url:'',blurb:'ما يخص الخصومات كلها، لا خدمة بعينها.',rows:PAY_ROWS,active:false,pay:true}]);
+}
+let GD=[];
+function renderGuide(){
+ GD=guideData();
+ const q=$('q').value.trim().toLowerCase(),root=$('bands');root.textContent='';
+ const hit=(i,c)=>!q||(c+' '+i.join(' ')).toLowerCase().includes(q);
+ const pinned=[];
+ GD.forEach(d=>d.rows.forEach(i=>{if(pins.includes(d.name+'/'+i[0])&&hit(i,d.name))pinned.push(gRow(i,d.name,d.url))}));
+ if(pinned.length)root.append(gBand('lineup','مثبّتة','قائمتي','ما ثبّتّه من كل الخدمات.',pinned));
+ let shown=0;
+ GD.forEach((d,n)=>{
+  const rows=d.rows.filter(i=>hit(i,d.name)).map(i=>gRow(i,d.name,d.url));shown+=rows.length;
+  if(rows.length)root.append(gBand('cat-'+n,d.pay?'عام':d.active?'مشترك':'خدمة',d.name,d.blurb,rows));
+ });
+ if(!shown)root.append(mkEl('p','empty','لا شيء يطابق هذا البحث. جرّب كلمة أعم مثل «إلغاء» أو «تنزيل» أو اسم خدمة.'));
+ const ch=$('chips');ch.textContent='';
+ GD.forEach((d,n)=>{const c=mkEl('button','chip');c.type='button';c.append(mkEl('kbd',null,String(n+1)),document.createTextNode(d.name));c.onclick=()=>go(n);ch.append(c)});
+ $('g-eyebrow').textContent=GD.length+' أقسام · '+S.length+' خدمات اشتركت فيها · ميزات تستحق ما تدفعه';
+}
+function go(n){const t=$('cat-'+n);if(t)t.scrollIntoView({block:'start'})}
+$('q').addEventListener('input',renderGuide);
+document.addEventListener('keydown',e=>{
+ if($('p-guide').hidden||e.target.matches('input, textarea')||e.metaKey||e.ctrlKey||e.altKey)return;
+ if(e.key==='/'){e.preventDefault();$('q').focus();return}
+ const n=+e.key;if(n>=1&&n<=GD.length)go(n-1);
+});
+
+/* ================= الخطة ================= */
+const rows2=(id,items)=>{$(id).innerHTML=items.map(([h,meta,main,sub,label])=>
+ `<div class="row"><div><h3>${h}</h3>${meta?`<span class="meta">${meta}</span>`:''}</div><div class="txt"><p>${main}</p>${sub?`<p class="sub">${label?`<b>${label}</b>`:''}${sub}</p>`:''}</div></div>`).join('')};
+const contentSvcs=()=>S.filter(s=>!isTool(s)&&!s.off);
+function ideaOf(s){
+ const c=cat(s);
+ if(c&&c.idea){const [t,q,d]=c.idea;return {dur:d,html:esc(t)+(q?' '+J(q):(home(s)?' '+A('افتح الخدمة',home(s)):''))}}
+ return {dur:45,html:'حلقة أو فيلم من قائمتك في <bdi>'+esc(s.name)+'</bdi>.'};
+}
+function renderWeek(){
+ const cs=contentSvcs(),n=cs.length;
+ if(!n){$('wk').innerHTML='<div class="row"><div><h3>لا توجد خدمات</h3></div><div class="txt"><p>أضف خدمة مشاهدة، أو أعد خدمة شطبتها، لتظهر هنا.</p></div></div>';return}
+ const wk=Math.floor((Date.now()/864e5+4)/7),pick=i=>cs[(i+wk)%n];
+ const out=[];
+ ['الأحد','الاثنين','الثلاثاء','الأربعاء'].forEach((d,i)=>{const s=pick(i),k=ideaOf(s);
+  out.push([d,`<bdi>${esc(s.name)}</bdi> · ${k.dur} دقيقة`,k.html,i===0?'ابدأ الأسبوع بشيء سريع.':'','الفكرة'])});
+ const st=S.find(s=>s.cat==='stremio');
+ out.push(['الخميس',(st?'<bdi>Stremio</bdi>':'قائمة المشاهدة')+' · 15 دقيقة','رتّب قائمة المشاهدة: أضف ما سمعت به واحذف ما لم تعد تريده.','هذه الدقائق الخمس عشرة هي التي تقرر أي خدمة تستحق الشهر القادم.','لماذا']);
+ const f=pick(4);
+ out.push(['الجمعة',`<bdi>${esc(f.name)}</bdi> · 100 دقيقة`,'فيلم عائلي أو سهرة مع الشريك. اخترْه قبل العشاء لا بعده.','ابحث بالنوع في '+J('family movie','JustWatch')+' وصفِّ حسب خدماتك.','الفكرة']);
+ let cand=cs.filter(s=>s.price>0&&s.hours>0).sort((a,b)=>share(b)/b.hours-share(a)/a.hours)[0]||pick(5);
+ out.push(['السبت',`<bdi>${esc(cand.name)}</bdi> · حتى 3 ساعات`,'ماراثون موسم واحد من الخدمة الأعلى كلفة للساعة عندك، قبل أن تقرر إلغاءها.','اللحاق بالموسم قبل الإلغاء هو أفضل استفادة من آخر أيام الاشتراك.','لماذا']);
+ if(n>5)out.push(['ملاحظة','','الجدول يدور أسبوعياً، فتظهر كل خدمة من خدماتك الـ '+n+' خلال بضعة أسابيع.','','']);
+ rows2('wk',out);
+}
+function renderMonth(){
+ const cs=contentSvcs(),g=[[],[],[]];cs.forEach((s,i)=>g[i%3].push(s));
+ const nm=a=>a.map(s=>'<bdi>'+esc(s.name)+'</bdi>').join(' و');
+ const lab=['الأسبوع الأول','الأسبوع الثاني','الأسبوع الثالث'],out=[];
+ g.forEach((a,i)=>{out.push([lab[i],a.length?nm(a):'—',a.length?'شاهد من قائمة '+(a.length>1?'هذه الخدمات':'هذه الخدمة')+' وأفرغ ما يستحق منها قبل غيرها.':'لا خدمات في هذا الأسبوع. اجعله راحة أو أضف خدمة.',a.length?'إن لم تفتح إحداها هذا الأسبوع ففكّر جدياً في إلغائها.':'','الهدف'])});
+ out.push(['الأسبوع الرابع','المراجعة','افتح صفحة الاشتراكات في هاتفك، واحسب ما فتحته هذا الشهر، ثم اكتب أيها تُبقي وأيها تشطب.','تنبيه التجديد القادم يجب أن يكون في التقويم قبل نهاية الأسبوع.','الهدف']);
+ rows2('mo',out);
+}
+const C=[
+ ['شاهدت ما كنت أريده منها','راجع «قائمتي» أو المكتبة. ما بقي منه خذه في ماراثون السبت.'],
+ ['حفظت ما يهمني لاحقاً','أضف العناوين المتبقية إلى Stremio أو قائمة المشاهدة لتعرف أين تجدها.'],
+ ['عرفت تاريخ انتهاء الفترة المدفوعة','ألغِ من إعدادات الحساب، وتحقق أن الرسالة تقول إنها تعمل حتى نهاية الفترة.'],
+ ['أضفت تذكيراً للعودة','عند أول موسم جديد أو رمضان أو موسم لمسلسل تتابعه.'],
+ ['تأكدت أنني لا أدفع لها مرتين','ضمن عرض جوال أو بنك أو عضوية أخرى أو مشاركة عائلية.']];
+let done={};try{done=JSON.parse(localStorage.getItem('subs-plan-checks-ar')||'{}')}catch(e){}
+$('checks').innerHTML=C.map(([t,d],i)=>`<label for="pc-${i}"><input type="checkbox" id="pc-${i}"${done[i]?' checked':''}><span><b>${t}</b><br><span class="note">${d}</span></span></label>`).join('');
+const prog=()=>{$('prog').textContent=C.filter((_,i)=>$('pc-'+i).checked).length+' من '+C.length};
+C.forEach((_,i)=>$('pc-'+i).addEventListener('change',()=>{done[i]=$('pc-'+i).checked;try{localStorage.setItem('subs-plan-checks-ar',JSON.stringify(done))}catch(e){};prog()}));
+prog();
+const Q=[['mood','المزاج',[['L','ضحك'],['U','استرخاء'],['C','فضول'],['T','إثارة']],'U'],['time','الوقت',[['s','أقل من 30 دقيقة'],['m','نحو ساعة'],['l','ساعتان أو أكثر']],'m'],['who','من معك',[['a','وحدي'],['p','الشريك'],['g','العائلة']],'a']];
+$('fields').innerHTML=Q.map(([n,leg,opts,def])=>`<fieldset><legend>${leg}</legend><div class="seg">`+opts.map(([v,t])=>`<label><input type="radio" name="${n}" id="${n}-${v}" value="${v}"${v===def?' checked':''}><span>${t}</span></label>`).join('')+'</div></fieldset>').join('');
+const last={};
+function choose(s,a,vary){
+ const P=cat(s).picks,fit=(t,v)=>!t||t.includes(v);
+ const sc=P.map(it=>[it,(it[2].includes(a.mood)?3:0)+(fit(it[3],a.time)?2:0)+(fit(it[4],a.who)?1:0)]).sort((x,y)=>y[1]-x[1]);
+ let pool=sc.filter(x=>x[1]>=sc[0][1]-(vary?2:0)).map(x=>x[0]);
+ if(vary&&pool.length>1)pool=pool.filter(it=>it[0]!==last[s.key]);
+ const it=vary?pool[Math.floor(Math.random()*pool.length)]:pool[0];last[s.key]=it[0];return it;
+}
+function showPicks(vary){
+ const a={};Q.forEach(([n])=>a[n]=document.querySelector(`input[name="${n}"]:checked`).value);
+ const tiles=contentSvcs().map(s=>{
+  const c=cat(s);
+  if(c&&c.picks){const it=choose(s,a,vary),link=s.key==='shahid'?c.home:jw(it[0]);
+   return `<div class="pick"><span class="lab"><bdi>${esc(s.name)}</bdi></span>${A(`<bdi>${esc(it[0])}</bdi>`,link)}<p>${esc(it[1])}</p></div>`}
+  const h=home(s);
+  return `<div class="pick"><span class="lab"><bdi>${esc(s.name)}</bdi></span>${h?A('افتح قائمتك في '+esc(s.name),h):'<b>افتح قائمتك في '+esc(s.name)+'</b>'}<p>لا أقترح عنواناً محدداً هنا. اختر من قائمتك التي حفظتها فيها.</p></div>`}).join('');
+ const st=S.find(s=>s.cat==='stremio');
+ const sr=`<div class="pick"><span class="lab">${st?'<bdi>Stremio</bdi>':'قائمتك'}</span>${A('افتح قائمة مشاهدتك','https://www.stremio.com')}<p>إن لم يعجبك شيء مما سبق فاختر من قائمتك التي جمعتها، وشاهده في الخدمة التي يعرض فيها.</p></div>`;
+ $('picks').innerHTML=tiles+sr;$('go').textContent='اختر مرة أخرى';
+}
+$('picker').addEventListener('submit',e=>{e.preventDefault();showPicks(true)});
+$('fields').addEventListener('change',()=>showPicks(false));
+
+/* ================= إضافة وإزالة ================= */
+function renderAdd(){
+ const have=new Set(S.map(s=>s.cat).filter(Boolean)),box=$('addchips');box.textContent='';
+ const left=CAT.filter(c=>!have.has(c.id));
+ left.forEach(c=>{const b=mkEl('button','shell-chip');b.type='button';b.textContent='＋ '+c.name+(c.price?' · '+c.price:'');b.onclick=()=>addService(mk(c),c.name);box.append(b)});
+ if(!left.length)box.append(mkEl('span','shell-note','أضفت كل الخدمات الجاهزة. أضف خدمة أخرى بالنموذج.'));
+}
+function addService(svc,label){
+ S.push(svc);touched=true;save();refreshAll();
+ $('addnote').textContent='أُضيفت '+label+'. عدّل سعرها وساعاتك في تبويب «الحاسبة والتناوب».';
+}
+function removeService(key){const g=S.find(s=>s.key===key);if(g)bank+=saved(g);S=S.filter(s=>s.key!==key);touched=true;save();refreshAll();$('addnote').textContent='أُزيلت الخدمة. يمكنك إضافتها من جديد بالزر أعلاه.'}
+$('addform').addEventListener('submit',e=>{
+ e.preventDefault();
+ const nm=$('add-name').value.trim(),pr=Math.max(0,parseFloat($('add-price').value)||0);
+ if(!nm){$('addnote').textContent='اكتب اسم الخدمة أولاً.';return}
+ const all=[];for(let i=0;i<12;i++)all.push(true);
+ addService({key:'u'+Date.now(),cat:'',name:nm.slice(0,60),price:pr,hours:0,split:Math.round(num($('add-split').value||1,1,20)),util:$('add-util').checked,off:false,months:all,note:'',renew:0},nm);
+ $('addform').reset();
+});
+$('add-toggle').addEventListener('click',()=>{const b=$('addbox');b.hidden=!b.hidden;$('add-toggle').setAttribute('aria-expanded',!b.hidden)});
+
+
+/* ===== ملخص الشهر والتوفير والسجل ===== */
+function renderInsight(){
+ const box=$('insight');if(!box)return;
+ const now=Date.now(),d0=new Date(),mk0=d0.getFullYear()+'-'+two(d0.getMonth()+1);
+ let pay=0,sav=bank;
+ S.forEach(s=>{if(s.off)sav+=saved(s);else pay+=due(s)});
+ if(touched&&hist[mk0]!==pay){hist[mk0]=pay;save()}
+ const act=S.filter(s=>!s.off&&s.price>0&&!isTool(s)&&!trial(s));
+ const flag=act.map(s=>({s,v:verdict(s)})).filter(x=>x.v[1]==='p-bad'||!x.s.hours);
+ const worst=flag.sort((a,b)=>share(b.s)-share(a.s))[0];
+ const ks=Object.keys(hist).sort().slice(-6),mx=Math.max(1,...ks.map(k=>hist[k]));
+ const bars=ks.map(k=>`<div class="hbar"><i style="height:${Math.round(hist[k]/mx*70)}px"></i><b>${fmt(hist[k])}</b><small>${k.slice(5)}</small></div>`).join('');
+ const up=S.filter(s=>renews(s)&&!s.off).map(s=>({s,n:nextRenew(s)})).sort((a,b)=>a.n.days-b.n.days)[0];
+ box.innerHTML=`<h3>هذا الشهر</h3><div class="insgrid">
+ <div><small>تدفع الآن</small><b class="num">${money(pay)}</b></div>
+ <div><small>وفّرت بالإلغاء حتى اليوم</small><b class="num">${money(sav)}</b></div>
+ <div><small>أقرب تجديد</small><b>${up?esc(up.s.name)+' · '+inDays(up.n.days):'—'}</b></div></div>
+ <p class="note">${worst?'فكّر في إلغاء <b><bdi>'+esc(worst.s.name)+'</bdi></b>: '+(worst.s.hours?'تكلّفك أكثر من 6 ر.س لكل ساعة.':'لم تسجّل ساعات مشاهدة لها.'):'لا توجد خدمة مرشحة للإلغاء هذا الشهر.'}</p>
+ <div class="hist" aria-label="سجل الإنفاق الشهري">${bars}</div><p class="note">يُسجَّل الإنفاق الشهري تلقائياً كلما فتحت اللوحة، فيتراكم السجل مع الوقت.</p>`;
+}
+/* ===== من البريد + النسخ الاحتياطي ===== */
+/* قائمة استيراد شخصية. اتركها فارغة هنا: المستودع عام.
+   مثال: {key:'x1',cat:'',name:'اسم',price:10,renew:5,util:false,from:'',note:''} */
+const MAIL=[];
+$('mail-add').hidden=!MAIL.length;
+$('mail-add').addEventListener('click',()=>{
+ let n=0;MAIL.forEach(m=>{if(S.some(s=>s.key===m.key||(m.cat&&s.cat===m.cat)))return;
+  const all=[];for(let i=0;i<12;i++)all.push(true);
+  S.push({key:m.key,cat:m.cat,name:m.name,price:m.price,hours:0,split:1,util:!!m.util,from:m.from||'',off:false,months:all,note:m.note,renew:m.renew});n++});
+ touched=true;save();refreshAll();$('addnote').textContent=n?'أُضيفت اشتراكات من بريدك، عددها '+n+'. الأسعار تقريبية بالريال، وعدّل ساعاتك.':'هذه الاشتراكات مضافة من قبل.';
+});
+$('bk-copy').addEventListener('click',async()=>{
+ const t=JSON.stringify({v:3,svcs:S,hist:hist,bank:bank});$('bk-text').value=t;
+ try{await navigator.clipboard.writeText(t);$('addnote').textContent='نُسخت بياناتك. الصقها في مكان آمن.'}catch(e){$('bk-text').select();$('addnote').textContent='حدّد النص أعلاه وانسخه يدوياً.'}
+});
+$('bk-load').addEventListener('click',()=>{
+ try{const o=JSON.parse($('bk-text').value);
+  if(!o||!Array.isArray(o.svcs))throw 0;
+  const next=clean(o.svcs);if(next.length!==o.svcs.length)throw 0;
+  const old=JSON.stringify({v:3,svcs:S,hist:hist,bank:bank});
+  S=next;hist=cleanHist(o.hist);bank=num(o.bank,0,1e6);touched=true;save();refreshAll();
+  $('bk-text').value=old;$('addnote').textContent='استُعيدت البيانات. بياناتك السابقة في الحقل أعلاه، اضغط «استعد من النص» للتراجع.';
+ }catch(e){$('addnote').textContent='النص غير صالح. الصق النسخة كاملة كما نسختها.'}
+});
+
+function refreshAll(){planSig=null;renderHome();renderCalc();renderGuide();renderAdd();upd()}
+$('go').textContent='اختر لي';
+refreshAll();$('go').textContent='اختر لي';
+})();
+
+(function(){
+var names=['home','calc','guide','plan'];
+function show(n){names.forEach(function(k){document.getElementById('p-'+k).hidden=(k!==n)});
+ document.querySelectorAll('#shell-tabs button').forEach(function(b){b.setAttribute('aria-selected',b.dataset.p===n)});}
+document.querySelectorAll('#shell-tabs button').forEach(function(b){b.onclick=function(){show(b.dataset.p);try{history.replaceState(null,'','#'+b.dataset.p)}catch(e){};window.scrollTo(0,0)}});
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;var n=a.getAttribute('href').slice(1);if(names.indexOf(n)>=0){e.preventDefault();show(n);try{history.replaceState(null,'','#'+n)}catch(x){};window.scrollTo(0,0)}});
+window.addEventListener('hashchange',function(){var n=location.hash.slice(1);if(names.indexOf(n)>=0)show(n)});
+var n=location.hash.slice(1);if(names.indexOf(n)>=0)show(n);
+})();
+</script>
+
+</body></html>
