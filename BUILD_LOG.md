@@ -236,3 +236,9 @@ event/encounter illustrations scale with screen height.
 - New condition `debtAtLeast` (an early-repayment choice could otherwise take gold with no debt).
 - Totals: **414 events, 50 crew**. Tests green; 1,500-season sim: 309/414 events seen, normal win rates
   greedy 24 / cautious 24 / contractor 25 / gambler 20 % (within noise of the Phase-7 report).
+
+## Release pack refresh — v0.10.0 (versionCode 2)
+- Rebuilt `release/`: release APK 2,607,970 B (debug-signed, R8), AAB 4,905,594 B, Windows portable zip
+  83,220,367 B (Temurin JRE 21.0.13.1+2, SHA-256 e15ee1e5…fffc6c1 re-verified against Adoptium's API).
+- Windows jar set smoke-tested again (Linux Skia natives, software rendering, Xvfb): auto-started a season, wrote
+  settings and a save, no exceptions. Still not run on Windows hardware or an Android device.
