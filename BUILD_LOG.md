@@ -224,3 +224,15 @@ event/encounter illustrations scale with screen height.
   the RNG (draws depended on the sort algorithm). Fixed (jitter drawn once per element); `pow`/`hypot` replaced by
   `DetMath` (basic IEEE operations only; worst relative error vs `Math.pow` 1.75e-15).
 - iOS app shell not built (no macOS/Xcode host): exact remaining steps in `docs/IOS.md`.
+
+## Stretch S2 — 150 more events and 10 more crew ✅
+- **Crew C** (10, all unlockable in the renown shop, all 7 roles): late-season and Pearl Coast specialists, each
+  with a two-part personal story (20 events).
+- **Faction storylines** (60 events): one 5-part arc per faction, branching through flags, each with a walk-away
+  exit and a real payoff (standing ±10–15 with a counter-effect, items, recruits, contracts, rumours, renown);
+  every arc is completable without violence.
+- **Late-season events** (70, day ≥ 70): heat, the charter race, 11 rival-proximity scenes, 5 multi-part arcs,
+  loans and premium sellers for players racing to finish the grand contract.
+- New condition `debtAtLeast` (an early-repayment choice could otherwise take gold with no debt).
+- Totals: **414 events, 50 crew**. Tests green; 1,500-season sim: 309/414 events seen, normal win rates
+  greedy 24 / cautious 24 / contractor 25 / gambler 20 % (within noise of the Phase-7 report).
