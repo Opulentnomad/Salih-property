@@ -20,6 +20,7 @@ kotlin {
     }
     sourceSets {
         val desktopMain by getting
+        val desktopTest by getting { dependencies { implementation(kotlin("test")) } }
         val jvmCommon by creating { dependsOn(commonMain.get()) }
         androidMain.get().dependsOn(jvmCommon)
         desktopMain.dependsOn(jvmCommon)

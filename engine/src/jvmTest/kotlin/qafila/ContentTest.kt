@@ -74,15 +74,24 @@ class MetaTest {
 
 class ShareCodeTest {
     @Test
-    fun roundTrip() {
-        val code = qafila.meta.ShareCode.encode("dune42", "nomad", qafila.model.Difficulty.HARD, listOf("storms", "raiders"))
+    fun roundTripReproducesTheSeason() {
+        // seed text with punctuation (as the daily uses) must survive the code
+        val cfg = qafila.state.RunConfig(qafila.core.Rng.hashString("DAILY-2026-12-23"), "DAILY-2026-12-23", qafila.model.Difficulty.HARD, "nomad",
+            listOf("storms", "raiders"), nodeTarget = 58, region = "pearl", legacyRank = 2, legacies = listOf("fortune", "herd"))
+        val code = qafila.meta.ShareCode.encode(cfg)
         val p = qafila.meta.ShareCode.decode(code)!!
         println("SHARECODE $code")
-        kotlin.test.assertEquals("DUNE42", p.seed)
+        kotlin.test.assertEquals(cfg.seed, p.seed)
         kotlin.test.assertEquals("nomad", p.caravan)
         kotlin.test.assertEquals(qafila.model.Difficulty.HARD, p.difficulty)
         kotlin.test.assertEquals(setOf("storms", "raiders"), p.modifiers.toSet())
+        kotlin.test.assertEquals("pearl", p.region); kotlin.test.assertEquals(58, p.nodeTarget)
+        kotlin.test.assertEquals(2, p.legacyRank); kotlin.test.assertEquals(setOf("fortune", "herd"), p.legacies.toSet())
+        // the decoded config generates the identical season
+        val a = qafila.sim.NewRun.create(cfg); val b = qafila.sim.NewRun.create(p.toConfig())
+        kotlin.test.assertEquals(qafila.tools.CrossCheck.hash(a), qafila.tools.CrossCheck.hash(b))
         kotlin.test.assertNull(qafila.meta.ShareCode.decode("hello"))
+        kotlin.test.assertNotNull(qafila.meta.ShareCode.decode("QF1-DUNE42-7-2-204"))
     }
 }
 

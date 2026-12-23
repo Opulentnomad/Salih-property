@@ -77,7 +77,7 @@ object Sim {
         for ((key, group) in records.groupBy { it.bot to it.difficulty }.toSortedMap(compareBy({ it.first.ordinal }, { it.second.ordinal }))) {
             val n = group.size.toDouble()
             fun pct(p: (RunRecord) -> Boolean) = "%.1f".format(group.count(p) * 100 / n)
-            sb.append("| ${key.first.name.lowercase()} | ${key.second.name.lowercase()} | ${group.size} | ${pct { it.reason.victory }} | ${group.map { it.day }.average().roundToInt()} | ${group.map { it.netWorth }.average().roundToInt()} | ${pct { it.reason == EndReason.BANKRUPT }} | ${pct { it.reason == EndReason.THIRST }} | ${pct { it.reason == EndReason.STARVATION }} | ${pct { it.reason == EndReason.SEASON_OVER }} | ${pct { it.reason == EndReason.CARAVAN_LOST || it.reason == EndReason.ABANDONED }} | ${pct { it.netWorth > it.rivalWorth }} |\n")
+            sb.append("| ${key.first.name.lowercase()} | ${key.second.name.lowercase()} | ${group.size} | ${pct { it.reason.victory }} | ${group.map { it.day }.average().roundToInt()} | ${group.map { it.netWorth }.average().roundToInt()} | ${pct { it.reason == EndReason.BANKRUPT }} | ${pct { it.reason == EndReason.THIRST }} | ${pct { it.reason == EndReason.STARVATION }} | ${pct { it.reason == EndReason.SEASON_OVER }} | ${pct { it.reason == EndReason.CARAVAN_LOST || it.reason == EndReason.ABANDONED || it.reason == EndReason.FELL_IN_BATTLE }} | ${pct { it.netWorth > it.rivalWorth }} |\n")
         }
         sb.append("\n")
         val byCaravan = records.groupBy { it.caravan }

@@ -188,7 +188,8 @@ fun CaravanOverlay(app: AppState, session: GameSession, onClose: () -> Unit) {
     val db = Content.db
     var tab by remember { mutableStateOf(0) }
     Overlay(t(S.caravan), onClose) {
-        Tabs(listOf(t(S.crew), t(S.camels), t(S.items), t(S.skills)), tab) { tab = it }
+        val overloaded = Calc.loadRatio(s) > qafila.sim.Engine.MAX_LOAD
+        Tabs(listOf(t(S.crew), t(S.camels), t(S.items), t(S.skills), (if (overloaded) "⚠ " else "") + t(L("الحمولة", "Load"))), tab) { tab = it }
         ScrollCol(Modifier.weight(1f)) {
             when (tab) {
                 0 -> {
@@ -249,6 +250,7 @@ fun CaravanOverlay(app: AppState, session: GameSession, onClose: () -> Unit) {
                     Spacer(Modifier.height(6.dp))
                     Txt(t(L("فرصة نجاح الاختبار = ٥٠٪ + ١٣٪ لكل نقطة مهارة فوق الصعوبة.", "Check chance = 50% + 13% per skill point above the difficulty.")), Type.label(12f, Pal.textFaint))
                 }
+                4 -> LoadTab(session, s, overloaded)
             }
         }
     }
@@ -482,9 +484,43 @@ fun PauseMenu(app: AppState, session: GameSession, onClose: () -> Unit) {
             }
             Spacer(Modifier.height(8.dp))
             Txt("${t(S.seed)}: ${session.state.config.seedText} · ${t(session.state.config.difficulty.label)}", Type.label(12f))
-            Txt("${t(L("رمز المشاركة", "Share code"))}: ${qafila.meta.ShareCode.encode(session.state.config.seedText, session.state.config.caravan, session.state.config.difficulty, session.state.config.modifiers)}", Type.label(12f, Pal.cheap))
+            Txt("${t(L("رمز المشاركة", "Share code"))}: ${qafila.meta.ShareCode.encode(session.state.config)}", Type.label(12f, Pal.cheap))
             Txt(t(S.autosaved), Type.label(11f, Pal.textFaint))
         }
     }
     AutoFocus(first)
+}
+
+/** Cargo, water and food with buttons to leave some behind — the way out of an overloaded caravan anywhere. */
+@Composable
+private fun LoadTab(session: GameSession, s: GameState, overloaded: Boolean) {
+    val db = Content.db
+    val pct = (Calc.loadRatio(s) * 100).roundToInt()
+    KV(t(L("الحمل", "Load")), "${n(pct)}%", if (overloaded) Pal.bad else Pal.text)
+    Txt(t(if (overloaded) L("الإبل لا تقوى على المسير بأكثر من ١٦٠٪. بِع في السوق أو اترك شيئًا هنا.", "Camels can't set out above 160%. Sell at a market or leave something here.")
+        else L("تركُ البضاعة لا يُرَدّ: لا تعود إليك.", "Leaving goods behind is final: they don't come back.")), Type.label(12f, if (overloaded) Pal.bad else Pal.textFaint))
+    Spacer(Modifier.height(6.dp))
+    for ((id, lot) in s.caravan.cargo.entries.toList()) {
+        if (id.startsWith("__")) continue
+        val g = db.goodById[id] ?: continue
+        val contract = lot.contract >= 0
+        Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Txt("${t(g.name)} × ${n(lot.qty)} · ${n((g.weight * lot.qty).roundToInt())} ${t(L("وزن", "wt"))}" +
+                (if (contract) " · ${t(L("أمانة عقد", "contract cargo"))}" else ""), Type.body(14f), Modifier.weight(1f))
+            QButton(t(L("اترك ١", "Leave 1")), { session.act(Action.Drop(id, 1)) }, small = true, enabled = !contract)
+            Spacer(Modifier.width(4.dp))
+            QButton(t(L("اترك الكل", "Leave all")), { session.act(Action.Drop(id, lot.qty)) }, small = true, enabled = !contract)
+        }
+    }
+    if (s.caravan.cargo.keys.none { !it.startsWith("__") }) Txt(t(S.nothingHere), Type.body(13f))
+    Spacer(Modifier.height(6.dp))
+    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Txt("💧 ${n(s.caravan.water.roundToInt())}", Type.body(14f), Modifier.weight(1f))
+        QButton(t(L("اسكب ١٠", "Pour out 10")), { session.act(Action.Drop(qafila.sim.Engine.WATER, 10)) }, small = true, enabled = s.caravan.water >= 1)
+    }
+    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Txt("🍞 ${n(s.caravan.food.roundToInt())}", Type.body(14f), Modifier.weight(1f))
+        QButton(t(L("اترك ١٠", "Leave 10")), { session.act(Action.Drop(qafila.sim.Engine.FOOD, 10)) }, small = true, enabled = s.caravan.food >= 1)
+    }
+    Txt(t(L("أمانات العقود لا تُترك إلا بالتخلي عن العقد من لوحة العقود.", "Contract cargo can only be left by abandoning its contract (Contracts).")), Type.label(11.5f, Pal.textFaint))
 }

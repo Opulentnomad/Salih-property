@@ -353,6 +353,7 @@ enum class EndReason(val label: L, val victory: Boolean) {
     THIRST(L("هلكت القافلة عطشًا", "Lost to thirst"), false),
     STARVATION(L("هلكت القافلة جوعًا", "Lost to hunger"), false),
     CARAVAN_LOST(L("ضاعت القافلة", "The caravan was lost"), false),
+    FELL_IN_BATTLE(L("سقط سيّد القافلة في القتال", "The caravan master fell in battle"), false),
     ABANDONED(L("تخلّيت عن الموسم", "Season abandoned"), false),
 }
 

@@ -242,3 +242,26 @@ event/encounter illustrations scale with screen height.
   83,220,367 B (Temurin JRE 21.0.13.1+2, SHA-256 e15ee1e5…fffc6c1 re-verified against Adoptium's API).
 - Windows jar set smoke-tested again (Linux Skia natives, software rendering, Xvfb): auto-started a season, wrote
   settings and a save, no exceptions. Still not run on Windows hardware or an Android device.
+
+## Code review fixes (12 findings, all fixed)
+1. **Mod import path traversal**: packs are stored only after validation, under their checked id; `FileStorage`
+   now refuses any name that is absolute, contains `..` or escapes the save folder (desktop test).
+2. **Season import**: no silent overwrite when the slots are full (the player picks the slot and confirms);
+   a season that needs a missing content pack is refused with the pack's name.
+3. **Save queue**: unbounded queue; the writer coalesces to the newest text per slot (no cross-slot loss).
+4. **Overload soft-lock**: new Caravan → Load tab to leave goods, pour out water or leave food anywhere; the
+   overload message points to it.
+5. **Daily/challenge/tutorial with mods**: always generated and stored with base content (`createState` installs
+   exactly the packs a season records).
+6. **Share codes**: new `QF2` format carries the numeric seed, region, map size, legacy rank and perks (QF1 still
+   decodes); test proves a decoded code regenerates the identical season.
+7. **Unlocks changed the world**: markets, contract boards and offers use private forked RNG streams (one draw
+   from the world stream each); daily/challenge use base goods; unlock flags are set before the first board.
+8. **Contract unlocks**: locked templates are offered only once bought.
+9. **Double hire**: refused; a hired person leaves every hiring board.
+10. **Combat**: defeat only when this turn's blow struck the leader; a leader killed in combat ends the season as
+    the new `FELL_IN_BATTLE`. Also fixed combat log agreement ("You strike", feminine verbs for women crew).
+11. **Renown farming**: seasons abandoned before day 20 earn no renown, records or achievements.
+12. **Season length**: floor of 70 days; legacy rank capped at 10.
+- Verification: engine tests green (+8 regression tests), desktop storage test green, JVM/native cross-check
+  still bit-identical over 40 seasons, 1,500-season sim win rates unchanged within noise.

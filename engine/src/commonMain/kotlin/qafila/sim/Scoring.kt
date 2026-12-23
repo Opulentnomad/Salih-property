@@ -6,6 +6,11 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 object Scoring {
+    /** A season abandoned before this many days earns nothing (no renown, records or achievements). */
+    const val ABANDON_MIN_DAYS = 20
+
+    fun countsForMeta(reason: EndReason, day: Int): Boolean = reason != EndReason.ABANDONED || day >= ABANDON_MIN_DAYS
+
     fun finish(s: GameState, reason: EndReason) {
         if (s.phase == Phase.ENDED) return
         val nw = Calc.netWorth(s)
@@ -25,7 +30,7 @@ object Scoring {
         val renownBase = if (reason.victory) score / 55.0 else score / 140.0
         val renown = (renownBase * s.config.difficulty.renownMul * modMul * qafila.meta.Legacy.renownBonus(s.config.legacyRank)).roundToInt() + s.counter("bonus_renown")
         val beat = nw > Rival.netWorth(s) && !(s.rival.finished && !reason.victory)
-        s.result = RunResult(reason, s.day, score, nw, max(1, renown), beat)
+        s.result = RunResult(reason, s.day, score, nw, if (countsForMeta(reason, s.day)) max(1, renown) else 0, beat)
         s.phase = Phase.ENDED
         s.journey = null
         s.log(qafila.core.L("انتهى الموسم: {r}", "The season is over: {r}").fill("r" to reason.label), LogKind.INFO)

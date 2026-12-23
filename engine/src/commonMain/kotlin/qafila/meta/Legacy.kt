@@ -26,6 +26,7 @@ object Legacy {
     )
 
     val byId = perks.associateBy { it.id }
+    const val MAX_RANK = 10
 
     /** Three distinct perks offered after a victory (deterministic from the season). */
     fun offer(s: GameState, owned: List<String>): List<Perk> {

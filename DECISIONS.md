@@ -65,3 +65,11 @@ Choices made autonomously during the build, with the reasoning. Newest at the bo
   speed, tides as a visible timing puzzle, pirates instead of raiders. Offshore stops have no land roads.
 - Pearl diving is deliberately modest (~3 pearls per 10 diving days on a fresh bed, declining) so it complements
   trade instead of replacing it; it costs days, food and water (pearl beds have no well) and can hurt divers.
+
+## Code review follow-ups
+- Abandoning a season before day 20 earns nothing (stops renown farming); later abandons still count, since
+  they represent real play.
+- Shared seeds (daily, challenges, share codes) always use base content and base goods so every player gets
+  the same world; profile unlocks only change which items, crew and contracts are offered, through private
+  RNG streams that never shift the world stream.
+- Minimum season length 70 days; legacy rank capped at 10 (perks still accumulate past the cap).

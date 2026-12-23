@@ -61,6 +61,11 @@ object Engine {
         return r
     }
 
+    /** Pseudo good ids for [Action.Drop]: pour out water / leave provisions. */
+    const val WATER = "__water"
+    const val FOOD = "__food"
+    const val MAX_LOAD = 1.6
+
     private fun requireNode(s: GameState): ActionResult? =
         if (s.phase != Phase.AT_NODE) ActionResult.fail("لست في محطة الآن.", "You are not at a stop right now.") else null
 
@@ -75,7 +80,7 @@ object Engine {
         val route = s.map.routes.getOrNull(routeId) ?: return ActionResult.fail("لا درب هنا.", "No such road.")
         if (route.a != s.caravan.node && route.b != s.caravan.node) return ActionResult.fail("هذا الدرب لا يبدأ من هنا.", "That road doesn't start here.")
         if (s.caravan.camels.isEmpty()) return ActionResult.fail("لا رواحل لديك. اشترِ جملًا أولًا.", "You have no camels. Buy one first.")
-        if (Calc.loadRatio(s) > 1.6) return ActionResult.fail("الحمل ثقيل جدًا على الإبل. خفّف الحمولة.", "The load is far too heavy for your camels. Lighten it.")
+        if (Calc.loadRatio(s) > MAX_LOAD) return ActionResult.fail("الحمل ثقيل جدًا على الإبل. بِع شيئًا أو اتركه من القافلة ← الحمولة.", "The load is far too heavy for your camels. Sell or leave something behind (Caravan → Load).")
         if (route.sea && s.caravan.gold < Calc.seaFare(s, route)) return ActionResult.fail("لا تكفي الدنانير لأجرة السنبوك.", "You can't afford the dhow fare.")
         return ActionResult.OK
     }
@@ -443,7 +448,11 @@ object Engine {
         if (s.phase == Phase.ENDED) return
         val c = s.caravan
         if (c.leaderHealth <= 0.0) {
-            Scoring.finish(s, if (c.thirstDays > 0) EndReason.THIRST else EndReason.STARVATION); return
+            Scoring.finish(s, when {
+                s.flag("leader_fell_in_battle") -> EndReason.FELL_IN_BATTLE
+                c.thirstDays > 0 -> EndReason.THIRST
+                else -> EndReason.STARVATION
+            }); return
         }
         if (c.thirstDays >= 5) { Scoring.finish(s, EndReason.THIRST); return }
         if (c.hungerDays >= 14) { Scoring.finish(s, EndReason.STARVATION); return }
@@ -612,7 +621,11 @@ object Engine {
         return ActionResult.OK
     }
 
+    /** Leaves goods (or [WATER]/[FOOD] supplies) behind, to lighten an overloaded caravan anywhere. */
     private fun drop(s: GameState, good: String, qty: Int): ActionResult {
+        if (qty <= 0) return ActionResult.fail("الكمية غير صحيحة.", "Invalid quantity.")
+        if (good == WATER) { s.caravan.water = max(0.0, s.caravan.water - qty); return ActionResult.OK }
+        if (good == FOOD) { s.caravan.food = max(0.0, s.caravan.food - qty); return ActionResult.OK }
         val lot = s.caravan.cargo[good] ?: return ActionResult.fail("لا تحمل هذه البضاعة.", "You don't carry that good.")
         if (lot.contract >= 0) return ActionResult.fail("لا يمكن رمي أمانة عقد.", "You can't dump contract cargo.")
         val q = min(qty, lot.qty)
@@ -744,12 +757,13 @@ object Engine {
         if (Service.HIRE !in services(s)) return ActionResult.fail("لا رجال للتوظيف هنا.", "No one to hire here.")
         val m = market(s) ?: return ActionResult.fail("لا أحد هنا.", "No one here.")
         if (crewId !in m.crewForHire) return ActionResult.fail("هذا الشخص ليس هنا.", "That person isn't here.")
+        if (s.caravan.crew.any { it.id == crewId }) { m.crewForHire.remove(crewId); return ActionResult.fail("هذا الشخص في قافلتك أصلًا.", "That person is already in your caravan.") }
         if (s.caravan.crew.size >= 8) return ActionResult.fail("القافلة لا تتسع لأكثر من ثمانية رجال.", "The caravan can't take more than eight crew.")
         val cost = hireCost(s, crewId)
         if (cost > s.caravan.gold) return ActionResult.fail("لا تكفي الدنانير.", "Not enough dinars.")
         s.caravan.gold -= cost
         s.counters["spend_hire"] = s.counter("spend_hire") + cost
-        m.crewForHire.remove(crewId)
+        for (other in s.markets.values) other.crewForHire.remove(crewId)
         s.caravan.crew.add(CrewMember(crewId, morale = 70.0, joinedDay = s.day))
         s.counters["max_crew"] = max(s.counter("max_crew"), s.caravan.crew.size)
         s.log(L("انضم {n} إلى القافلة.", "{n} joined the caravan.").fill("n" to Names.crew(crewId)), LogKind.GOOD)

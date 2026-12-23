@@ -33,10 +33,12 @@ object Contracts {
     }
 
     fun generate(s: GameState, issuer: Int, forced: ContractTemplate?): Contract? {
-        val rng = s.rngWorld
+        // a private stream: unlock-dependent filtering must not shift the world stream between profiles
+        val rng = s.rngWorld.fork(issuer.toLong() + 7)
         val issuerNode = s.map.nodes[issuer]
         val template = forced ?: rng.weighted(db.contracts.filter { t ->
-            (t.factions.isEmpty() || issuerNode.faction in t.factions) && Calc.rep(s, issuerNode.faction) >= t.minRep
+            (t.factions.isEmpty() || issuerNode.faction in t.factions) && Calc.rep(s, issuerNode.faction) >= t.minRep &&
+                (t.unlock == null || "unlock:${t.unlock}" in s.flags)
         }) { it.weight } ?: return null
         val hops = s.map.hops(issuer)
         val targets = s.map.nodes.filter { n ->
@@ -203,7 +205,7 @@ object Offers {
         val key = "offers_$node"
         if (s.counter(key) > s.day) return
         s.counters[key] = s.day + 10
-        val rng = s.rngWorld
+        val rng = s.rngWorld.fork(node.toLong() + 13)
         val arch = db.archetype(s.map.nodes[node].archetype)
         m.camelsForSale.clear()
         if (Service.CAMELS in arch.services) {

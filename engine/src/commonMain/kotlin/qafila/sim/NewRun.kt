@@ -13,12 +13,14 @@ import kotlin.math.roundToInt
 
 object NewRun {
     private val db get() = Content.db
+    const val MIN_SEASON_DAYS = 70
 
     /** Build a fresh run. [unlockedGoods] null means every good is available. */
-    fun create(config: RunConfig, unlockedGoods: Set<String>? = null, unlockedCrew: Set<String>? = null): GameState {
+    /** [unlocks] are the profile's unlock ids; they are applied before the first offers are rolled. */
+    fun create(config: RunConfig, unlockedGoods: Set<String>? = null, unlocks: Set<String> = emptySet()): GameState {
         val caravanDef = db.caravan(config.caravan)
         val mods = config.modifiers.mapNotNull { db.modifierById[it] }
-        val seasonDays = config.difficulty.seasonDays + mods.sumOf { it.seasonDays } - qafila.meta.Legacy.seasonDaysPenalty(config.legacyRank)
+        val seasonDays = (config.difficulty.seasonDays + mods.sumOf { it.seasonDays } - qafila.meta.Legacy.seasonDaysPenalty(config.legacyRank)).coerceAtLeast(MIN_SEASON_DAYS)
         val (map0, _) = MapGen.generate(config.seed, config.nodeTarget, db, Regions.coast(config.region), pearlCoast = config.region == "pearl")
         val rng = Rng.seeded(config.seed xor 0x52554E)
         val productionMul = mods.fold(1.0) { a, m -> a * m.productionMul }
@@ -106,6 +108,7 @@ object NewRun {
         // the caravan master knows the markets around home
         for ((id, m) in markets) if (id != start && startHops[id] in 1..2) state.knownPrices[id] = Markets.snapshot(state, m, KnowledgeSource.RUMOR)
         state.stats.visited.add(start)
+        for (u in unlocks) state.flags.add("unlock:$u")
         Contracts.refreshBoard(state, start)
         state.log(L("يبدأ الموسم من {node}. العقد الكبير ينتظرك في {gm}.", "The season begins at {node}. The grand contract awaits at {gm}.")
             .fill("node" to Names.node(state, start), "gm" to Names.node(state, map.greatMarket)), LogKind.INFO)

@@ -25,6 +25,7 @@ import qafila.meta.Meta
 import qafila.meta.chooseLegacy
 import qafila.model.Difficulty
 import qafila.state.EndReason
+import qafila.state.GameState
 import qafila.state.RunConfig
 import kotlin.math.roundToInt
 
@@ -159,10 +160,15 @@ fun NewRunScreen(app: AppState, daily: Boolean) {
                     }
                     Spacer(Modifier.height(8.dp))
                     val code = qafila.meta.ShareCode.decode(seedText)
-                    if (code != null) Txt(t(L("رمز موسم مشترك: ستُطبّق قافلته وصعوبته وشروطه.", "Shared season code: its caravan, difficulty and conditions will apply.")), Type.label(12f, Pal.cheap))
+                    val codeRegion = code?.let { c -> qafila.sim.Regions.all.firstOrNull { it.id == c.region } }
+                    val codeUsable = code != null && Meta.caravanUnlocked(profile, code.caravan) && Meta.isUnlocked(profile, codeRegion?.unlock)
+                    if (code != null) Txt(
+                        if (codeUsable) t(L("رمز موسم مشترك: ستُطبّق قافلته وصعوبته وشروطه ومنطقته وحجم خريطته.", "Shared season code: its caravan, difficulty, conditions, region and map size will apply."))
+                        else t(L("رمز موسم مشترك، لكن قافلته أو منطقته مقفلة لديك بعد.", "A shared season code, but its caravan or region is still locked for you.")),
+                        Type.label(12f, if (codeUsable) Pal.cheap else Pal.dear))
                     QButton(t(S.start), {
-                        val cfg = if (code != null && Meta.caravanUnlocked(profile, code.caravan)) app.newConfig(code.seed, code.difficulty, code.caravan, code.modifiers)
-                            else app.newConfig((code?.seed ?: seedText).ifBlank { randomSeedText(app) }, difficulty, caravan, mods.toList(), region = region, nodeTarget = mapSize, legacy = legacy)
+                        val cfg = if (code != null && codeUsable) code.toConfig()
+                            else app.newConfig(seedText.ifBlank { randomSeedText(app) }, difficulty, caravan, mods.toList(), region = region, nodeTarget = mapSize, legacy = legacy)
                         app.screen = Screen.Slots(cfg)
                     }, Modifier.fillMaxWidth(), primary = true)
                 }
@@ -183,6 +189,8 @@ fun SlotsScreen(app: AppState, pending: RunConfig?) {
     val first = remember { FocusRequester() }
     var confirm by remember { mutableStateOf<Int?>(null) }
     var rev by remember { mutableStateOf(0) }
+    // an imported season waiting for the player to pick which saved season it replaces
+    var imported by remember { mutableStateOf<GameState?>(null) }
     BackHandlerQ { app.screen = if (pending != null) Screen.NewRun(pending.daily) else Screen.Title }
     Box(Modifier.fillMaxSize()) {
         DesertBackdrop(hour = 20.5f, caravan = 3)
@@ -195,10 +203,13 @@ fun SlotsScreen(app: AppState, pending: RunConfig?) {
                 val sub = h?.let { "${tf(S.dayOf, "d" to it.day, "t" to it.seasonDays)} · ${n(it.netWorth)} ${t(S.dinarsShort)} · ${it.seedText}${if (it.ended) " · ✓" else ""}" }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     QButton(label, {
-                        if (pending != null) {
+                        val imp = imported
+                        if (imp != null) {
+                            if (h != null && !h.ended) confirm = i else { imported = null; app.startRun(imp, i) }
+                        } else if (pending != null) {
                             if (h != null && !h.ended) confirm = i else app.startRun(app.createState(pending), i)
                         } else if (h != null) app.continueRun(i)
-                    }, Modifier.weight(1f).padding(vertical = 4.dp), sub = sub, enabled = pending != null || h != null, focusRequester = if (i == 1) first else null)
+                    }, Modifier.weight(1f).padding(vertical = 4.dp), sub = sub, enabled = pending != null || imported != null || h != null, focusRequester = if (i == 1) first else null)
                     if (h != null && pending == null) {
                         Spacer(Modifier.width(6.dp))
                         QButton("✕", { app.saves.delete(i); rev++ }, small = true)
@@ -209,7 +220,10 @@ fun SlotsScreen(app: AppState, pending: RunConfig?) {
                 Spacer(Modifier.height(8.dp))
                 Txt(t(L("ستُستبدل الرحلة المحفوظة في هذه الخانة. متأكد؟", "This replaces the season saved in this slot. Are you sure?")), Type.body(14f, color = Pal.dear))
                 Row {
-                    QButton(t(S.confirm), { app.startRun(app.createState(pending!!), slot) }, Modifier.weight(1f), primary = true)
+                    QButton(t(S.confirm), {
+                        val imp = imported
+                        if (imp != null) { imported = null; app.startRun(imp, slot) } else app.startRun(app.createState(pending!!), slot)
+                    }, Modifier.weight(1f), primary = true)
                     Spacer(Modifier.width(8.dp))
                     QButton(t(S.cancel), { confirm = null }, Modifier.weight(1f))
                 }
@@ -220,8 +234,15 @@ fun SlotsScreen(app: AppState, pending: RunConfig?) {
                     app.platform.importText { text ->
                         if (text != null) {
                             val st = runCatching { qafila.save.SaveCodec.decode(text) }.getOrNull()
-                            if (st != null) { val slot = (1..3).firstOrNull { app.saves.header(it) == null } ?: 3; app.startRun(st, slot) }
-                            else app.toast = L("ملف غير صالح.", "That file isn't a valid season.")
+                            when {
+                                st == null -> app.toast = L("ملف غير صالح.", "That file isn't a valid season.")
+                                !app.packsFor(st.config.mods) -> {} // packsFor explains which pack is missing
+                                else -> {
+                                    val free = (1..3).firstOrNull { app.saves.header(it) == null }
+                                    if (free != null) app.startRun(st, free)
+                                    else { imported = st; app.toast = L("كل الخانات مشغولة: اختر الخانة التي يحلّ محلها الموسم المستورد.", "All slots are in use: choose the slot the imported season replaces.") }
+                                }
+                            }
                         }
                     }
                 }, Modifier.weight(1f), small = true)
@@ -378,7 +399,7 @@ fun SummaryScreen(app: AppState, session: GameSession) {
             KV(t(L("عقود منجزة", "Contracts fulfilled")), n(s.stats.contractsDone))
             KV(t(L("مواجهات (نصر/سلم/فرار)", "Encounters (won/peaceful/fled)")), "${n(s.stats.encounters)} (${n(s.stats.victories)}/${n(s.stats.negotiated + s.stats.bribed)}/${n(s.stats.fled)})")
             KV(t(S.rival), if (r.beatRival) t(L("تفوّقت عليه", "You out-traded them")) else t(L("تفوّق عليك", "They out-traded you")))
-            KV(t(L("رمز المشاركة", "Share code")), qafila.meta.ShareCode.encode(s.config.seedText, s.config.caravan, s.config.difficulty, s.config.modifiers), Pal.cheap)
+            KV(t(L("رمز المشاركة", "Share code")), qafila.meta.ShareCode.encode(s.config), Pal.cheap)
             if (app.profile.pendingLegacy.isNotEmpty() && r.reason.victory) {
                 Spacer(Modifier.height(6.dp))
                 Txt(t(L("أسّس إرثًا لمواسمك القادمة — اختر واحدة:", "Found a legacy for your next seasons — choose one:")), Type.label(14f, Pal.brass))

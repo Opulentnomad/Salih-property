@@ -162,7 +162,8 @@ class AppState(val platform: Platform) {
     var hub: InputHub? = null
     val audio = Sfx(platform.audio)
     private val io = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val saveQueue = Channel<Pair<Int, String>>(Channel.CONFLATED)
+    /** Every save is queued; the writer keeps only the newest text per slot, so no slot's last save is lost. */
+    private val saveQueue = Channel<Pair<Int, String>>(Channel.UNLIMITED)
 
     /** installed content packs: file name -> parse/validation result */
     var mods by mutableStateOf<List<Pair<String, qafila.mods.ModLoader.Result>>>(emptyList())
@@ -188,14 +189,24 @@ class AppState(val platform: Platform) {
     fun importMod(text: String) {
         val r = qafila.mods.ModLoader.parse(text)
         val pack = r.pack
-        if (pack == null) { toast = L("ملف الحزمة غير صالح.", "That pack file isn't valid."); return }
-        runCatching { platform.storage.write("mods/${pack.id}.json", text) }
+        // only validated packs are stored, under a name built from their checked id
+        if (pack == null || !r.ok) {
+            toast = L("الحزمة لم تجتز الفحص: ", "The pack failed validation: ").let { L(it.ar + r.errors.firstOrNull().orEmpty(), it.en + r.errors.firstOrNull().orEmpty()) }
+            return
+        }
+        if (runCatching { platform.storage.write("mods/${pack.id}.json", text) }.isFailure) { toast = L("تعذّر حفظ الحزمة.", "Couldn't save the pack."); return }
         reloadMods()
-        toast = if (r.ok) L("أُضيفت الحزمة. فعّلها من القائمة.", "Pack added. Enable it in the list.") else L("أُضيفت الحزمة لكنها لم تجتز الفحص.", "Pack added, but it failed validation.")
+        toast = L("أُضيفت الحزمة. فعّلها من القائمة.", "Pack added. Enable it in the list.")
     }
 
     init {
-        io.launch { for ((slot, text) in saveQueue) runCatching { saves.writeText(slot, text) } }
+        io.launch {
+            for (first in saveQueue) {
+                val batch = linkedMapOf(first.first to first.second)
+                while (true) { val next = saveQueue.tryReceive().getOrNull() ?: break; batch[next.first] = next.second }
+                for ((slot, text) in batch) runCatching { saves.writeText(slot, text) }
+            }
+        }
         runCatching { reloadMods() }
         audio.apply(settings)
         Meta.applyAchievementUnlocks(profile)
@@ -230,7 +241,7 @@ class AppState(val platform: Platform) {
         screen = Screen.Game
     }
 
-    private fun packsFor(cfgMods: List<String>): Boolean {
+    fun packsFor(cfgMods: List<String>): Boolean {
         val have = mods.mapNotNull { it.second.pack?.takeIf { _ -> it.second.ok } }.associateBy { it.id }
         val missing = cfgMods.filter { it !in have }
         if (missing.isNotEmpty()) { toast = L("هذا الموسم يحتاج حزمة: ", "This season needs the pack: ").fillRaw() .let { L(it.ar + missing.joinToString(), it.en + missing.joinToString()) }; return false }
@@ -268,14 +279,17 @@ class AppState(val platform: Platform) {
                   region: String = "peninsula", nodeTarget: Int = 50, legacy: Boolean = false, challenge: String? = null) =
         qafila.state.RunConfig(qafila.core.Rng.hashString(seedText), seedText, difficulty, caravan, modifiers, daily, tutorial, nodeTarget, region,
             legacyRank = if (legacy) profile.legacyRank else 0, legacies = if (legacy) profile.legacies.toList() else emptyList(), challenge = challenge,
-            mods = if (challenge != null || daily) emptyList() else activeModIds())
+            mods = if (challenge != null || daily || tutorial) emptyList() else activeModIds())
 
     fun activeModIds(): List<String> = mods.mapNotNull { it.second.pack?.takeIf { p -> it.second.ok && p.id in settings.enabledMods }?.id }
 
     fun createState(cfg: qafila.state.RunConfig): GameState {
-        val unlockedGoods = qafila.content.Content.db.goods.mapNotNull { it.unlock }.filter { it in profile.unlocked }.toSet()
-        val s = qafila.sim.NewRun.create(cfg, unlockedGoods = unlockedGoods)
-        for (u in profile.unlocked) s.flags.add("unlock:$u")
+        // the season is generated with exactly the content packs it records (none for daily, challenge, shared)
+        packsFor(cfg.mods)
+        // seeds shared between players (daily, challenge) use the base goods, whatever this profile unlocked
+        val unlockedGoods = if (cfg.daily || cfg.challenge != null) emptySet()
+            else qafila.content.Content.db.goods.mapNotNull { it.unlock }.filter { it in profile.unlocked }.toSet()
+        val s = qafila.sim.NewRun.create(cfg, unlockedGoods = unlockedGoods, unlocks = profile.unlocked.toSet())
         qafila.meta.Legacy.apply(s, cfg.legacyRank, cfg.legacies, profile.veteranCrew)
         return s
     }

@@ -124,6 +124,9 @@ object Combat {
         val rng = s.rngCombat
         val actor = crewId?.let { id -> s.caravan.crew.firstOrNull { it.id == id } }
         val who = actor?.let { Names.crew(it.id) } ?: L("أنت", "You")
+        val fem = actor?.let { db.crewById[it.id]?.female } == true
+        /** verb agreement: you / he / she */
+        fun line(you: L, he: L, she: L) = (if (actor == null) you else if (fem) she else he).fill("w" to who)
         var enemyActs = true
         var enemyBonus = 1.0
         val dmgMul = (if (enc.braced) 0.5 else 1.0)
@@ -132,7 +135,7 @@ object Combat {
             CombatMove.STRIKE -> {
                 val dmg = (4 + combatSkill(actor, s) * 3 + Calc.stat(s, Stat.GUARD_DAMAGE)) * rng.range(0.8, 1.2) * dmgMul
                 enc.hp -= dmg; enc.resolve -= dmg * 0.3
-                enc.log += L("{w} يضرب: −{d}", "{w} strikes: −{d}").fill("w" to who).fillRaw("d" to "${dmg.roundToInt()}")
+                enc.log += line(L("تضرب: −{d}", "You strike: −{d}"), L("{w} يضرب: −{d}", "{w} strikes: −{d}"), L("{w} تضرب: −{d}", "{w} strikes: −{d}")).fillRaw("d" to "${dmg.roundToInt()}")
             }
             CombatMove.VOLLEY -> {
                 val dmg = (3 + Calc.skill(s, Skill.COMBAT) * 2.5) * rng.range(0.8, 1.2) * dmgMul
@@ -141,12 +144,12 @@ object Combat {
             }
             CombatMove.SHIELD -> {
                 enc.guardBraced = 0.6
-                enc.log += L("{w} يرفع الترس.", "{w} raises a shield wall.").fill("w" to who)
+                enc.log += line(L("ترفع الترس.", "You raise a shield wall."), L("{w} يرفع الترس.", "{w} raises a shield wall."), L("{w} ترفع الترس.", "{w} raises a shield wall."))
             }
             CombatMove.INTIMIDATE -> {
                 val d = 6.0 + combatSkill(actor, s) * 2.0 + Calc.skill(s, Skill.LORE) * 0.5
                 enc.resolve -= d
-                enc.log += L("{w} يصرخ فيهم: −{d} عزيمة", "{w} roars at them: −{d} resolve").fill("w" to who).fillRaw("d" to "${d.roundToInt()}")
+                enc.log += line(L("تصرخ فيهم: −{d} عزيمة", "You roar at them: −{d} resolve"), L("{w} يصرخ فيهم: −{d} عزيمة", "{w} roars at them: −{d} resolve"), L("{w} تصرخ فيهم: −{d} عزيمة", "{w} roars at them: −{d} resolve")).fillRaw("d" to "${d.roundToInt()}")
             }
             CombatMove.RALLY -> {
                 for (m in s.caravan.crew) { m.morale = min(100.0, m.morale + 6.0); if (m.health < 60) m.health += 8.0 }
@@ -242,6 +245,7 @@ object Combat {
     private fun enemyTurn(s: GameState, def: EnemyDef, bonus: Double) {
         val enc = s.encounter!!
         val rng = s.rngCombat
+        val leaderBefore = s.caravan.leaderHealth
         if (enc.feinted) {
             enc.feinted = false
             enc.log += L("ضاعت حركتهم في الفراغ.", "Their move strikes empty air.")
@@ -308,8 +312,10 @@ object Combat {
             }
             IntentType.PROWL -> enc.log += L("يدورون حولكم.", "They circle you.")
         }
-        // defeat check: the line breaks when the caravan master is beaten down
-        if (s.caravan.leaderHealth < 25 && def.kind != EnemyKind.TOLL) defeat(s, def)
+        // defeat check: the line breaks when this turn's blow beats the caravan master down
+        val struck = s.caravan.leaderHealth < leaderBefore
+        if (struck && s.caravan.leaderHealth <= 0.0) s.flags.add("leader_fell_in_battle")
+        if (struck && s.caravan.leaderHealth < 25 && def.kind != EnemyKind.TOLL) defeat(s, def)
     }
 
     private fun rollIntent(s: GameState, enc: Encounter, def: EnemyDef) {

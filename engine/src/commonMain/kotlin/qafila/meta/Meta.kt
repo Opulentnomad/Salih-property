@@ -44,13 +44,15 @@ object Meta {
     fun recordRun(p: Profile, s: GameState, now: Long): List<String> {
         val r = s.result ?: return emptyList()
         val newly = mutableListOf<String>()
-        val earned = Achievements.evaluate(p, s).filter { it !in p.achievements }
+        val counts = qafila.sim.Scoring.countsForMeta(r.reason, s.day)
+        val earned = if (counts) Achievements.evaluate(p, s).filter { it !in p.achievements } else emptyList()
         for (a in earned) { p.achievements[a] = now; newly += "ach:$a" }
         val achRenown = earned.sumOf { db.achievementById[it]?.renown ?: 0 }
         val gain = r.renown + achRenown
         p.renown += gain
         p.renownTotal += gain
         val lt = p.lifetime
+        if (counts) {
         lt.runs++
         if (r.reason.victory) lt.wins++
         lt.days += s.day
@@ -69,6 +71,7 @@ object Meta {
         lt.bestScore = maxOf(lt.bestScore, r.score)
         lt.bestNetWorth = maxOf(lt.bestNetWorth, r.netWorth)
         lt.maxCamels = maxOf(lt.maxCamels, s.counter("max_camels"), s.caravan.camels.size)
+        }
         p.eventsSeen.addAll(s.seenEvents)
         // New Game+ and challenges
         if (r.reason.victory && !s.config.tutorial && !s.config.daily) {
@@ -123,7 +126,7 @@ object Meta {
 fun Profile.chooseLegacy(perkId: String): Boolean {
     if (perkId !in pendingLegacy) return false
     legacies.add(perkId)
-    legacyRank++
+    if (legacyRank < Legacy.MAX_RANK) legacyRank++
     pendingLegacy.clear()
     return true
 }

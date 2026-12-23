@@ -15,7 +15,15 @@ class FileStorage(private val dir: File) : Storage {
 
     override val location: String get() = dir.absolutePath
 
-    private fun f(name: String) = File(dir, name)
+    /** Only plain relative names (optionally one sub-folder) inside the save folder; never `..` or absolute paths. */
+    private fun f(name: String): File {
+        require(SAFE_NAME.matches(name) && name.split('/').none { it == "." || it == ".." }) { "unsafe storage name: $name" }
+        val file = File(dir, name)
+        require(file.canonicalPath.startsWith(dir.canonicalPath + File.separator)) { "storage name escapes the save folder: $name" }
+        return file
+    }
+
+    private companion object { val SAFE_NAME = Regex("[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)?") }
 
     override fun read(name: String): String? {
         val file = f(name)

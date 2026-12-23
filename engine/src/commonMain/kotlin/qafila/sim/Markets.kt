@@ -22,9 +22,11 @@ object Markets {
     const val DEPTH = 1.8
     const val MIN_RATIO = 0.04
 
-    fun create(node: MapNode, rng: Rng, productionMul: Double, unlockedGoods: Set<String>?): Market? {
+    fun create(node: MapNode, worldRng: Rng, productionMul: Double, unlockedGoods: Set<String>?): Market? {
         val arch = db.archetype(node.archetype)
         if (Service.MARKET !in arch.services) return null
+        // one draw from the world stream per market, whatever the unlocks filter out below
+        val rng = worldRng.fork(node.id.toLong())
         val goods = mutableListOf<MarketGood>()
         val seen = mutableSetOf<String>()
         fun allowed(id: String): Boolean {
