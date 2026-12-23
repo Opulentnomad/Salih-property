@@ -9,4 +9,5 @@ val ALL_EVENTS: List<EventDef> = buildList {
     addAll(DESERT_EVENTS)
     addAll(LANDS_EVENTS)
     addAll(TOWN_EVENTS)
+    addAll(CHAIN_EVENTS)
 }
