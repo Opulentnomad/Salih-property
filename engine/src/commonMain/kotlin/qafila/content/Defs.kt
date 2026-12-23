@@ -289,6 +289,7 @@ sealed class Cond {
     @Serializable @SerialName("item") data class HasItem(val item: String) : Cond()
     @Serializable @SerialName("noItem") data class LacksItem(val item: String) : Cond()
     @Serializable @SerialName("gold") data class GoldAtLeast(val gold: Int) : Cond()
+    @Serializable @SerialName("debt") data class DebtAtLeast(val debt: Int) : Cond()
     @Serializable @SerialName("waterBelow") data class WaterBelow(val units: Int) : Cond()
     @Serializable @SerialName("water") data class WaterAtLeast(val units: Int) : Cond()
     @Serializable @SerialName("food") data class FoodAtLeast(val units: Int) : Cond()

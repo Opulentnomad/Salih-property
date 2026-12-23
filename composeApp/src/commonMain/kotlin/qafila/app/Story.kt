@@ -25,6 +25,7 @@ object Describe {
         is Cond.HasItem -> L("يتطلب {i}", "Needs {i}").fill("i" to (db.itemById[c.item]?.name ?: L(c.item, c.item)))
         is Cond.LacksItem -> L("دون {i}", "Without {i}").fill("i" to (db.itemById[c.item]?.name ?: L(c.item, c.item)))
         is Cond.GoldAtLeast -> L("يتطلب {g} دينار", "Needs {g} dinars").fillRaw("g" to "${c.gold}")
+        is Cond.DebtAtLeast -> L("عليك دين {g} دينار على الأقل", "You owe at least {g} dinars").fillRaw("g" to "${c.debt}")
         is Cond.HasGood -> L("يتطلب {q} {g}", "Needs {q} {g}").fill("g" to Names.good(c.good)).fillRaw("q" to "${c.qty}")
         is Cond.HasCategory -> L("يتطلب {q} من {c}", "Needs {q} {c}").fill("c" to c.category.label).fillRaw("q" to "${c.qty}")
         is Cond.CargoAtLeast -> L("يتطلب حمولة", "Needs cargo")

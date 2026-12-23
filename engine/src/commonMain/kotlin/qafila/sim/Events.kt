@@ -38,6 +38,7 @@ object Events {
         is Cond.HasItem -> c.item in s.caravan.items
         is Cond.LacksItem -> c.item !in s.caravan.items
         is Cond.GoldAtLeast -> s.caravan.gold >= c.gold
+        is Cond.DebtAtLeast -> s.caravan.debt >= c.debt
         is Cond.WaterBelow -> s.caravan.water < c.units
         is Cond.WaterAtLeast -> s.caravan.water >= c.units
         is Cond.FoodAtLeast -> s.caravan.food >= c.units
