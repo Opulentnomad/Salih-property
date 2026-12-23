@@ -21,6 +21,11 @@ data class RunConfig(
     val tutorial: Boolean = false,
     val nodeTarget: Int = 50,
     val region: String = "peninsula",
+    /** New Game+ rank (0 = normal); each rank hardens the season and applies the chosen legacies */
+    val legacyRank: Int = 0,
+    val legacies: List<String> = emptyList(),
+    /** challenge-ladder rung id, if this season is a challenge */
+    val challenge: String? = null,
 )
 
 enum class CoastSide { WEST, EAST, SOUTH }

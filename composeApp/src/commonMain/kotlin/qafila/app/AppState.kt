@@ -49,6 +49,7 @@ sealed class Screen {
     data object Settings : Screen()
     data object Records : Screen()
     data object Credits : Screen()
+    data object Challenges : Screen()
     data class Slots(val pending: qafila.state.RunConfig? = null) : Screen()
 }
 
@@ -221,13 +222,15 @@ class AppState(val platform: Platform) {
     }
 
     fun newConfig(seedText: String, difficulty: qafila.model.Difficulty, caravan: String, modifiers: List<String>, daily: Boolean = false, tutorial: Boolean = false,
-                  region: String = "peninsula", nodeTarget: Int = 50) =
-        qafila.state.RunConfig(qafila.core.Rng.hashString(seedText), seedText, difficulty, caravan, modifiers, daily, tutorial, nodeTarget, region)
+                  region: String = "peninsula", nodeTarget: Int = 50, legacy: Boolean = false, challenge: String? = null) =
+        qafila.state.RunConfig(qafila.core.Rng.hashString(seedText), seedText, difficulty, caravan, modifiers, daily, tutorial, nodeTarget, region,
+            legacyRank = if (legacy) profile.legacyRank else 0, legacies = if (legacy) profile.legacies.toList() else emptyList(), challenge = challenge)
 
     fun createState(cfg: qafila.state.RunConfig): GameState {
         val unlockedGoods = qafila.content.Content.db.goods.mapNotNull { it.unlock }.filter { it in profile.unlocked }.toSet()
         val s = qafila.sim.NewRun.create(cfg, unlockedGoods = unlockedGoods)
         for (u in profile.unlocked) s.flags.add("unlock:$u")
+        qafila.meta.Legacy.apply(s, cfg.legacyRank, cfg.legacies, profile.veteranCrew)
         return s
     }
 

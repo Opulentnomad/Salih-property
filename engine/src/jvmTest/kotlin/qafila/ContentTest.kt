@@ -85,3 +85,29 @@ class ShareCodeTest {
         kotlin.test.assertNull(qafila.meta.ShareCode.decode("hello"))
     }
 }
+
+class LegacyTest {
+    @Test
+    fun legacyRanksHardenAndPerksApply() {
+        val base = qafila.sim.NewRun.create(qafila.state.RunConfig(77, "L77", qafila.model.Difficulty.NORMAL, "peddler"))
+        val cfg = qafila.state.RunConfig(77, "L77", qafila.model.Difficulty.NORMAL, "peddler", legacyRank = 2, legacies = listOf("fortune", "herd", "charter_seal"))
+        val s = qafila.sim.NewRun.create(cfg)
+        qafila.meta.Legacy.apply(s, cfg.legacyRank, cfg.legacies, "salem")
+        kotlin.test.assertEquals(base.seasonDays - 10, s.seasonDays)
+        kotlin.test.assertTrue(s.grand.goods.values.sum() > base.grand.goods.values.sum())
+        kotlin.test.assertEquals(base.caravan.gold + 300, s.caravan.gold)
+        kotlin.test.assertEquals(base.caravan.camels.size + 2, s.caravan.camels.size)
+        println("LEGACY rank2: season ${s.seasonDays} (base ${base.seasonDays}), grand goods ${s.grand.goods.values.sum()} vs ${base.grand.goods.values.sum()}, fee ${s.grand.fee} vs ${base.grand.fee}")
+    }
+
+    @Test
+    fun challengeLadderIsValid() {
+        val db = Content.db
+        for (r in qafila.meta.Challenges.ladder) {
+            kotlin.test.assertNotNull(db.caravanById[r.caravan], r.id)
+            r.modifiers.forEach { kotlin.test.assertNotNull(db.modifierById[it], "${r.id} $it") }
+            kotlin.test.assertTrue(qafila.sim.Regions.all.any { it.id == r.region }, r.id)
+        }
+        kotlin.test.assertEquals(10, qafila.meta.Challenges.ladder.size)
+    }
+}

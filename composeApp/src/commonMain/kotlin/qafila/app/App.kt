@@ -56,6 +56,7 @@ fun QafilaApp(app: AppState) {
                 Screen.Settings -> SettingsScreen(app)
                 Screen.Records -> RecordsScreen(app)
                 Screen.Credits -> CreditsScreen(app)
+                Screen.Challenges -> ChallengesScreen(app)
             }
             PadHints(Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 40.dp))
             app.toast?.let { msg ->
@@ -126,6 +127,8 @@ fun TitleScreen(app: AppState) {
                 QButton(t(S.daily), { app.screen = Screen.NewRun(true) }, Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
                 QButton(t(S.tutorial), { app.startTutorial() }, Modifier.fillMaxWidth())
+                Spacer(Modifier.height(8.dp))
+                QButton(t(qafila.core.L("سلّم التحديات", "Challenge Ladder")), { app.screen = Screen.Challenges }, Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
                 QButton(t(S.records), { app.screen = Screen.Records }, Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))

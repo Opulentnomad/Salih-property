@@ -195,3 +195,13 @@ event/encounter illustrations scale with screen height.
 - Tests: 60 Pearl Coast maps valid (connected, offshore stops reachable only by sea; 180 islands, 178 beds,
   848 lanes); 24 bot seasons complete (19 easy wins, 56 sailings). Content now 264 events, 23 archetypes,
   104 place names.
+
+## Stretch S3 — New Game+ legacies and a challenge ladder ✅
+- **Legacies**: after a won season (not daily/tutorial/challenge) the summary offers three of eight perks
+  (family fortune, old companion — your best crew member returns more skilled, inherited herd, friends of the
+  road, heirloom gear, price ledger, water wisdom, charter seal). Choosing one raises the **legacy rank**.
+  New seasons can be played at your legacy rank: −5 days, +12% grand contract and +10% danger per rank, all
+  earned perks applied, +25% renown per rank.
+- **Challenge ladder**: 10 fixed seasons (seed, caravan, difficulty, conditions, region) from "The Salt Road" to
+  "The Last Charter"; each victory unlocks the next; best scores recorded; reachable from the title screen.
+- Tests: legacy hardening and perks (rank 2: 140 vs 150 days, 60 vs 48 grand goods), ladder references valid.

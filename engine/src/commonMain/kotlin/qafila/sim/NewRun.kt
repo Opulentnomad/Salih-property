@@ -18,7 +18,7 @@ object NewRun {
     fun create(config: RunConfig, unlockedGoods: Set<String>? = null, unlockedCrew: Set<String>? = null): GameState {
         val caravanDef = db.caravan(config.caravan)
         val mods = config.modifiers.mapNotNull { db.modifierById[it] }
-        val seasonDays = config.difficulty.seasonDays + mods.sumOf { it.seasonDays }
+        val seasonDays = config.difficulty.seasonDays + mods.sumOf { it.seasonDays } - qafila.meta.Legacy.seasonDaysPenalty(config.legacyRank)
         val (map0, _) = MapGen.generate(config.seed, config.nodeTarget, db, Regions.coast(config.region), pearlCoast = config.region == "pearl")
         val rng = Rng.seeded(config.seed xor 0x52554E)
         val productionMul = mods.fold(1.0) { a, m -> a * m.productionMul }
@@ -69,7 +69,11 @@ object NewRun {
         map.nodes[start].faction?.let { reputation[it] = (reputation[it] ?: 0) + 5 }
 
         // grand contract
-        val grand = makeGrand(map, markets, config.difficulty, rng)
+        val grand0 = makeGrand(map, markets, config.difficulty, rng)
+        val gm = qafila.meta.Legacy.grandMultiplier(config.legacyRank)
+        val sealDiscount = if ("charter_seal" in config.legacies && config.legacyRank > 0) 0.85 else 1.0
+        val grand = if (gm == 1.0 && sealDiscount == 1.0) grand0 else GrandContract(grand0.target,
+            grand0.goods.mapValues { (_, q) -> kotlin.math.max(2, (q * gm).roundToInt()) }, (grand0.fee * gm * sealDiscount).roundToInt(), (grand0.reward * gm).roundToInt())
 
         // rival starts somewhere else, moderately far
         val rivalStartCands = map.nodes.filter { markets.containsKey(it.id) && it.id != start && it.id != map.greatMarket }

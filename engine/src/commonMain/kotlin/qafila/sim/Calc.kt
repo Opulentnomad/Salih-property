@@ -135,7 +135,8 @@ object Calc {
         val base = people(s) * 1.0 + s.caravan.camels.size * 0.3 + animalWater(s)
         val terrain = if (traveling) (biome?.waterUse ?: 1.0) else 0.7
         val heat = season.heat
-        return max(0.0, base * terrain * heat * weather.water * pct(s, Stat.WATER_USE_PCT))
+        val wise = if (s.flag("legacy:waterwise")) 0.9 else 1.0
+        return max(0.0, base * terrain * heat * weather.water * pct(s, Stat.WATER_USE_PCT) * wise)
     }
 
     fun foodPerDay(s: GameState): Double =
@@ -214,7 +215,7 @@ object Calc {
     }
 
     fun dangerMul(s: GameState): Double {
-        var m = s.config.difficulty.dangerMul * pct(s, Stat.DANGER_PCT)
+        var m = s.config.difficulty.dangerMul * pct(s, Stat.DANGER_PCT) * qafila.meta.Legacy.dangerMultiplier(s.config.legacyRank)
         for (mod in modifiers(s)) m *= mod.encounterMul
         val wardens = rep(s, "road_wardens")
         if (wardens >= 30) m *= 0.85

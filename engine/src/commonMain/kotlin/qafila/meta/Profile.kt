@@ -56,4 +56,13 @@ class Profile(
     var tutorialDone: Boolean = false,
     val dailyBest: MutableMap<String, Int> = linkedMapOf(),
     val eventsSeen: MutableSet<String> = linkedSetOf(),
+    /** New Game+ */
+    var legacyRank: Int = 0,
+    val legacies: MutableList<String> = mutableListOf(),
+    var veteranCrew: String? = null,
+    /** perk ids offered after the last victory, waiting for the player's pick */
+    val pendingLegacy: MutableList<String> = mutableListOf(),
+    /** challenge ladder */
+    val challengesDone: MutableSet<String> = linkedSetOf(),
+    val challengeBest: MutableMap<String, Int> = linkedMapOf(),
 )

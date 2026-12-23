@@ -23,7 +23,7 @@ object Scoring {
         val mods = s.config.modifiers.mapNotNull { Content.db.modifierById[it] }
         val modMul = 1.0 + mods.sumOf { it.renownPct } / 100.0
         val renownBase = if (reason.victory) score / 55.0 else score / 140.0
-        val renown = (renownBase * s.config.difficulty.renownMul * modMul).roundToInt() + s.counter("bonus_renown")
+        val renown = (renownBase * s.config.difficulty.renownMul * modMul * qafila.meta.Legacy.renownBonus(s.config.legacyRank)).roundToInt() + s.counter("bonus_renown")
         val beat = nw > Rival.netWorth(s) && !(s.rival.finished && !reason.victory)
         s.result = RunResult(reason, s.day, score, nw, max(1, renown), beat)
         s.phase = Phase.ENDED

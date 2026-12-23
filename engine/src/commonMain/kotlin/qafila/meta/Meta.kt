@@ -70,6 +70,15 @@ object Meta {
         lt.bestNetWorth = maxOf(lt.bestNetWorth, r.netWorth)
         lt.maxCamels = maxOf(lt.maxCamels, s.counter("max_camels"), s.caravan.camels.size)
         p.eventsSeen.addAll(s.seenEvents)
+        // New Game+ and challenges
+        if (r.reason.victory && !s.config.tutorial && !s.config.daily) {
+            s.config.challenge?.let { id -> p.challengesDone.add(id); p.challengeBest[id] = maxOf(p.challengeBest[id] ?: 0, r.score); newly += "challenge:$id" }
+            if (s.config.challenge == null) {
+                p.pendingLegacy.clear()
+                p.pendingLegacy.addAll(Legacy.offer(s, p.legacies).map { it.id })
+                p.veteranCrew = s.caravan.crew.maxByOrNull { m -> m.skillBonus.values.sum() * 10 + (s.day - m.joinedDay) }?.id
+            }
+        }
         if (s.config.tutorial) p.tutorialDone = true
         if (s.config.daily) {
             val key = s.config.seedText
@@ -108,4 +117,13 @@ object Meta {
 
     @Suppress("unused")
     fun describe(s: GameState): String = "${s.config.caravan} d${s.day} nw=${Calc.netWorth(s)} ${s.result?.reason ?: EndReason.ABANDONED}"
+}
+
+/** Legacy choice after a victory: adds the perk and raises the legacy rank by one. */
+fun Profile.chooseLegacy(perkId: String): Boolean {
+    if (perkId !in pendingLegacy) return false
+    legacies.add(perkId)
+    legacyRank++
+    pendingLegacy.clear()
+    return true
 }

@@ -22,6 +22,7 @@ import qafila.core.L
 import qafila.core.Lang
 import qafila.core.Rng
 import qafila.meta.Meta
+import qafila.meta.chooseLegacy
 import qafila.model.Difficulty
 import qafila.state.EndReason
 import qafila.state.RunConfig
@@ -62,6 +63,7 @@ fun NewRunScreen(app: AppState, daily: Boolean) {
     var difficulty by remember { mutableStateOf(Difficulty.NORMAL) }
     var mods by remember { mutableStateOf(setOf<String>()) }
     var region by remember { mutableStateOf("peninsula") }
+    var legacy by remember { mutableStateOf(profile.legacyRank > 0) }
     var mapSize by remember { mutableStateOf(50) }
     var seedText by remember { mutableStateOf(randomSeedText(app)) }
     val hub = LocalInput.current
@@ -138,6 +140,13 @@ fun NewRunScreen(app: AppState, daily: Boolean) {
                                 sub = if (ok) t(m.desc) else t(L("يُفتح من السجلات بالسمعة", "Unlock in Records with renown")))
                         }
                     }
+                    if (profile.legacyRank > 0) {
+                        Spacer(Modifier.height(4.dp))
+                        QButton("${if (legacy) "◆" else "◇"} ${t(L("الإرث: الرتبة", "Legacy rank"))} ${n(profile.legacyRank)}", { legacy = !legacy },
+                            Modifier.fillMaxWidth(), small = true, selected = legacy,
+                            sub = profile.legacies.joinToString(" · ") { id -> qafila.meta.Legacy.byId[id]?.let { tt(it.name) } ?: id } +
+                                " — " + t(L("موسم أقصر وعقد أكبر وسمعة أكثر", "shorter season, bigger contract, more renown")))
+                    }
                     Spacer(Modifier.height(6.dp))
                     Txt(t(S.seed), Type.label())
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -152,7 +161,7 @@ fun NewRunScreen(app: AppState, daily: Boolean) {
                     if (code != null) Txt(t(L("رمز موسم مشترك: ستُطبّق قافلته وصعوبته وشروطه.", "Shared season code: its caravan, difficulty and conditions will apply.")), Type.label(12f, Pal.cheap))
                     QButton(t(S.start), {
                         val cfg = if (code != null && Meta.caravanUnlocked(profile, code.caravan)) app.newConfig(code.seed, code.difficulty, code.caravan, code.modifiers)
-                            else app.newConfig((code?.seed ?: seedText).ifBlank { randomSeedText(app) }, difficulty, caravan, mods.toList(), region = region, nodeTarget = mapSize)
+                            else app.newConfig((code?.seed ?: seedText).ifBlank { randomSeedText(app) }, difficulty, caravan, mods.toList(), region = region, nodeTarget = mapSize, legacy = legacy)
                         app.screen = Screen.Slots(cfg)
                     }, Modifier.fillMaxWidth(), primary = true)
                 }
@@ -354,6 +363,14 @@ fun SummaryScreen(app: AppState, session: GameSession) {
             KV(t(L("مواجهات (نصر/سلم/فرار)", "Encounters (won/peaceful/fled)")), "${n(s.stats.encounters)} (${n(s.stats.victories)}/${n(s.stats.negotiated + s.stats.bribed)}/${n(s.stats.fled)})")
             KV(t(S.rival), if (r.beatRival) t(L("تفوّقت عليه", "You out-traded them")) else t(L("تفوّق عليك", "They out-traded you")))
             KV(t(L("رمز المشاركة", "Share code")), qafila.meta.ShareCode.encode(s.config.seedText, s.config.caravan, s.config.difficulty, s.config.modifiers), Pal.cheap)
+            if (app.profile.pendingLegacy.isNotEmpty() && r.reason.victory) {
+                Spacer(Modifier.height(6.dp))
+                Txt(t(L("أسّس إرثًا لمواسمك القادمة — اختر واحدة:", "Found a legacy for your next seasons — choose one:")), Type.label(14f, Pal.brass))
+                for (id in app.profile.pendingLegacy.toList()) {
+                    val perk = qafila.meta.Legacy.byId[id] ?: continue
+                    QButton(t(perk.name), { app.profile.chooseLegacy(id); app.saveProfile() }, Modifier.fillMaxWidth().padding(vertical = 2.dp), small = true, sub = t(perk.desc))
+                }
+            }
             if (app.lastUnlocks.isNotEmpty()) {
                 Spacer(Modifier.height(6.dp))
                 Txt(t(L("جديد:", "New:")), Type.label(14f, Pal.brass))
@@ -372,6 +389,41 @@ fun unlockLabel(id: String): String {
     return when {
         id.startsWith("ach:") -> "🏅 " + (db.achievementById[id.removePrefix("ach:")]?.let { t(it.name) } ?: id)
         id.startsWith("unlock:caravan_") -> "🐪 " + (db.caravanById[id.removePrefix("unlock:caravan_")]?.let { t(it.name) } ?: id)
+        id.startsWith("unlock:region_") -> "🗺 " + (qafila.sim.Regions.all.firstOrNull { it.unlock == id.removePrefix("unlock:") }?.let { t(it.name) } ?: id)
+        id.startsWith("challenge:") -> "🏁 " + (qafila.meta.Challenges.byId[id.removePrefix("challenge:")]?.let { t(it.name) } ?: id)
         else -> id
     }
+}
+
+@Composable
+fun ChallengesScreen(app: AppState) {
+    val p = app.profile
+    val first = remember { FocusRequester() }
+    BackHandlerQ { app.screen = Screen.Title }
+    Box(Modifier.fillMaxSize()) {
+        DesertBackdrop(hour = 18.5f, caravan = 5)
+        Panel(Modifier.align(Alignment.Center).fillMaxWidth(0.8f).fillMaxHeight(0.92f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Txt(t(L("سلّم التحديات", "Challenge Ladder")), Type.title(28f), Modifier.weight(1f))
+                QButton(t(S.back), { app.screen = Screen.Title }, small = true, focusRequester = first)
+            }
+            Txt(t(L("عشرة مواسم ثابتة، كل واحد يفتح التالي حين تنتصر فيه.", "Ten fixed seasons; winning each one opens the next.")), Type.body(14f, color = Pal.textDim))
+            ScrollCol(Modifier.weight(1f)) {
+                for ((i, rung) in qafila.meta.Challenges.ladder.withIndex()) {
+                    val open = qafila.meta.Challenges.unlocked(p, rung)
+                    val done = rung.id in p.challengesDone
+                    val db = Content.db
+                    QButton(
+                        "${n(i + 1)}. ${t(rung.name)}${if (done) " ✓" else if (!open) " — " + t(S.locked) else ""}",
+                        { app.screen = Screen.Slots(app.newConfig(rung.seed, rung.difficulty, rung.caravan, rung.modifiers, region = rung.region, nodeTarget = rung.nodeTarget, challenge = rung.id)) },
+                        Modifier.fillMaxWidth().padding(vertical = 3.dp), enabled = open, selected = done,
+                        sub = "${t(rung.desc)} · ${t(db.caravan(rung.caravan).name)} · ${t(rung.difficulty.label)}" +
+                            (if (rung.modifiers.isNotEmpty()) " · " + rung.modifiers.joinToString("، ") { tt(db.modifier(it).name) } else "") +
+                            (p.challengeBest[rung.id]?.let { " · ${t(S.score)} ${nn(it)}" } ?: ""),
+                    )
+                }
+            }
+        }
+    }
+    AutoFocus(first)
 }
