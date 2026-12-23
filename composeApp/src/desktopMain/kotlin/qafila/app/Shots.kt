@@ -19,6 +19,7 @@ class MemStorage : Storage {
     override fun write(name: String, text: String) { m[name] = text }
     override fun delete(name: String) { m.remove(name) }
     override fun exists(name: String) = m.containsKey(name)
+    override fun list(folder: String) = m.keys.filter { it.startsWith("$folder/") }.map { it.removePrefix("$folder/") }
     override val location = "memory"
 }
 

@@ -50,10 +50,21 @@ class ContentDb(
     fun modifier(id: String) = modifierById[id] ?: error("unknown modifier $id")
     fun event(id: String) = eventById[id] ?: error("unknown event $id")
 
-    fun withExtra(extra: ContentPack): ContentDb = ContentDb(
-        goods + extra.goods, archetypes, places, factions, breeds, traits, crew + extra.crew, items + extra.items,
-        enemies + extra.enemies, contracts, achievements, caravans, modifiers, events + extra.events, tutorial,
-    )
+    /** Merges a mod pack: new goods/crew/items/enemies/events, and market hints that place new goods in towns. */
+    fun withExtra(extra: ContentPack): ContentDb {
+        val arch = archetypes.map { a ->
+            val hints = extra.archetypeGoods[a.id] ?: return@map a
+            a.copy(
+                produces = a.produces + hints.filterValues { it > 1.0 },
+                consumes = a.consumes + hints.filterValues { it < 1.0 },
+                trades = a.trades + hints.filterValues { it == 1.0 }.keys,
+            )
+        }
+        return ContentDb(
+            goods + extra.goods, arch, places, factions, breeds, traits, crew + extra.crew, items + extra.items,
+            enemies + extra.enemies, contracts, achievements, caravans, modifiers, events + extra.events, tutorial,
+        )
+    }
 }
 
 /** Additive content pack (used by mods). */
@@ -67,6 +78,10 @@ class ContentPack(
     val items: List<ItemDef> = emptyList(),
     val enemies: List<EnemyDef> = emptyList(),
     val events: List<EventDef> = emptyList(),
+    /** archetype id -> (good id -> equilibrium multiplier: >1 produced there, <1 in demand, =1 traded) */
+    val archetypeGoods: Map<String, Map<String, Double>> = emptyMap(),
+    val author: String = "",
+    val description: String = "",
 )
 
 object Content {

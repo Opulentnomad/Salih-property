@@ -111,3 +111,37 @@ class LegacyTest {
         kotlin.test.assertEquals(10, qafila.meta.Challenges.ladder.size)
     }
 }
+
+class ModTest {
+    @Test
+    fun examplePackValidatesAndPlaysIntoMarkets() {
+        val text = java.io.File("../docs/mods/saffron_route.json").readText()
+        val r = qafila.mods.ModLoader.parse(text)
+        if (!r.ok) println(r.errors.joinToString("\n"))
+        assertTrue(r.ok, "example pack invalid")
+        val db = qafila.mods.ModLoader.merge(listOf(r.pack!!))
+        assertTrue(db.goodById.containsKey("saffron_route_halwa") && db.eventById.containsKey("saffron_route_brother"))
+        // new goods actually appear in generated markets
+        Content.install(db)
+        try {
+            val s = qafila.sim.NewRun.create(qafila.state.RunConfig(3, "MOD", qafila.model.Difficulty.NORMAL, "peddler"))
+            val inMarkets = s.markets.values.count { m -> m.find("saffron_route_attar") != null || m.find("saffron_route_halwa") != null }
+            println("MOD saffron_route: markets carrying pack goods = $inMarkets")
+            assertTrue(inMarkets > 0)
+            val season = qafila.bot.playSeason(qafila.state.RunConfig(3, "MOD", qafila.model.Difficulty.NORMAL, "peddler"), qafila.bot.makeBot(qafila.bot.BotKind.GREEDY, 3))
+            assertTrue(season.phase == qafila.state.Phase.ENDED)
+        } finally { Content.install(null) }
+    }
+
+    @Test
+    fun badPacksAreRejectedWithReasons() {
+        val r1 = qafila.mods.ModLoader.parse("{ not json")
+        assertTrue(!r1.ok && r1.errors.isNotEmpty())
+        val clash = """{"id":"clash_pack","goods":[{"id":"dates","name":{"ar":"x","en":"x"},"desc":{"ar":"x","en":"x"},"category":"STAPLE","basePrice":1,"weight":1,"volume":1,"refStock":10}]}"""
+        val r2 = qafila.mods.ModLoader.parse(clash)
+        println("MOD rejection: ${r2.errors}")
+        assertTrue(!r2.ok && r2.errors.any { "collides" in it })
+        val dead = """{"id":"dead_pack","events":[{"id":"dead_pack_e","trigger":"TOWN","title":{"ar":"x","en":"x"},"text":{"ar":"x","en":"x"},"choices":[{"label":{"ar":"x","en":"x"},"requires":[{"type":"gold","gold":5}],"success":{"text":{"ar":"x","en":"x"}}}]}]}"""
+        assertTrue(qafila.mods.ModLoader.parse(dead).errors.any { "dead end" in it })
+    }
+}

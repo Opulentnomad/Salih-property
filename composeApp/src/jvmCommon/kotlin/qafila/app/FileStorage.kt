@@ -24,14 +24,15 @@ class FileStorage(private val dir: File) : Storage {
 
     override fun write(name: String, text: String) {
         val target = f(name)
-        val tmp = File(dir, "$name.tmp")
+        target.parentFile?.mkdirs()
+        val tmp = File(target.parentFile, target.name + ".tmp")
         FileOutputStream(tmp).use { out ->
             out.write(text.toByteArray(Charsets.UTF_8))
             out.flush()
             out.fd.sync()
         }
         if (target.exists()) {
-            try { Files.copy(target.toPath(), File(dir, "$name.bak").toPath(), StandardCopyOption.REPLACE_EXISTING) } catch (_: Exception) {}
+            try { Files.copy(target.toPath(), File(target.parentFile, target.name + ".bak").toPath(), StandardCopyOption.REPLACE_EXISTING) } catch (_: Exception) {}
         }
         try {
             Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
@@ -45,4 +46,7 @@ class FileStorage(private val dir: File) : Storage {
     }
 
     override fun exists(name: String): Boolean = f(name).exists()
+
+    override fun list(folder: String): List<String> =
+        File(dir, folder).listFiles()?.filter { it.isFile && !it.name.endsWith(".tmp") && !it.name.endsWith(".bak") }?.map { it.name }?.sorted() ?: emptyList()
 }

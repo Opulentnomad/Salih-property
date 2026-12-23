@@ -48,3 +48,13 @@ tasks.register<JavaExec>("runTrace") {
     mainClass.set("qafila.tools.TraceKt")
     workingDir = rootProject.projectDir
 }
+
+tasks.register<JavaExec>("validateMod") {
+    group = "qafila"
+    description = "Validate JSON content packs: --args=\"pack.json\""
+    dependsOn("jvmMainClasses")
+    val main = kotlin.jvm().compilations.getByName("main")
+    classpath = files(main.output.allOutputs, main.runtimeDependencyFiles)
+    mainClass.set("qafila.tools.ValidateModKt")
+    workingDir = rootProject.projectDir
+}

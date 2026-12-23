@@ -26,6 +26,8 @@ data class RunConfig(
     val legacies: List<String> = emptyList(),
     /** challenge-ladder rung id, if this season is a challenge */
     val challenge: String? = null,
+    /** content packs active when the season began (needed to load it again) */
+    val mods: List<String> = emptyList(),
 )
 
 enum class CoastSide { WEST, EAST, SOUTH }

@@ -8,6 +8,8 @@ interface Storage {
     fun write(name: String, text: String)
     fun delete(name: String)
     fun exists(name: String): Boolean
+    /** File names inside a sub-folder (e.g. "mods"). */
+    fun list(folder: String): List<String> = emptyList()
     /** human-readable location, shown in settings */
     val location: String
 }

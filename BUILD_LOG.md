@@ -205,3 +205,14 @@ event/encounter illustrations scale with screen height.
 - **Challenge ladder**: 10 fixed seasons (seed, caravan, difficulty, conditions, region) from "The Salt Road" to
   "The Last Charter"; each victory unlocks the next; best scores recorded; reachable from the title screen.
 - Tests: legacy hardening and perks (rank 2: 140 vs 150 days, 60 vs 48 grand goods), ladder references valid.
+
+## Stretch S4 — Mod support (JSON content packs) ✅
+- `ContentPack` JSON format (goods, events, items, enemies, crew, and `archetypeGoods` market hints that place
+  new goods in towns as produced/in-demand/traded) using the same serializable schema as the base content.
+- `ModLoader`: parse + pack rules (id format, no collisions with base ids, known archetypes/goods, sane
+  multipliers) + the full `ContentValidator` on base+pack. CLI: `./gradlew :engine:validateMod --args="pack.json"`.
+- In game: Settings → Content packs (import through the file dialog, enable/disable, validation errors shown).
+  Seasons record the packs they started with and refuse to load if one is missing (no corrupted state).
+- Docs `docs/MODDING.md`; example pack `docs/mods/saffron_route.json` (2 goods, 3 events with a chain).
+- Tests: the example pack validates, its goods appear in 7 generated markets, a bot season completes with it;
+  malformed JSON, id collisions and dead-end events are rejected with reasons.

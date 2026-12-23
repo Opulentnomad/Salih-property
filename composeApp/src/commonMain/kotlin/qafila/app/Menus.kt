@@ -279,6 +279,21 @@ fun SettingsBody(app: AppState, first: FocusRequester? = null) {
         QButton("${if (st.fullscreen) "◆" else "◇"} ${t(L("ملء الشاشة", "Fullscreen"))}", { app.updateSettings { it.copy(fullscreen = !it.fullscreen) } }, Modifier.fillMaxWidth().padding(2.dp), small = true, selected = st.fullscreen)
         KeyBindingsSection(app)
     }
+    SectionTitle(t(L("الحزم الإضافية (مودات)", "Content packs (mods)")))
+    Txt(t(L("الحزم تضيف بضائع وأحداثًا ولا تغيّر الأصل. تُطبَّق على المواسم الجديدة. الدليل في docs/MODDING.md.", "Packs add goods and events without changing the base game, and apply to new seasons. Guide: docs/MODDING.md.")), Type.label(12f))
+    if (app.mods.isEmpty()) Txt(t(L("لا حزم مثبتة.", "No packs installed.")), Type.body(13f))
+    for ((file, r) in app.mods) {
+        val pack = r.pack
+        val on = pack != null && pack.id in st.enabledMods
+        QButton(
+            "${if (on) "◆" else "◇"} ${pack?.name ?: file}",
+            { if (pack != null && r.ok) app.toggleMod(pack.id) },
+            Modifier.fillMaxWidth().padding(vertical = 2.dp), small = true, selected = on, enabled = r.ok,
+            sub = if (r.ok) "${pack!!.goods.size} goods · ${pack.events.size} events · ${pack.items.size} items · v${pack.version}${if (pack.author.isNotBlank()) " · " + pack.author else ""}"
+                else r.errors.take(2).joinToString(" · "),
+        )
+    }
+    QButton(t(L("استيراد حزمة…", "Import pack…")), { app.platform.importText { text -> if (text != null) app.importMod(text) } }, Modifier.fillMaxWidth().padding(vertical = 2.dp), small = true)
     Spacer(Modifier.height(8.dp))
     Txt(t(L("مكان الحفظ:", "Save location:")) + " " + app.platform.storage.location, Type.label(11f, Pal.textFaint))
 }

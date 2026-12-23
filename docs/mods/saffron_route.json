@@ -1,0 +1,117 @@
+{
+  "id": "saffron_route",
+  "name": "The Saffron Route / درب الزعفران",
+  "version": 1,
+  "author": "Qafila example",
+  "description": "Adds halwa and attar perfume, places them in towns, and adds three events with a chained follow-up.",
+  "goods": [
+    {
+      "id": "saffron_route_halwa",
+      "name": { "ar": "حلوى بالزعفران", "en": "Saffron Halwa" },
+      "desc": { "ar": "حلوى لزجة بالسمن والزعفران تُقدَّم مع القهوة.", "en": "Sticky ghee-and-saffron sweets served with coffee." },
+      "category": "LUXURY", "basePrice": 24.0, "weight": 1.0, "volume": 1.0, "refStock": 50.0, "perish": 0.002
+    },
+    {
+      "id": "saffron_route_attar",
+      "name": { "ar": "دهن العطر", "en": "Attar Perfume" },
+      "desc": { "ar": "زيت عطر مركّز في قنينات صغيرة.", "en": "Concentrated perfume oil in tiny flasks." },
+      "category": "AROMATIC", "basePrice": 70.0, "weight": 0.2, "volume": 0.2, "refStock": 18.0, "fragile": 0.3
+    }
+  ],
+  "archetypeGoods": {
+    "oasis_town": { "saffron_route_halwa": 2.4 },
+    "rose_terraces": { "saffron_route_attar": 2.5 },
+    "great_market": { "saffron_route_halwa": 0.6, "saffron_route_attar": 0.5 },
+    "trade_city": { "saffron_route_halwa": 0.6, "saffron_route_attar": 1.0 }
+  },
+  "events": [
+    {
+      "id": "saffron_route_halwa_maker",
+      "trigger": "TOWN",
+      "title": { "ar": "صانع الحلوى", "en": "The Halwa Maker" },
+      "text": {
+        "ar": "قدر نحاسي ضخم يغلي في ركن السوق، ورجل يحرّك الحلوى بمجداف خشبي. «ذوق يا تاجر، وإذا عجبتك عندي لك صفقة».",
+        "en": "A huge copper pot bubbles in a corner of the market while a man stirs halwa with a wooden paddle. “Taste it, merchant — and if you like it, I've a deal for you.”"
+      },
+      "conds": [ { "type": "nodeKind", "kinds": ["TOWN", "CITY"] } ],
+      "art": "market",
+      "choices": [
+        {
+          "label": { "ar": "نشتري صندوقًا بسعر الجملة", "en": "Buy a crate at wholesale" },
+          "requires": [ { "type": "gold", "gold": 60 } ],
+          "success": {
+            "text": { "ar": "اشتريت الصندوق بسعر طيب، وأضاف لك قطعة للطريق.", "en": "You bought the crate at a good price, and he threw in a piece for the road." },
+            "effects": [ { "type": "gold", "amount": -60 }, { "type": "good", "good": "saffron_route_halwa", "qty": 6 }, { "type": "morale", "amount": 3 } ]
+          }
+        },
+        {
+          "label": { "ar": "نسأله عن عطّار يعرفه", "en": "Ask if he knows a perfumer" },
+          "success": {
+            "text": { "ar": "ضحك: «أخوي عطّار على درب الجبل. قل له إنك من طرفي».", "en": "He laughed. “My brother's a perfumer on the mountain road. Tell him I sent you.”" },
+            "effects": [ { "type": "setFlag", "flag": "saffron_route_brother" }, { "type": "chain", "event": "saffron_route_brother", "delayDays": 4 } ]
+          }
+        },
+        {
+          "label": { "ar": "نشكره ونمضي", "en": "Thank him and move on" },
+          "success": { "text": { "ar": "مضيت والرائحة تلاحقك.", "en": "You walked on, the scent following you." }, "effects": [] }
+        }
+      ]
+    },
+    {
+      "id": "saffron_route_brother",
+      "trigger": "CHAIN",
+      "title": { "ar": "أخو صانع الحلوى", "en": "The Halwa Maker's Brother" },
+      "text": {
+        "ar": "عند منعطف الدرب يناديك رجل من باب دكان صغير: «أنت اللي أرسلك أخوي؟ تعال، عندي دهن عود ما يطلع إلا للأحباب».",
+        "en": "At a bend in the road a man calls from a little shop door. “Are you the one my brother sent? Come in — I've attar I only sell to friends.”"
+      },
+      "art": "town",
+      "choices": [
+        {
+          "label": { "ar": "نشتري قنينات بسعر الأحباب", "en": "Buy flasks at the friends' price" },
+          "requires": [ { "type": "gold", "gold": 90 } ],
+          "success": {
+            "text": { "ar": "ثلاث قنينات تفوح منها رائحة الجبل.", "en": "Three flasks that smell of the mountains." },
+            "effects": [ { "type": "gold", "amount": -90 }, { "type": "good", "good": "saffron_route_attar", "qty": 3 } ]
+          }
+        },
+        {
+          "label": { "ar": "نساومه على سعر أقل", "en": "Haggle for less" },
+          "check": { "skill": "TRADE", "difficulty": 3 },
+          "success": {
+            "text": { "ar": "ضحك من مهارتك وأعطاك قنينتين هدية.", "en": "He laughed at your skill and gave you two flasks as a gift." },
+            "effects": [ { "type": "good", "good": "saffron_route_attar", "qty": 2 } ]
+          },
+          "failure": {
+            "text": { "ar": "عبس قليلًا: «الأحباب ما يساومون». خرجت خالي اليدين.", "en": "He frowned a little. “Friends don't haggle.” You left empty-handed." },
+            "effects": [ { "type": "morale", "amount": -2 } ]
+          }
+        },
+        {
+          "label": { "ar": "نشكره على الضيافة", "en": "Thank him for his hospitality" },
+          "success": { "text": { "ar": "شربت فنجان قهوة ومضيت.", "en": "You drank a cup of coffee and went on." }, "effects": [ { "type": "morale", "amount": 2 } ] }
+        }
+      ]
+    },
+    {
+      "id": "saffron_route_perfume_spill",
+      "trigger": "TRAVEL",
+      "title": { "ar": "قنينة مكسورة", "en": "A Broken Flask" },
+      "text": {
+        "ar": "اهتز الحمل على حصى الدرب فانكسرت قنينة عطر، وصارت القافلة كلها تفوح كعرس.",
+        "en": "The load jolted on the gravel and a perfume flask broke — now the whole caravan smells like a wedding."
+      },
+      "conds": [ { "type": "good", "good": "saffron_route_attar", "qty": 1 } ],
+      "art": "road",
+      "choices": [
+        {
+          "label": { "ar": "نضحك ونكمل", "en": "Laugh it off and carry on" },
+          "success": {
+            "text": { "ar": "خسرت قنينة وكسبت ضحك الرجال.", "en": "You lost a flask and gained a caravan full of laughter." },
+            "effects": [ { "type": "good", "good": "saffron_route_attar", "qty": -1 }, { "type": "morale", "amount": 5 } ]
+          }
+        }
+      ]
+    }
+  ]
+}

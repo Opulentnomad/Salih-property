@@ -39,6 +39,7 @@ data class Settings(
     val fullscreen: Boolean = false,
     val keys: Map<String, Long> = emptyMap(),
     val lastSlot: Int = 1,
+    val enabledMods: Set<String> = emptySet(),
 )
 
 sealed class Screen {
@@ -163,8 +164,39 @@ class AppState(val platform: Platform) {
     private val io = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val saveQueue = Channel<Pair<Int, String>>(Channel.CONFLATED)
 
+    /** installed content packs: file name -> parse/validation result */
+    var mods by mutableStateOf<List<Pair<String, qafila.mods.ModLoader.Result>>>(emptyList())
+        private set
+
+    fun reloadMods() {
+        mods = platform.storage.list("mods").filter { it.endsWith(".json") }.map { f ->
+            f to (platform.storage.read("mods/$f")?.let { qafila.mods.ModLoader.parse(it) } ?: qafila.mods.ModLoader.Result(null, listOf("unreadable")))
+        }
+        installMods(settings.enabledMods)
+    }
+
+    private fun installMods(ids: Set<String>) {
+        val packs = mods.mapNotNull { it.second.pack?.takeIf { p -> it.second.ok && p.id in ids } }
+        qafila.content.Content.install(if (packs.isEmpty()) null else qafila.mods.ModLoader.merge(packs))
+    }
+
+    fun toggleMod(id: String) {
+        updateSettings { it.copy(enabledMods = if (id in it.enabledMods) it.enabledMods - id else it.enabledMods + id) }
+        installMods(settings.enabledMods)
+    }
+
+    fun importMod(text: String) {
+        val r = qafila.mods.ModLoader.parse(text)
+        val pack = r.pack
+        if (pack == null) { toast = L("ملف الحزمة غير صالح.", "That pack file isn't valid."); return }
+        runCatching { platform.storage.write("mods/${pack.id}.json", text) }
+        reloadMods()
+        toast = if (r.ok) L("أُضيفت الحزمة. فعّلها من القائمة.", "Pack added. Enable it in the list.") else L("أُضيفت الحزمة لكنها لم تجتز الفحص.", "Pack added, but it failed validation.")
+    }
+
     init {
         io.launch { for ((slot, text) in saveQueue) runCatching { saves.writeText(slot, text) } }
+        runCatching { reloadMods() }
         audio.apply(settings)
         Meta.applyAchievementUnlocks(profile)
     }
@@ -198,7 +230,17 @@ class AppState(val platform: Platform) {
         screen = Screen.Game
     }
 
+    private fun packsFor(cfgMods: List<String>): Boolean {
+        val have = mods.mapNotNull { it.second.pack?.takeIf { _ -> it.second.ok } }.associateBy { it.id }
+        val missing = cfgMods.filter { it !in have }
+        if (missing.isNotEmpty()) { toast = L("هذا الموسم يحتاج حزمة: ", "This season needs the pack: ").fillRaw() .let { L(it.ar + missing.joinToString(), it.en + missing.joinToString()) }; return false }
+        qafila.content.Content.install(if (cfgMods.isEmpty()) null else qafila.mods.ModLoader.merge(cfgMods.map { have.getValue(it) }))
+        return true
+    }
+
     fun continueRun(slot: Int): Boolean {
+        val header = saves.load(slot) ?: return false
+        if (!packsFor(header.state.config.mods)) return false
         val loaded = saves.load(slot) ?: return false
         if (loaded.fromBackup) toast = S.slotCorrupt
         session = GameSession(loaded.state, slot, { audio.play(it) }) { autosave(slot, it) }
@@ -219,12 +261,16 @@ class AppState(val platform: Platform) {
     fun leaveToTitle() {
         session = null
         screen = Screen.Title
+        installMods(settings.enabledMods)
     }
 
     fun newConfig(seedText: String, difficulty: qafila.model.Difficulty, caravan: String, modifiers: List<String>, daily: Boolean = false, tutorial: Boolean = false,
                   region: String = "peninsula", nodeTarget: Int = 50, legacy: Boolean = false, challenge: String? = null) =
         qafila.state.RunConfig(qafila.core.Rng.hashString(seedText), seedText, difficulty, caravan, modifiers, daily, tutorial, nodeTarget, region,
-            legacyRank = if (legacy) profile.legacyRank else 0, legacies = if (legacy) profile.legacies.toList() else emptyList(), challenge = challenge)
+            legacyRank = if (legacy) profile.legacyRank else 0, legacies = if (legacy) profile.legacies.toList() else emptyList(), challenge = challenge,
+            mods = if (challenge != null || daily) emptyList() else activeModIds())
+
+    fun activeModIds(): List<String> = mods.mapNotNull { it.second.pack?.takeIf { p -> it.second.ok && p.id in settings.enabledMods }?.id }
 
     fun createState(cfg: qafila.state.RunConfig): GameState {
         val unlockedGoods = qafila.content.Content.db.goods.mapNotNull { it.unlock }.filter { it in profile.unlocked }.toSet()
