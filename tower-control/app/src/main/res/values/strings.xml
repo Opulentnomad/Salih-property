@@ -164,4 +164,31 @@
     <string name="about_privacy">No data is collected. The game works fully offline, has no ads, no accounts and no tracking. Your progress is stored only on this device.</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_test_build">Test build: thank you for playing and sharing feedback.</string>
+    <!-- Hangar -->
+    <string name="btn_hangar">Hangar and upgrades</string>
+    <string name="hangar_title">Hangar</string>
+    <string name="hangar_points">%1$s upgrade points</string>
+    <string name="hangar_points_hint">You earn one point for every new star. Upgrades are deliberately modest.</string>
+    <string name="upg_reserve">Reserve fuel</string>
+    <string name="upg_reserve_desc">+2 s of grace before a low-fuel diversion, per level</string>
+    <string name="upg_radar">Wider radar</string>
+    <string name="upg_radar_desc">Separation warnings come a little earlier, per level</string>
+    <string name="upg_lighting">Runway lighting</string>
+    <string name="upg_lighting_desc">+3° approach tolerance in fog and at night, per level</string>
+    <string name="upg_level">Level %1$s / %2$s</string>
+    <string name="upg_buy">Upgrade: %1$s points</string>
+    <string name="upg_max">Maximum level</string>
+    <string name="collection_title">Aircraft collection</string>
+    <string name="class_jet">Passenger jet</string>
+    <string name="class_light">Light aircraft</string>
+    <string name="class_heavy">Cargo heavy</string>
+    <string name="class_heli">Helicopter</string>
+    <string name="class_emergency">Emergency</string>
+    <string name="class_jet_desc">Medium speed and medium turns: the standard.</string>
+    <string name="class_light_desc">Slow, tight turns, little fuel.</string>
+    <string name="class_heavy_desc">Wide turns, needs the long runway and a long rollout. Refuses strong tailwinds.</string>
+    <string name="class_heli_desc">Lands on the helipad and can turn on the spot.</string>
+    <string name="class_emergency_desc">Any aircraft can declare one: fuel drains faster. Land it before the others for a bonus.</string>
+    <string name="class_locked">Unlocks at %1$s stars</string>
+    <string name="class_stats">Speed %1$s · Turn radius %2$s · Fuel %3$s s</string>
 </resources>

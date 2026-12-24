@@ -18,6 +18,11 @@ data class SaveData(
     val settings: Settings = Settings(),
     /** Campaign records keyed by stage id. */
     val stages: Map<String, StageRecord> = emptyMap(),
+    /** v2: upgrade levels and unspent progression points. */
+    val upgrades: Upgrades = Upgrades(),
+    val points: Int = 0,
+    /** v2: lifetime points earned (stars + bonuses), for display. */
+    val pointsEarned: Int = 0,
 )
 
 @Serializable
@@ -39,7 +44,7 @@ data class StageRecord(
 )
 
 object SaveCodec {
-    const val CURRENT_VERSION = 1
+    const val CURRENT_VERSION = 2
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -59,12 +64,33 @@ object SaveCodec {
 
     fun versionOf(obj: JsonObject): Int = obj["version"]?.jsonPrimitive?.intOrNull ?: 1
 
+    /**
+     * v1 -> v2: upgrades arrive. Players keep every star and are credited one upgrade point
+     * per star they had already earned, so nobody loses out by updating.
+     */
+    private fun v1to2(obj: JsonObject): JsonObject {
+        var stars = 0
+        val stages = obj["stages"] as? JsonObject
+        stages?.values?.forEach { rec ->
+            val bits = (rec as? JsonObject)?.get("stars")?.jsonPrimitive?.intOrNull ?: 0
+            stars += Integer.bitCount(bits)
+        }
+        return JsonObject(
+            obj + mapOf(
+                "upgrades" to JsonObject(mapOf("reserveFuel" to JsonPrimitive(0), "radar" to JsonPrimitive(0), "lighting" to JsonPrimitive(0))),
+                "points" to JsonPrimitive(stars),
+                "pointsEarned" to JsonPrimitive(stars),
+            ),
+        )
+    }
+
     /** Applies migrations vN -> vN+1 until current. Each step only adds/reshapes; it never drops progress. */
     fun migrate(obj: JsonObject): JsonObject {
         var cur = obj
         var v = versionOf(cur)
         while (v < CURRENT_VERSION) {
             cur = when (v) {
+                1 -> v1to2(cur)
                 else -> cur
             }
             v++

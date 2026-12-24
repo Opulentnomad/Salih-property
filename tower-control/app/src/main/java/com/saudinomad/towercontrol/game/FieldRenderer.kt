@@ -178,7 +178,114 @@ class FieldRenderer(private val measurer: TextMeasurer, private val density: Den
                     drawPath(work, Tc.Gold.copy(alpha = 0.05f), style = Stroke(px(1.2f)))
                 }
             }
-            else -> Unit
+            Backdrop.TAIF -> {
+                // Mountain ridges along both sides of the valley.
+                for (side in 0..1) {
+                    work.reset()
+                    val x0 = if (side == 0) 0f else w
+                    work.moveTo(t.ox + x0 * t.scale, t.oy)
+                    var y = 0f
+                    var k = side * 7
+                    while (y <= h) {
+                        val depth = 60f + cache.pts[k % 120] * 120f
+                        val x = if (side == 0) depth else w - depth
+                        work.lineTo(t.ox + x * t.scale, t.oy + y * t.scale)
+                        y += 70f
+                        k++
+                    }
+                    work.lineTo(t.ox + x0 * t.scale, t.oy + h * t.scale)
+                    work.close()
+                    drawPath(work, Color(0xFF3A2E26).copy(alpha = 0.45f))
+                    drawPath(work, Color(0xFF8A6A4E).copy(alpha = 0.25f), style = Stroke(px(1f)))
+                }
+            }
+            Backdrop.ABHA -> {
+                // Green terraces climbing the highlands and juniper dots.
+                for (k in 0 until 9) {
+                    work.reset()
+                    val by = 120f + k * 190f
+                    work.moveTo(t.ox, t.oy + by * t.scale)
+                    var x = 0f
+                    while (x <= w) {
+                        work.lineTo(t.ox + x * t.scale, t.oy + (by + 22f * sin(x / 120f + k * 1.7f)) * t.scale)
+                        x += 40f
+                    }
+                    drawPath(work, Tc.Green.copy(alpha = 0.06f), style = Stroke(px(1.3f)))
+                }
+                for (i in 0 until 50) {
+                    val x = cache.pts[i] * w
+                    val y = cache.pts[i + 50] * h
+                    drawCircle(Color(0xFF1F5B44).copy(alpha = 0.35f), px(2.2f), Offset(t.ox + x * t.scale, t.oy + y * t.scale))
+                }
+            }
+            Backdrop.JEDDAH -> {
+                drawSea(t, cache, left = true)
+                for (i in 0 until 40) {
+                    val x = 760f + cache.pts[i] * 220f
+                    val y = 200f + cache.pts[i + 40] * 1300f
+                    drawCircle(Tc.Gold.copy(alpha = 0.10f + 0.12f * cache.pts[i + 80]), px(1.5f), Offset(t.ox + x * t.scale, t.oy + y * t.scale))
+                }
+            }
+            Backdrop.DAMMAM -> {
+                drawSea(t, cache, left = false)
+                // Industrial lights and flare stacks to the south-west.
+                for (i in 0 until 30) {
+                    val x = 40f + cache.pts[i] * 300f
+                    val y = 1400f + cache.pts[i + 30] * 320f
+                    drawCircle(Tc.Amber.copy(alpha = 0.12f + 0.15f * cache.pts[i + 60]), px(1.6f), Offset(t.ox + x * t.scale, t.oy + y * t.scale))
+                }
+            }
+            Backdrop.RIYADH -> {
+                // City grid and lights.
+                val gx0 = 620f
+                val gy0 = 1150f
+                var gx = gx0
+                while (gx < w) {
+                    drawLine(Tc.Gold.copy(alpha = 0.05f), Offset(t.ox + gx * t.scale, t.oy + gy0 * t.scale), Offset(t.ox + gx * t.scale, t.oy + h * t.scale), px(1f))
+                    gx += 60f
+                }
+                var gy = gy0
+                while (gy < h) {
+                    drawLine(Tc.Gold.copy(alpha = 0.05f), Offset(t.ox + gx0 * t.scale, t.oy + gy * t.scale), Offset(t.ox + w * t.scale, t.oy + gy * t.scale), px(1f))
+                    gy += 60f
+                }
+                for (i in 0 until 60) {
+                    val x = gx0 + cache.pts[i] * (w - gx0)
+                    val y = gy0 + cache.pts[i + 60] * (h - gy0)
+                    drawCircle(Tc.Gold.copy(alpha = 0.10f + 0.15f * cache.pts[(i + 13) % 120]), px(1.5f), Offset(t.ox + x * t.scale, t.oy + y * t.scale))
+                }
+                for (i in 0 until 20) {
+                    val x = 60f + cache.pts[i + 20] * 260f
+                    val y = 60f + cache.pts[i + 70] * 260f
+                    drawCircle(Tc.Gold.copy(alpha = 0.12f), px(1.4f), Offset(t.ox + x * t.scale, t.oy + y * t.scale))
+                }
+            }
+        }
+    }
+
+    /** Sea along one side with a wavy coastline and wave dashes. */
+    private fun DrawScope.drawSea(t: FieldTransform, cache: BackdropCache, left: Boolean) {
+        val w = Balance.FIELD_W.toFloat()
+        val h = Balance.FIELD_H.toFloat()
+        work.reset()
+        val edge = if (left) 0f else w
+        work.moveTo(t.ox + edge * t.scale, t.oy)
+        var y = 0f
+        while (y <= h) {
+            val c = 105f + 25f * sin(y / 160f) + 12f * sin(y / 47f)
+            val x = if (left) c else w - c
+            work.lineTo(t.ox + x * t.scale, t.oy + y * t.scale)
+            y += 40f
+        }
+        work.lineTo(t.ox + edge * t.scale, t.oy + h * t.scale)
+        work.close()
+        drawPath(work, Color(0xFF0E3A5C).copy(alpha = 0.55f))
+        drawPath(work, Tc.Teal.copy(alpha = 0.22f), style = Stroke(px(1.2f)))
+        for (i in 0 until 26) {
+            val wy = cache.pts[i] * h
+            val wx = 15f + cache.pts[i + 26] * 60f
+            val x = if (left) wx else w - wx - 20f
+            drawLine(Tc.Teal.copy(alpha = 0.16f), Offset(t.ox + x * t.scale, t.oy + wy * t.scale), Offset(t.ox + (x + 20f) * t.scale, t.oy + wy * t.scale), px(1.2f), StrokeCap.Round)
         }
     }
 
@@ -583,8 +690,8 @@ class FieldRenderer(private val measurer: TextMeasurer, private val density: Den
             fogKey = r
             fogCenter = c
             fogBrush = Brush.radialGradient(
-                0f to Color.Transparent, 0.82f to Color.Transparent, 0.9f to Color(0xFF9AA8C0).copy(alpha = 0.32f),
-                1f to Color(0xFF8A97AE).copy(alpha = 0.62f),
+                0f to Color.Transparent, 0.8f to Color.Transparent, 0.9f to Color(0xFF3B4866).copy(alpha = 0.45f),
+                1f to Color(0xFF2B3654).copy(alpha = 0.82f),
                 center = c, radius = r * 1.25f,
             )
         }

@@ -40,6 +40,8 @@ class Aircraft(val slot: Int) {
     /** True once the aircraft has fully entered the field. */
     var inside = false
     var spawnTime = 0.0
+    var spawnX = 0.0
+    var spawnY = 0.0
     /** Ground phase timer (rollout, takeoff roll, pad). */
     var phaseTime = 0.0
     var phaseDuration = 0.0

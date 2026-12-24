@@ -86,7 +86,6 @@ import com.saudinomad.towercontrol.engine.SaveData
 import com.saudinomad.towercontrol.engine.SessionConfig
 import com.saudinomad.towercontrol.engine.StageResult
 import com.saudinomad.towercontrol.engine.StrikeCause
-import com.saudinomad.towercontrol.engine.Upgrades
 import com.saudinomad.towercontrol.engine.Verdict
 import com.saudinomad.towercontrol.engine.Wind
 import com.saudinomad.towercontrol.engine.WarningKind
@@ -162,7 +161,7 @@ fun GameScreen(
 ) {
     val airport = remember(spec) { Campaign.airport(spec.airportId) }
     val stage = remember(spec) { hooks.stageTransform(Campaign.stage(spec.stageId!!)!!) }
-    val engine = remember(spec) { GameEngine(SessionConfig(spec.mode, airport, stage, Upgrades())) }
+    val engine = remember(spec) { GameEngine(SessionConfig(spec.mode, airport, stage, save.upgrades)) }
     val bot = remember(engine) { if (hooks.autopilot) AutoPilot(engine) else null }
     val ui = remember(engine) { GameUiState() }
     val transform = remember { FieldTransform() }

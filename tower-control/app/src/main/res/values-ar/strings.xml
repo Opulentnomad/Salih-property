@@ -162,4 +162,31 @@
     <string name="about_privacy">لا تُجمع أي بيانات. تعمل اللعبة دون اتصال بالإنترنت بالكامل، بلا إعلانات ولا حسابات ولا تتبّع. يُحفظ تقدّمك على هذا الجهاز فقط.</string>
     <string name="about_version">الإصدار %1$s</string>
     <string name="about_test_build">نسخة تجريبية: شكرًا لك على اللعب ومشاركة ملاحظاتك.</string>
+    <!-- Hangar -->
+    <string name="btn_hangar">الحظيرة والترقيات</string>
+    <string name="hangar_title">الحظيرة</string>
+    <string name="hangar_points">نقاط الترقية: %1$s</string>
+    <string name="hangar_points_hint">تحصل على نقطة مع كل نجمة جديدة. الترقيات متواضعة عن قصد.</string>
+    <string name="upg_reserve">وقود احتياطي</string>
+    <string name="upg_reserve_desc">مهلة إضافية قدرها 2 ث قبل التحويل بسبب نفاد الوقود، لكل مستوى</string>
+    <string name="upg_radar">رادار أوسع</string>
+    <string name="upg_radar_desc">تحذيرات التقارب تظهر أبكر قليلًا، لكل مستوى</string>
+    <string name="upg_lighting">إنارة المدرج</string>
+    <string name="upg_lighting_desc">سماحية إضافية 3° في زاوية الاقتراب في الضباب والليل، لكل مستوى</string>
+    <string name="upg_level">المستوى %1$s / %2$s</string>
+    <string name="upg_buy">ترقية: %1$s نقاط</string>
+    <string name="upg_max">أعلى مستوى</string>
+    <string name="collection_title">مجموعة الطائرات</string>
+    <string name="class_jet">طائرة ركاب نفاثة</string>
+    <string name="class_light">طائرة خفيفة</string>
+    <string name="class_heavy">طائرة شحن ثقيلة</string>
+    <string name="class_heli">مروحية</string>
+    <string name="class_emergency">حالة طوارئ</string>
+    <string name="class_jet_desc">سرعة متوسطة ومنعطفات متوسطة: الطائرة المعيارية.</string>
+    <string name="class_light_desc">بطيئة، منعطفاتها حادة، ووقودها قليل.</string>
+    <string name="class_heavy_desc">منعطفات واسعة، تحتاج المدرج الطويل ومسافة توقف طويلة، وترفض الرياح الخلفية القوية.</string>
+    <string name="class_heli_desc">تهبط على مهبط المروحيات ويمكنها الالتفاف في مكانها.</string>
+    <string name="class_emergency_desc">قد تعلنها أي طائرة: يُستهلك الوقود أسرع. أنزلها قبل غيرها لتنال مكافأة.</string>
+    <string name="class_locked">تُفتح عند %1$s نجمة</string>
+    <string name="class_stats">السرعة %1$s · نصف قطر المنعطف %2$s · الوقود %3$s ث</string>
 </resources>

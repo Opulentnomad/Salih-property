@@ -26,6 +26,7 @@ sealed class GameEvent {
     data object GameOver : GameEvent()
 }
 
+@kotlinx.serialization.Serializable
 data class Upgrades(val reserveFuel: Int = 0, val radar: Int = 0, val lighting: Int = 0) {
     val total get() = reserveFuel + radar + lighting
 }

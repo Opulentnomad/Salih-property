@@ -289,6 +289,7 @@ class GameEngine(val config: SessionConfig) {
             initCommon(a, item)
             a.x = sx; a.y = sy; a.heading = heading
             a.px = sx; a.py = sy; a.ph = heading
+            a.spawnX = sx; a.spawnY = sy
             a.state = AcState.AIRBORNE
             a.inside = fogged
             events += GameEvent.Spawned(a.callsign, a.role, a.emergency)

@@ -100,15 +100,27 @@ class AutoPilot(private val engine: GameEngine) {
         for (r in airport.runways.indices) for (e in 0..1) ends += r to e
         ends.sortByDescending { (r, e) -> engine.wind.headwind(airport.runways[r].heading(e)) }
         for ((r, e) in ends) {
-            buildApproach(a, r, e, out)
-            engine.evaluate(a.slot, out, verdict)
-            if (verdict.status == Verdict.VALID && verdict.kind == PathKind.LAND_RUNWAY && spacedOut(a, r, verdict.eta)) {
+            for (variant in 0 until 5) {
+                buildApproach(a, r, e, out, variant)
+                engine.evaluate(a.slot, out, verdict)
+                if (verdict.kind != PathKind.LAND_RUNWAY) continue
+                if (acceptable(verdict) && !spacedOut(a, r, verdict.eta)) break
+                // Detours only help when the geometry was the problem.
+                if (!acceptable(verdict)) {
+                    if (verdict.reason == PathReason.NO_FLY_ZONE || verdict.reason == PathReason.WRONG_ANGLE ||
+                        verdict.reason == PathReason.JOIN_AT_THRESHOLD || verdict.reason == PathReason.SHORT_FINAL
+                    ) continue else break
+                }
                 if (assign) engine.assignPath(a.slot, out)
                 return true
             }
         }
         return false
     }
+
+    /** Green, or amber only for weather (what a sensible player would accept). */
+    private fun acceptable(v: PathVerdict) = v.status == Verdict.VALID ||
+        (v.status == Verdict.MARGINAL && (v.reason == PathReason.CROSSWIND || v.reason == PathReason.TAILWIND_LONG_ROLLOUT))
 
     /** Extra spacing on top of the validator's rule, so the bot keeps a tidy sequence. */
     private fun spacedOut(a: Aircraft, r: Int, eta: Double): Boolean {
@@ -121,7 +133,7 @@ class AutoPilot(private val engine: GameEngine) {
         return true
     }
 
-    private fun buildApproach(a: Aircraft, r: Int, e: Int, out: PathBuffer) {
+    private fun buildApproach(a: Aircraft, r: Int, e: Int, out: PathBuffer, variant: Int = 0) {
         val rw = engine.airport.runways[r]
         val h = rw.heading(e)
         val tx = rw.thresholdX(e)
@@ -133,12 +145,14 @@ class AutoPilot(private val engine: GameEngine) {
         val f2y = ty - Geo.dirY(h) * (d + 120)
         out.clear()
         out.addRaw(a.x, a.y)
-        // If the aircraft is ahead of the far fix, swing out sideways first.
+        // If the aircraft is ahead of the far fix (or a detour is requested), swing out sideways first.
         val ahead = (a.x - tx) * Geo.dirX(h) + (a.y - ty) * Geo.dirY(h)
-        if (ahead > -d) {
-            val side = if ((a.x - tx) * Geo.dirX(h + 90) + (a.y - ty) * Geo.dirY(h + 90) >= 0) 1.0 else -1.0
-            val sx = Geo.clamp(f2x + Geo.dirX(h + 90) * side * 160, 40.0, Balance.FIELD_W - 40)
-            val sy = Geo.clamp(f2y + Geo.dirY(h + 90) * side * 160, 40.0, Balance.FIELD_H - 40)
+        if (ahead > -d || variant > 0) {
+            var side = if ((a.x - tx) * Geo.dirX(h + 90) + (a.y - ty) * Geo.dirY(h + 90) >= 0) 1.0 else -1.0
+            if (variant == 2 || variant == 4) side = -side
+            val off = if (variant >= 3) 320.0 else 160.0
+            val sx = Geo.clamp(f2x + Geo.dirX(h + 90) * side * off, 40.0, Balance.FIELD_W - 40)
+            val sy = Geo.clamp(f2y + Geo.dirY(h + 90) * side * off, 40.0, Balance.FIELD_H - 40)
             out.addDrawn(sx, sy)
         }
         out.addDrawn(Geo.clamp(f2x, 20.0, Balance.FIELD_W - 20), Geo.clamp(f2y, 20.0, Balance.FIELD_H - 20))

@@ -89,6 +89,11 @@ class ScreenshotTest {
     @Test
     fun fieldBusy() = field("madinah_5", 70.0)
 
+    @Test
+    fun fieldOtherAirports() {
+        for (id in listOf("taif_3", "abha_3", "jeddah_4", "dammam_4", "riyadh_3")) field(id, 75.0)
+    }
+
     /** Steps the engine with the bot, then draws one frame with the real renderer. */
     private fun field(stageId: String, seconds: Double, drawFrom: Int = -1) {
         val stage = Campaign.stage(stageId)!!

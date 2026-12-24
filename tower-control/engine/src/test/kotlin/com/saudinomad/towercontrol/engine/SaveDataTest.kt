@@ -67,3 +67,59 @@ class SaveDataTest {
         durationSec = 100.0, starBits = bits, scoreTarget = 500,
     )
 }
+
+class SaveMigrationTest {
+    /** A real save as written by the phase-1 build (schema v1, no upgrades). */
+    private val v1 = """
+        {"version":1,"settings":{"language":"ar","sound":false,"haptics":true,"reduceFlashing":true},
+         "stages":{"madinah_1":{"best":900,"stars":7,"done":true,"plays":4},
+                   "madinah_2":{"best":1300,"stars":1,"done":true,"plays":2}}}
+    """.trimIndent()
+
+    @Test
+    fun v1MigratesToCurrentKeepingProgress() {
+        val s = SaveCodec.decode(v1)
+        assertEquals(SaveCodec.CURRENT_VERSION, s.version)
+        assertEquals("ar", s.settings.language)
+        assertEquals(false, s.settings.sound)
+        assertEquals(900, s.stages.getValue("madinah_1").best)
+        assertEquals(0b111, s.stages.getValue("madinah_1").stars)
+        assertEquals(4, s.stages.getValue("madinah_1").plays)
+        // One upgrade point per star already earned (3 + 1).
+        assertEquals(4, s.points)
+        assertEquals(Upgrades(), s.upgrades)
+    }
+
+    @Test
+    fun migratedSaveRoundTripsAtCurrentVersion() {
+        val s = SaveCodec.decode(v1)
+        val again = SaveCodec.decode(SaveCodec.encode(s))
+        assertEquals(s, again)
+        assertEquals(4, again.points) // migration is not applied twice
+    }
+
+    @Test
+    fun upgradesCostPointsAndCap() {
+        var s = SaveData(points = 12)
+        s = Progression.buy(s, Progression.UpgradeLine.RADAR)!!
+        s = Progression.buy(s, Progression.UpgradeLine.RADAR)!!
+        s = Progression.buy(s, Progression.UpgradeLine.RADAR)!!
+        assertEquals(3, s.upgrades.radar)
+        assertEquals(0, s.points)
+        assertEquals(null, Progression.buy(s.copy(points = 99), Progression.UpgradeLine.RADAR))
+        assertEquals(null, Progression.buy(SaveData(points = 1), Progression.UpgradeLine.LIGHTING))
+    }
+
+    @Test
+    fun newStarsAddPoints() {
+        val (s, earned) = Progression.applyResult(
+            SaveData(),
+            StageResult(
+                "taif_1", "taif", GameMode.CAMPAIGN, true, false, 1000, 8, 6, 8, 0, 800, 0, 200, 0, 8,
+                emptyList(), 0, 0, 120.0, 0b011, 1050,
+            ),
+        )
+        assertEquals(2, earned)
+        assertEquals(2, s.points)
+    }
+}

@@ -23,6 +23,7 @@ import com.saudinomad.towercontrol.engine.StageResult
 import com.saudinomad.towercontrol.game.GameScreen
 import com.saudinomad.towercontrol.game.SessionSpec
 import com.saudinomad.towercontrol.ui.screens.AboutScreen
+import com.saudinomad.towercontrol.ui.screens.HangarScreen
 import com.saudinomad.towercontrol.ui.screens.AirportsScreen
 import com.saudinomad.towercontrol.ui.screens.HomeScreen
 import com.saudinomad.towercontrol.ui.screens.ResultsScreen
@@ -45,6 +46,7 @@ sealed interface Screen {
     data class Stages(val airportId: String) : Screen
     data class Play(val spec: SessionSpec) : Screen
     data class Results(val spec: SessionSpec, val result: StageResult, val newStars: Int) : Screen
+    data object Hangar : Screen
     data object Settings : Screen
     data object About : Screen
 }
@@ -93,6 +95,7 @@ private fun AppNavigation(save: SaveData, store: SaveStore, hooks: TestHooks) {
             Screen.Home -> HomeScreen(
                 save = save,
                 onCampaign = { screen = Screen.Airports },
+                onHangar = { screen = Screen.Hangar },
                 onSettings = { screen = Screen.Settings },
                 onAbout = { screen = Screen.About },
             )
@@ -130,6 +133,7 @@ private fun AppNavigation(save: SaveData, store: SaveStore, hooks: TestHooks) {
                 },
                 onStages = ::back,
             )
+            Screen.Hangar -> HangarScreen(save, store, onBack = ::back)
             Screen.Settings -> SettingsScreen(save, store, onBack = ::back, onAbout = { screen = Screen.About })
             Screen.About -> AboutScreen(onBack = ::back)
         }

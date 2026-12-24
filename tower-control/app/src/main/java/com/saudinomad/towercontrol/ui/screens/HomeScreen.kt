@@ -44,6 +44,7 @@ import com.saudinomad.towercontrol.ui.theme.Tc
 fun HomeScreen(
     save: SaveData,
     onCampaign: () -> Unit,
+    onHangar: () -> Unit,
     onSettings: () -> Unit,
     onAbout: () -> Unit,
 ) {
@@ -80,6 +81,7 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 TcButton(stringResource(R.string.btn_campaign), onCampaign, Modifier.fillMaxWidth())
+                TcButton(stringResource(R.string.btn_hangar), onHangar, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary)
                 TcButton(stringResource(R.string.btn_settings), onSettings, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary)
                 TcButton(stringResource(R.string.btn_about), onAbout, Modifier.fillMaxWidth(), kind = ButtonKind.Quiet)
             }

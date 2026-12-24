@@ -1,6 +1,6 @@
 # HANDOFF — Tower Control: Saudi Skies
 
-## Status: Phase 1 complete (vertical slice, Madinah)
+## Status: Phase 2 complete (full campaign); Phase 3 pending
 
 Done and verified in this environment (`./gradlew test lint assembleDebug` green):
 - Gradle project: `:engine` (pure Kotlin, no Android deps) + `:app` (Compose).
@@ -18,3 +18,12 @@ Done and verified in this environment (`./gradlew test lint assembleDebug` green
 
 Remaining: Phase 2 (5 airports, departures, helicopters, weather, upgrades, unlocks),
 Phase 3 (endless, daily, Hajj stages, leaderboard, shareable APK, README, TESTING.md).
+
+### Phase 2 (done, verified: test + lint + assembleDebug green)
+- Airports Taif (crosswind + mountain no-fly zones), Abha (fog), Jeddah (two runways,
+  heavies, departures, sea), Dammam (helipads, emergencies), Riyadh (crossing runways,
+  closures, wind shifts). 30 stages + Madinah/Jeddah Hajj specials (data in Campaign.kt).
+- Bot completes all 30 regular stages; Hajj stages reported as expert.
+- Save v2: upgrades + points; v1 -> v2 migration credits a point per existing star.
+- Hangar screen: 3 upgrade lines x 3 levels, aircraft collection with star unlocks.
+- Per-airport backdrops.

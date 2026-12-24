@@ -48,8 +48,52 @@ object Progression {
             done = old.done || result.completed,
             plays = old.plays + 1,
         )
-        return save.copy(stages = save.stages + (result.stageId to rec)) to newStars
+        return save.copy(
+            stages = save.stages + (result.stageId to rec),
+            points = save.points + newStars,
+            pointsEarned = save.pointsEarned + newStars,
+        ) to newStars
     }
+
+    enum class UpgradeLine { RESERVE_FUEL, RADAR, LIGHTING }
+
+    fun level(u: Upgrades, line: UpgradeLine) = when (line) {
+        UpgradeLine.RESERVE_FUEL -> u.reserveFuel
+        UpgradeLine.RADAR -> u.radar
+        UpgradeLine.LIGHTING -> u.lighting
+    }
+
+    /** Cost of the next level, or null when maxed. */
+    fun nextCost(u: Upgrades, line: UpgradeLine): Int? {
+        val lvl = level(u, line)
+        return if (lvl >= Balance.UPGRADE_MAX_LEVEL) null else Balance.UPGRADE_COSTS[lvl]
+    }
+
+    /** Buys the next level if affordable; returns null otherwise. */
+    fun buy(save: SaveData, line: UpgradeLine): SaveData? {
+        val cost = nextCost(save.upgrades, line) ?: return null
+        if (save.points < cost) return null
+        val u = save.upgrades
+        val nu = when (line) {
+            UpgradeLine.RESERVE_FUEL -> u.copy(reserveFuel = u.reserveFuel + 1)
+            UpgradeLine.RADAR -> u.copy(radar = u.radar + 1)
+            UpgradeLine.LIGHTING -> u.copy(lighting = u.lighting + 1)
+        }
+        return save.copy(upgrades = nu, points = save.points - cost)
+    }
+
+    /** Stars needed to unlock each aircraft class in the hangar collection. */
+    val CLASS_STAR_GATES = linkedMapOf(
+        AircraftClass.JET to 0,
+        AircraftClass.LIGHT to 0,
+        AircraftClass.HEAVY to 20,
+        AircraftClass.HELI to 28,
+    )
+
+    /** Emergencies are shown in the collection once this many stars are earned. */
+    const val EMERGENCY_CARD_STARS = 8
+
+    fun classUnlocked(save: SaveData, cls: AircraftClass) = totalStars(save) >= (CLASS_STAR_GATES[cls] ?: 0)
 
     fun nextStage(stage: StageDef): StageDef? {
         val list = Campaign.stages(stage.airportId)
