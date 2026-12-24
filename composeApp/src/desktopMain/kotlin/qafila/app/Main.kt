@@ -53,21 +53,33 @@ class DesktopAudio : AudioOut {
     override val sampleRate = 22050
     private val format = AudioFormat(sampleRate.toFloat(), 16, 1, true, false)
     @Volatile private var running = true
-    private val oneShots = java.util.concurrent.LinkedBlockingQueue<ByteArray>()
+    private class Voice(val pcm: ShortArray, val vol: Float) { var pos = 0 }
+    private val oneShots = java.util.concurrent.LinkedBlockingQueue<Voice>()
     private val ambient = LoopChannel(format, "qafila-amb")
     private val musicCh = LoopChannel(format, "qafila-music")
 
     init {
         thread(isDaemon = true, name = "qafila-sfx") {
             val line = runCatching { AudioSystem.getSourceDataLine(format).apply { open(format, 4096); start() } }.getOrNull() ?: return@thread
+            // mixes overlapping sounds; sleeps on the queue while nothing plays
+            val voices = ArrayList<Voice>()
+            val chunk = ByteArray(1024)
             while (running) {
-                val b = oneShots.take()
-                runCatching { line.write(b, 0, b.size) }
+                if (voices.isEmpty()) voices.add(oneShots.take())
+                while (true) { val v = oneShots.poll() ?: break; if (voices.size >= 6) voices.removeAt(0); voices.add(v) }
+                for (i in 0 until chunk.size / 2) {
+                    var sum = 0f
+                    for (v in voices) if (v.pos < v.pcm.size) sum += v.pcm[v.pos++] * v.vol
+                    val x = sum.toInt().coerceIn(-32768, 32767)
+                    chunk[2 * i] = (x and 0xFF).toByte(); chunk[2 * i + 1] = ((x shr 8) and 0xFF).toByte()
+                }
+                voices.removeAll { it.pos >= it.pcm.size }
+                runCatching { line.write(chunk, 0, chunk.size) }
             }
         }
     }
 
-    override fun play(pcm: ShortArray, volume: Float) { if (oneShots.size < 8) oneShots.offer(pcm.toLeBytes(volume)) }
+    override fun play(pcm: ShortArray, volume: Float) { if (oneShots.size < 8) oneShots.offer(Voice(pcm, volume)) }
     override fun loop(pcm: ShortArray?, volume: Float) { ambient.pcm = pcm; ambient.vol = volume }
     override fun setLoopVolume(volume: Float) { ambient.vol = volume }
     override fun music(pcm: ShortArray?, volume: Float) { musicCh.pcm = pcm; musicCh.vol = volume }

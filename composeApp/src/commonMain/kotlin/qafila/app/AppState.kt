@@ -41,6 +41,7 @@ data class Settings(
     val lastSlot: Int = 1,
     val enabledMods: Set<String> = emptySet(),
     val showTips: Boolean = true,
+    val haptics: Boolean = true,
 )
 
 sealed class Screen {
@@ -86,6 +87,19 @@ class GameSession(val state: GameState, val slot: Int, private val sound: (Strin
     var travelFrom: Pair<Double, Double>? = null
     var journey by mutableStateOf<JourneyShow?>(null)
     private var journeyIds = 0
+    /** counts blows taken and deals closed, for shake and vibration */
+    var hurt by mutableStateOf(0)
+    var deals by mutableStateOf(0)
+    /** sound of what waits at the end of the journey vignette; played when the vignette closes */
+    private var pendingSound: String? = null
+
+    fun endJourneyShow() {
+        journey = null
+        pendingSound?.let(sound)
+        pendingSound = null
+    }
+
+    private fun health() = state.caravan.leaderHealth + state.caravan.crew.sumOf { it.health }
 
     fun observe(): GameState { rev; return state }
 
@@ -95,6 +109,7 @@ class GameSession(val state: GameState, val slot: Int, private val sound: (Strin
         val phaseBefore = state.phase
         val routeBefore = state.journey?.route
         val gold = state.caravan.gold
+        val healthBefore = health()
         val r = Engine.apply(state, a)
         if (r.ok) {
             lastAction = a
@@ -108,27 +123,45 @@ class GameSession(val state: GameState, val slot: Int, private val sound: (Strin
                 val dest = state.journey?.to ?: state.caravan.node
                 journey = JourneyShow(++journeyIds, dayBefore, state.day, rt.biome, state.weather[rt.biome] ?: qafila.model.Weather.CLEAR, dest, state.journey == null)
             }
-            soundFor(a, phaseBefore, gold)
+            val name = soundFor(a, phaseBefore, gold)
+            if (journey != null && state.phase != Phase.ENDED) {
+                if (a is Action.Travel) sound("depart")
+                pendingSound = name
+            } else name?.let(sound)
+            if (a is Action.Combat && health() < healthBefore - 0.5) { hurt++; sound("hit") }
+            if (a is Action.Buy || a is Action.Sell || a is Action.Hire || a is Action.DeliverContract || a is Action.DeliverGrand) deals++
             rev++
             autosave(state)
         } else {
             error = r.message
+            sound("nope")
             rev++
         }
         return r.ok
     }
 
-    private fun soundFor(a: Action, phaseBefore: Phase, goldBefore: Int) {
+    private fun soundFor(a: Action, phaseBefore: Phase, goldBefore: Int): String? {
         val s = state
-        when {
-            s.phase == Phase.ENDED -> sound(if (s.result?.reason?.victory == true) "victory" else "defeat")
-            s.phase == Phase.ENCOUNTER && phaseBefore != Phase.ENCOUNTER -> sound("danger")
-            s.phase == Phase.EVENT && phaseBefore != Phase.EVENT -> sound("event")
-            a is Action.Travel -> sound("depart")
-            s.phase == Phase.AT_NODE && phaseBefore != Phase.AT_NODE -> sound("arrive")
-            a is Action.Buy || a is Action.Sell || a is Action.DeliverContract || a is Action.DeliverGrand -> sound("coin")
-            a is Action.Combat -> sound(if (a.move in setOf(qafila.sim.CombatMove.STRIKE, qafila.sim.CombatMove.VOLLEY)) "strike" else "click")
-            s.caravan.gold != goldBefore -> sound("coin")
+        return when {
+            s.phase == Phase.ENDED -> if (s.result?.reason?.victory == true) "victory" else "defeat"
+            s.phase == Phase.ENCOUNTER && phaseBefore != Phase.ENCOUNTER -> "danger"
+            s.phase == Phase.EVENT && phaseBefore != Phase.EVENT -> "event"
+            a is Action.Travel || (s.phase == Phase.AT_NODE && phaseBefore != Phase.AT_NODE) -> "arrive"
+            a is Action.Buy || a is Action.BuyFood -> "buy"
+            a is Action.Sell || a is Action.DeliverGrand -> "coins"
+            a is Action.BuyWater -> "water"
+            a is Action.BuyCamel -> "camel"
+            a is Action.Hire || a is Action.AcceptContract || a is Action.DeliverContract -> "deal"
+            a is Action.Rest -> "rest"
+            a is Action.Combat -> when (s.encounter?.outcome) {
+                null -> if (a.move == qafila.sim.CombatMove.STRIKE || a.move == qafila.sim.CombatMove.VOLLEY) "strike" else "click"
+                qafila.state.EncounterOutcome.VICTORY, qafila.state.EncounterOutcome.ENEMY_FLED -> "victory"
+                qafila.state.EncounterOutcome.DEFEATED -> "defeat"
+                qafila.state.EncounterOutcome.FLED -> "depart"
+                else -> "deal"
+            }
+            s.caravan.gold != goldBefore -> "coin"
+            else -> null
         }
     }
 
@@ -301,7 +334,9 @@ class AppState(val platform: Platform) {
 
     fun startTutorial() {
         val cfg = newConfig("TUTORIAL-1", qafila.model.Difficulty.EASY, "peddler", emptyList(), tutorial = true)
-        startRun(createState(cfg), 3)
+        // never replaces a season in progress: with no free slot the player chooses (and confirms) one
+        val free = (1..3).firstOrNull { saves.header(it).let { h -> h == null || h.ended } }
+        if (free != null) startRun(createState(cfg), free) else screen = Screen.Slots(cfg)
     }
 
     /** Gamepad/keyboard dispatch shared by both platforms. */

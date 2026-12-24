@@ -110,7 +110,7 @@ fun DesertBackdrop(modifier: Modifier = Modifier, biome: Biome = Biome.SAND, see
 @Composable
 fun TitleScreen(app: AppState) {
     val first = remember { FocusRequester() }
-    LaunchedEffect(Unit) { app.audio.ambient("wind"); app.audio.music(true) }
+    LaunchedEffect(Unit) { app.audio.ambient("wind"); app.audio.music("road") }
     val hasSave = remember(app.profileRev) { (1..3).any { app.saves.header(it)?.ended == false } }
     Box(Modifier.fillMaxSize()) {
         DesertBackdrop()

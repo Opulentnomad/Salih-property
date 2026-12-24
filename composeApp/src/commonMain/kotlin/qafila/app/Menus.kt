@@ -194,7 +194,7 @@ fun SlotsScreen(app: AppState, pending: RunConfig?) {
     var rev by remember { mutableStateOf(0) }
     // an imported season waiting for the player to pick which saved season it replaces
     var imported by remember { mutableStateOf<GameState?>(null) }
-    BackHandlerQ { app.screen = if (pending != null) Screen.NewRun(pending.daily) else Screen.Title }
+    BackHandlerQ { app.screen = if (pending != null && !pending.tutorial) Screen.NewRun(pending.daily) else Screen.Title }
     Box(Modifier.fillMaxSize()) {
         DesertBackdrop(hour = 20.5f, caravan = 3)
         Panel(Modifier.align(Alignment.Center).width(560.dp)) {
@@ -250,7 +250,7 @@ fun SlotsScreen(app: AppState, pending: RunConfig?) {
                     }
                 }, Modifier.weight(1f), small = true)
                 Spacer(Modifier.width(8.dp))
-                QButton(t(S.back), { app.screen = if (pending != null) Screen.NewRun(pending.daily) else Screen.Title }, Modifier.weight(1f), small = true)
+                QButton(t(S.back), { app.screen = if (pending != null && !pending.tutorial) Screen.NewRun(pending.daily) else Screen.Title }, Modifier.weight(1f), small = true)
             }
         }
     }
@@ -295,6 +295,7 @@ fun SettingsBody(app: AppState, first: FocusRequester? = null) {
     QButton(if (st.muted) t(L("الصوت مكتوم — تشغيل", "Muted — unmute")) else t(L("كتم الصوت", "Mute all")), { app.updateSettings { it.copy(muted = !it.muted) } }, Modifier.fillMaxWidth().padding(2.dp), small = true, selected = st.muted)
     SectionTitle(t(L("العرض والراحة", "Display & comfort")))
     QButton("${if (st.reducedMotion) "◆" else "◇"} ${t(S.reducedMotion)}", { app.updateSettings { it.copy(reducedMotion = !it.reducedMotion) } }, Modifier.fillMaxWidth().padding(2.dp), small = true, selected = st.reducedMotion)
+    if (!app.platform.isDesktop) QButton("${if (st.haptics) "◆" else "◇"} ${t(L("الاهتزاز", "Vibration"))}", { app.updateSettings { it.copy(haptics = !it.haptics) } }, Modifier.fillMaxWidth().padding(2.dp), small = true, selected = st.haptics)
     QButton("${if (st.showTips) "◆" else "◇"} ${t(L("تلميحات المرة الأولى", "First-time tips"))}", { app.updateSettings { it.copy(showTips = !it.showTips) } }, Modifier.fillMaxWidth().padding(2.dp), small = true, selected = st.showTips)
     Row {
         QButton(t(L("أعد عرض التعريف", "Replay the introduction")), { app.session = null; app.gamePanel = GamePanel.NONE; app.screen = Screen.Onboarding }, Modifier.weight(1f).padding(2.dp), small = true)

@@ -299,3 +299,19 @@ event/encounter illustrations scale with screen height.
 - Tests: 48 paths (every first road x every choice x every second road) reach the end of the lesson; 40 seeds have a
   suitable start. Checked by rendering at phone size.
 - `release/` still holds the 0.10.3 pack; the 0.10.4 APK was built but not added to LFS.
+
+## Game feel — v0.11.0 (versionCode 7)
+- **Fixed: screens showing old values after an action.** Compose's strong skipping compares parameters by identity; the
+  season is one object mutated in place, so the market's gold, stock and prices, the log strip and other parts were
+  skipped until reopened. Strong skipping is off for `composeApp`; `RefreshTest` failed before and passes after.
+- Motion (`Feel.kt`): numbers count to their new value with the change shown beside them, traded rows glow, bars glide,
+  buttons give when pressed, panels settle in, a blow shakes the encounter, an arrival banner. All finite: `MotionTest`
+  checks that the idle map asks for no frames. Off under reduced motion. Optional phone vibration (no permission).
+- Music: seven synthesised pieces (two for the road, two for towns, camp, sea, danger) in A A B A phrases, equal
+  loudness, cross-faded, looping on whole bars (the old loop was 62 beats and stumbled).
+- Sounds: own sounds for buying, selling, water, camels, deals, rest, refusals and blows; no doubled sounds; arrival and
+  event sounds wait for the journey vignette.
+- Audio layer: synthesis moved off the UI thread; overlapping one-shots on both platforms (they used to queue up);
+  Android music now starts when the volume is raised from zero.
+- The lesson uses a free slot, and asks before replacing a season when none is free.
+- Not verified: how it sounds and vibrates on a real phone. `release/` still holds the 0.10.3 pack.

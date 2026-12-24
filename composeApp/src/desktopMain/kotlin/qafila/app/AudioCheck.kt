@@ -29,8 +29,8 @@ fun main(args: Array<String>) {
         require(peak in 1000..32767) { "$name has bad level" }
         wav(name, pcm)
     }
-    for (n in listOf("click", "coin", "depart", "arrive", "event", "danger", "strike", "victory", "defeat", "page")) check(n) { SynthBank.make(n, sr) }
+    for (n in listOf("click", "coin", "depart", "arrive", "event", "danger", "strike", "victory", "defeat", "page", "buy", "coins", "water", "camel", "deal", "rest", "nope", "hit")) check(n) { SynthBank.make(n, sr) }
     for (n in listOf("wind", "storm", "night", "town", "sea")) check("amb_$n") { SynthBank.ambient(n, sr) }
-    check("music") { SynthBank.music(sr, 7L) }
+    for (m in SynthBank.MOODS) check("m_$m") { SynthBank.music(m, sr) }
     println("AUDIO total generation ${totalMs}ms")
 }

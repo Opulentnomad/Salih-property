@@ -9,7 +9,7 @@ plugins {
     alias(libs.plugins.kotlinSerialization)
 }
 
-val appVersion = "0.10.4"
+val appVersion = "0.11.0"
 
 kotlin {
     androidTarget {
@@ -45,6 +45,12 @@ kotlin {
     }
 }
 
+// The season (GameState) is one object mutated in place. Strong skipping compares such parameters by identity and
+// would skip redrawing them after an action (the market kept showing old gold and stock).
+composeCompiler {
+    featureFlags.add(org.jetbrains.kotlin.compose.compiler.gradle.ComposeFeatureFlag.StrongSkipping.disabled())
+}
+
 android {
     // [OWNER: final package name] — placeholder application id
     namespace = "app.qafila.game"
@@ -53,7 +59,7 @@ android {
         applicationId = "app.qafila.game"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
+        versionCode = 7
         versionName = appVersion
     }
     compileOptions {

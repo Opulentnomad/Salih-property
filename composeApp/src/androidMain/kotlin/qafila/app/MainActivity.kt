@@ -14,67 +14,59 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import java.util.concurrent.Executors
+import java.util.concurrent.SynchronousQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 
 class AndroidAudio : AudioOut {
     override val sampleRate = 22050
-    private val pool = Executors.newSingleThreadExecutor()
-    @Volatile private var loopTrack: AudioTrack? = null
-    @Volatile private var musicTrack: AudioTrack? = null
+    /** One-shot sounds overlap, up to four at once; further ones are dropped rather than queued up late. */
+    private val voices = ThreadPoolExecutor(0, 4, 10, TimeUnit.SECONDS, SynchronousQueue(), ThreadPoolExecutor.DiscardPolicy())
+    /** Loops start and stop on their own thread, so they never wait for a sound to finish. */
+    private val loops = Executors.newSingleThreadExecutor()
+    @Volatile private var paused = false
 
     private fun attrs() = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
     private fun fmt() = AudioFormat.Builder().setSampleRate(sampleRate).setEncoding(AudioFormat.ENCODING_PCM_16BIT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build()
+    private fun track(pcm: ShortArray) = AudioTrack.Builder().setAudioAttributes(attrs()).setAudioFormat(fmt())
+        .setBufferSizeInBytes(pcm.size * 2).setTransferMode(AudioTrack.MODE_STATIC).build().also { it.write(pcm, 0, pcm.size) }
+
+    /** A looping clip whose track exists only while it is audible. Touched only from [loops]. */
+    private inner class Loop {
+        private var pcm: ShortArray? = null
+        private var track: AudioTrack? = null
+        fun set(p: ShortArray?, volume: Float) { stop(); pcm = p; volume(volume) }
+        fun volume(v: Float) {
+            val p = pcm ?: return
+            if (p.isEmpty()) return
+            if (track == null && v > 0f) track = runCatching { track(p).apply { setLoopPoints(0, p.size, -1) } }.getOrNull()?.also { if (!paused) runCatching { it.play() } }
+            runCatching { track?.setVolume(v) }
+        }
+        fun stop() { track?.let { runCatching { it.stop() }; runCatching { it.release() } }; track = null }
+        fun pause() { runCatching { track?.pause() } }
+        fun resume() { runCatching { track?.play() } }
+    }
+    private val ambientLoop = Loop()
+    private val musicLoop = Loop()
+    private fun onLoops(f: () -> Unit) { runCatching { loops.execute(f) } }
 
     override fun play(pcm: ShortArray, volume: Float) {
-        pool.execute {
+        if (paused) return
+        voices.execute {
             runCatching {
-                val t = AudioTrack.Builder().setAudioAttributes(attrs()).setAudioFormat(fmt()).setBufferSizeInBytes(pcm.size * 2).setTransferMode(AudioTrack.MODE_STATIC).build()
-                t.write(pcm, 0, pcm.size)
-                t.setVolume(volume)
-                t.play()
-                Thread.sleep((pcm.size * 1000L / sampleRate) + 50)
-                t.release()
+                val t = track(pcm)
+                try { t.setVolume(volume); t.play(); Thread.sleep((pcm.size * 1000L / sampleRate) + 50) } finally { t.release() }
             }
         }
     }
 
-    override fun loop(pcm: ShortArray?, volume: Float) {
-        pool.execute {
-            runCatching { loopTrack?.stop(); loopTrack?.release() }
-            loopTrack = null
-            if (pcm == null || pcm.isEmpty() || volume <= 0f) return@execute
-            runCatching {
-                val t = AudioTrack.Builder().setAudioAttributes(attrs()).setAudioFormat(fmt()).setBufferSizeInBytes(pcm.size * 2).setTransferMode(AudioTrack.MODE_STATIC).build()
-                t.write(pcm, 0, pcm.size)
-                t.setLoopPoints(0, pcm.size, -1)
-                t.setVolume(volume)
-                t.play()
-                loopTrack = t
-            }
-        }
-    }
-
-    override fun setLoopVolume(volume: Float) { runCatching { loopTrack?.setVolume(volume) } }
-
-    override fun music(pcm: ShortArray?, volume: Float) {
-        pool.execute {
-            runCatching { musicTrack?.stop(); musicTrack?.release() }
-            musicTrack = null
-            if (pcm == null || pcm.isEmpty() || volume <= 0f) return@execute
-            runCatching {
-                val t = AudioTrack.Builder().setAudioAttributes(attrs()).setAudioFormat(fmt()).setBufferSizeInBytes(pcm.size * 2).setTransferMode(AudioTrack.MODE_STATIC).build()
-                t.write(pcm, 0, pcm.size)
-                t.setLoopPoints(0, pcm.size, -1)
-                t.setVolume(volume)
-                t.play()
-                musicTrack = t
-            }
-        }
-    }
-
-    override fun setMusicVolume(volume: Float) { runCatching { musicTrack?.setVolume(volume) } }
-    override fun release() { runCatching { loopTrack?.release(); musicTrack?.release() } }
-    fun pause() { runCatching { loopTrack?.pause(); musicTrack?.pause() } }
-    fun resume() { runCatching { loopTrack?.play(); musicTrack?.play() } }
+    override fun loop(pcm: ShortArray?, volume: Float) = onLoops { ambientLoop.set(pcm, volume) }
+    override fun setLoopVolume(volume: Float) = onLoops { ambientLoop.volume(volume) }
+    override fun music(pcm: ShortArray?, volume: Float) = onLoops { musicLoop.set(pcm, volume) }
+    override fun setMusicVolume(volume: Float) = onLoops { musicLoop.volume(volume) }
+    override fun release() { onLoops { ambientLoop.stop(); musicLoop.stop() }; loops.shutdown(); voices.shutdown() }
+    fun pause() { paused = true; onLoops { ambientLoop.pause(); musicLoop.pause() } }
+    fun resume() { paused = false; onLoops { ambientLoop.resume(); musicLoop.resume() } }
 }
 
 class MainActivity : ComponentActivity() {

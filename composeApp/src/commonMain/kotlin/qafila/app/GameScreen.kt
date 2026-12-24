@@ -45,7 +45,18 @@ fun GameScreen(app: AppState, session: GameSession) {
         s.weather[s.node.biome] == qafila.model.Weather.SANDSTORM -> "storm"
         else -> "wind"
     }
-    LaunchedEffect(ambientKey) { app.audio.ambient(ambientKey); app.audio.music(true) }
+    LaunchedEffect(ambientKey) { app.audio.ambient(ambientKey) }
+    // music follows the place; events keep the tune that was already playing
+    val mood = when {
+        s.phase == Phase.ENCOUNTER && s.encounter?.finished != true -> "danger"
+        s.journey != null -> if (s.stats.legs % 2 == 0) "road" else "road2"
+        s.node.kind == NodeKind.PORT || s.node.kind == NodeKind.PEARL_BANK -> "sea"
+        s.node.kind in setOf(NodeKind.TOWN, NodeKind.CITY, NodeKind.GREAT_MARKET, NodeKind.KHAN) -> if (s.node.id % 2 == 0) "town" else "town2"
+        else -> "camp"
+    }
+    LaunchedEffect(mood) { app.audio.music(mood) }
+    FeelHaptics(app, session)
+    var arrived by remember { mutableStateOf<JourneyShow?>(null) }
     LaunchedEffect(app.gamePanel) { if (app.gamePanel != GamePanel.NONE) app.audio.play("page") }
     DisposableEffect(Unit) {
         val h: (Pad) -> Boolean = { p -> if (p == Pad.START) { app.gamePanel = if (app.gamePanel == GamePanel.MENU) GamePanel.NONE else GamePanel.MENU; true } else false }
@@ -94,7 +105,11 @@ fun GameScreen(app: AppState, session: GameSession) {
     } }
     TipsLayer(app, session)
     TutorialLayer(app, session, app.gamePanel, selectedRoute)
-    session.journey?.let { js -> JourneyVignette(s, js) { session.journey = null } }
+    session.journey?.let { js -> JourneyVignette(s, js) {
+        session.endJourneyShow()
+        if (js.arrived && s.phase == Phase.AT_NODE) arrived = js
+    } }
+    arrived?.let { js -> if (session.journey == null) ArrivalBanner(s, js) { arrived = null } }
 }
 
 @Composable
@@ -114,10 +129,10 @@ fun Hud(app: AppState, session: GameSession, onOpen: (GamePanel) -> Unit) {
             Txt(tf(S.dayOf, "d" to n(s.day), "t" to n(s.seasonDays)), Type.body(14f, FontWeight.Bold))
             Txt("${t(s.seasonPhase().label)} · ${t(weather.label)}", Type.label(12f))
         }
-        HudStat("◈", n(c.gold), t(S.gold), Pal.brass, if (c.debt > 0) "${t(S.debt)} ${n(c.debt)}" else null)
-        HudStat("💧", n(c.water.roundToInt()), tf(S.daysLeft, "d" to n((c.water / waterDay).toInt())), Pal.water, warn = c.water / waterDay < 3)
-        HudStat("🍞", n(c.food.roundToInt()), tf(S.daysLeft, "d" to n((c.food / foodDay).toInt())), Pal.food, warn = c.food / foodDay < 3)
-        HudStat("☺", n(Calc.morale(s).roundToInt()), t(S.morale), Pal.morale, warn = Calc.morale(s) < 30)
+        HudStat("◈", c.gold, t(S.gold), Pal.brass, if (c.debt > 0) "${t(S.debt)} ${n(c.debt)}" else null)
+        HudStat("💧", c.water.roundToInt(), tf(S.daysLeft, "d" to n((c.water / waterDay).toInt())), Pal.water, warn = c.water / waterDay < 3)
+        HudStat("🍞", c.food.roundToInt(), tf(S.daysLeft, "d" to n((c.food / foodDay).toInt())), Pal.food, warn = c.food / foodDay < 3)
+        HudStat("☺", Calc.morale(s).roundToInt(), t(S.morale), Pal.morale, warn = Calc.morale(s) < 30)
         Column(Modifier.width(120.dp).padding(horizontal = 6.dp)) {
             Txt("${t(S.load)} ${(load * 100).roundToInt()}%", Type.label(12f, if (load > 1f) Pal.bad else Pal.textDim))
             Bar(load, if (load > 1f) Pal.bad else Pal.sand)
@@ -133,10 +148,13 @@ fun Hud(app: AppState, session: GameSession, onOpen: (GamePanel) -> Unit) {
 }
 
 @Composable
-fun HudStat(icon: String, value: String, label: String, color: Color, sub: String? = null, warn: Boolean = false) {
+fun HudStat(icon: String, value: Int, label: String, color: Color, sub: String? = null, warn: Boolean = false) {
     Column(Modifier.padding(horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Txt("$icon $value", Type.num(16f, if (warn) Pal.bad else color))
-        Txt(sub ?: label, Type.label(11f, if (warn) Pal.bad else Pal.textDim))
+        val change = recentChange(value)
+        Txt("$icon ${n(rolling(value))}", Type.num(16f, if (warn) Pal.bad else color))
+        // for a moment the caption shows what just changed
+        if (change != null) Txt(signedChange(change), Type.num(11f, if (change > 0) Pal.good else Pal.dear))
+        else Txt(sub ?: label, Type.label(11f, if (warn) Pal.bad else Pal.textDim))
     }
 }
 

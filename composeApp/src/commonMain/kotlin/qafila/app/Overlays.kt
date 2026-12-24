@@ -7,6 +7,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -81,7 +82,12 @@ fun CargoSummary(s: GameState) {
     val cap = Calc.capacity(s); val w = Calc.cargoWeight(s)
     val vcap = Calc.volumeCapacity(s); val v = Calc.cargoVolume(s)
     Panel(padding = 10.dp) {
-        KV(t(S.gold), n(s.caravan.gold), Pal.brass)
+        val change = recentChange(s.caravan.gold)
+        Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+            Txt(t(S.gold), Type.label(13f), Modifier.weight(1f))
+            if (change != null) Txt(signedChange(change) + "  ", Type.num(14f, if (change > 0) Pal.good else Pal.dear))
+            Txt(n(rolling(s.caravan.gold)), Type.num(14f, Pal.brass))
+        }
         Txt("${t(S.weight)} ${n(w.roundToInt())}/${n(cap.roundToInt())}", Type.label(12f, if (w > cap) Pal.bad else Pal.textDim))
         Bar((w / max(1.0, cap)).toFloat(), if (w > cap) Pal.bad else Pal.sand)
         Spacer(Modifier.height(4.dp))
@@ -133,9 +139,19 @@ fun MarketRow(session: GameSession, s: GameState, good: String, focus: FocusRequ
     val best = bestKnownSell(s, good)
     val maxBuy = Engine.maxBuy(s, good)
     val contraband = Smuggling.isContrabandHere(s, good)
+    // the row glows for a moment when its stock changes: green for goods gained, gold for goods sold
+    val glow = remember { androidx.compose.animation.core.Animatable(0f) }
+    var glowColor by remember { mutableStateOf(Pal.good) }
+    var hadBefore by remember { mutableStateOf(have) }
+    LaunchedEffect(have) {
+        if (have == hadBefore) return@LaunchedEffect
+        glowColor = if (have > hadBefore) Pal.good else Pal.brass
+        hadBefore = have
+        glow.snapTo(0.38f); glow.animateTo(0f, androidx.compose.animation.core.tween(650))
+    }
     val avg = if (lot != null && lot.qty > 0) lot.cost / lot.qty else 0.0
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(RoundedCornerShape(6.dp)).background(if (have > 0) Pal.panelHi.copy(alpha = 0.6f) else Color.Transparent).padding(4.dp),
+        Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(RoundedCornerShape(6.dp)).background(if (have > 0) Pal.panelHi.copy(alpha = 0.6f) else Color.Transparent).drawBehind { drawRect(glowColor.copy(alpha = glow.value)) }.padding(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(Modifier.weight(1.4f), verticalAlignment = Alignment.CenterVertically) {

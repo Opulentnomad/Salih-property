@@ -1,11 +1,15 @@
 package qafila.app
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -117,8 +122,12 @@ fun QButton(
         else -> color ?: Pal.text
     }
     val ring = focused && hub.navMode
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val press by animateFloatAsState(if (pressed && !LocalReducedMotion.current) 0.95f else 1f, tween(if (pressed) 50 else 130))
     Box(
         modifier
+            .graphicsLayer { scaleX = press; scaleY = press }
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .onFocusChanged {
                 focused = it.isFocused
@@ -128,7 +137,7 @@ fun QButton(
             .clip(shape)
             .background(bg)
             .border(BorderStroke(if (ring) 3.dp else 1.dp, if (ring) Pal.focus else if (primary) Pal.brass else if (selected) Pal.brass else Pal.line), shape)
-            .clickable(enabled = enabled, interactionSource = remember { MutableInteractionSource() }, indication = null) { click.value() }
+            .clickable(enabled = enabled, interactionSource = source, indication = null) { click.value() }
             .padding(horizontal = if (small) 10.dp else 16.dp, vertical = if (small) 6.dp else 10.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -196,9 +205,10 @@ fun PatternBand(modifier: Modifier = Modifier.fillMaxWidth().height(14.dp), colo
 
 @Composable
 fun Bar(value: Float, color: Color, modifier: Modifier = Modifier.fillMaxWidth().height(8.dp), marker: Float? = null) {
+    val shown by animateFloatAsState(value.coerceIn(0f, 1f), if (LocalReducedMotion.current) snap() else tween(350))
     Canvas(modifier.clip(RoundedCornerShape(4.dp))) {
         drawRect(Pal.bg2)
-        drawRect(color, size = Size(size.width * value.coerceIn(0f, 1f), size.height))
+        drawRect(color, size = Size(size.width * shown, size.height))
         if (value > 1f) drawRect(Pal.bad, topLeft = Offset(size.width * 0.97f, 0f), size = Size(size.width * 0.03f, size.height))
         marker?.let { drawRect(Pal.text, topLeft = Offset(size.width * it.coerceIn(0f, 1f) - 1f, 0f), size = Size(2f, size.height)) }
     }
@@ -228,7 +238,7 @@ val LocalOpenGuide = staticCompositionLocalOf<(String) -> Unit> { {} }
 fun Overlay(title: String, onClose: (() -> Unit)?, wide: Boolean = true, help: String? = null, content: @Composable ColumnScope.() -> Unit) {
     if (onClose != null) BackHandlerQ { onClose() }
     Box(Modifier.fillMaxSize().background(Color(0xCC0B0907)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}, contentAlignment = Alignment.Center) {
-        Panel(Modifier.fillMaxWidth(if (wide) 0.96f else 0.7f).fillMaxHeight(0.94f), padding = 16.dp) {
+        Panel(Modifier.settleIn().fillMaxWidth(if (wide) 0.96f else 0.7f).fillMaxHeight(0.94f), padding = 16.dp) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Txt(title, Type.title(24f), Modifier.weight(1f))
                 if (help != null) { val open = LocalOpenGuide.current; QButton(t(qafila.core.L("؟", "?")), { open(help) }, small = true); Spacer(Modifier.width(6.dp)) }

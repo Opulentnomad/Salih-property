@@ -98,9 +98,8 @@ fun EncounterOverlay(app: AppState, session: GameSession) {
     val enc = s.encounter ?: return
     val def = Content.db.enemyById[enc.enemy] ?: return
     val first = remember(enc.round, enc.finished) { FocusRequester() }
-    LaunchedEffect(enc.enemy) { app.audio.play("danger") }
     Overlay("${t(def.name)} — ${t(def.kind.label)}", null) {
-        Row(Modifier.weight(1f)) {
+        Row(Modifier.weight(1f).shakeOn(session.hurt)) {
             BoxWithConstraints(Modifier.weight(1f)) { val artH = (maxHeight * 0.42f).coerceAtLeast(150.dp); Column(Modifier.fillMaxSize()) {
                 Canvas(Modifier.fillMaxWidth().height(artH).clip(RoundedCornerShape(8.dp))) {
                     Art.eventArt(this, def.art, qafila.core.Rng.hashString(def.id), s.weather[Events.currentBiome(s)] ?: Weather.CLEAR, s.seasonPhase())
@@ -145,7 +144,7 @@ fun EncounterOverlay(app: AppState, session: GameSession) {
                                 else -> null
                             }
                             val peaceful = move in setOf(CombatMove.NEGOTIATE, CombatMove.BRIBE, CombatMove.FLEE, CombatMove.SURRENDER)
-                            QButton(label, { app.audio.play(if (peaceful) "click" else "strike"); session.act(Action.Combat(move, who)) }, Modifier.fillMaxWidth().padding(vertical = 2.dp), small = true,
+                            QButton(label, { session.act(Action.Combat(move, who)) }, Modifier.fillMaxWidth().padding(vertical = 2.dp), small = true,
                                 sub = sub, color = if (peaceful) Pal.cheap else null, focusRequester = if (i == 0) first else null)
                         }
                     }
