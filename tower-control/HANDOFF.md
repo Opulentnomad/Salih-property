@@ -1,9 +1,12 @@
 # HANDOFF — Tower Control: Saudi Skies
 
-## Status: all three phases complete (test build 1.0.0)
+## Status: test build 1.1.0 (first playtest feedback applied)
+
+1.1.0 adds five airplane sizes, synthesized music, entry arrows, a ×2 speed button and score
+popups; see "Changes in 1.1.0" in README.md. The original three phases are below.
 
 Verified in the build environment: `./gradlew test lint assembleDebug assembleRelease bundleRelease`
-is green, with 74 tests passing and 0 lint warnings. **Not verified on a real device**: no
+is green. **Not verified on a real device**: no
 device or emulator was available (no hardware virtualization).
 
 - Phase 1: engine, Madinah (5 stages plus tutorial), core UI, saves, AR/EN, icon.

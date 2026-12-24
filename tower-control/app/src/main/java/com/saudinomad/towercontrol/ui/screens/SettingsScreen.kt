@@ -63,6 +63,7 @@ fun SettingsScreen(save: SaveData, store: SaveStore, onBack: () -> Unit, onAbout
         }
         Panel(Modifier.fillMaxWidth()) {
             ToggleRow(stringResource(R.string.settings_sound), null, s.sound) { v -> set { it.copy(sound = v) } }
+            ToggleRow(stringResource(R.string.settings_music), null, s.music) { v -> set { it.copy(music = v) } }
             ToggleRow(stringResource(R.string.settings_haptics), null, s.haptics) { v -> set { it.copy(haptics = v) } }
             ToggleRow(
                 stringResource(R.string.settings_reduce_flashing),

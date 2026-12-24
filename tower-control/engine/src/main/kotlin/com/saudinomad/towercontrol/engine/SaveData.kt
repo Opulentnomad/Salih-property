@@ -47,6 +47,8 @@ data class Settings(
     /** "ar", "en", or "" = follow the device on first launch. */
     val language: String = "",
     val sound: Boolean = true,
+    /** Added in 1.1.0; older files simply get the default. */
+    val music: Boolean = true,
     val haptics: Boolean = true,
     val reduceFlashing: Boolean = false,
 )

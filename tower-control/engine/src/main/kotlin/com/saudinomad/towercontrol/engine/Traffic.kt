@@ -39,6 +39,8 @@ class CallsignFactory(private val rng: Rng) {
             AircraftClass.LIGHT -> LIGHT
             AircraftClass.HEAVY -> HEAVY
             AircraftClass.HELI -> HELI
+            AircraftClass.REGIONAL -> REGIONAL
+            AircraftClass.SUPER -> SUPER
         }
         repeat(50) {
             val p = prefixes[rng.nextInt(prefixes.size)]
@@ -58,6 +60,8 @@ class CallsignFactory(private val rng: Rng) {
         val JET = listOf("Falcon", "Nasr", "Barq", "Hilal", "Rimal", "Najm", "Sahab", "Ghazal", "Qamar", "Wadi")
         val LIGHT = listOf("Sparrow", "Hudhud", "Bulbul", "Qata")
         val HEAVY = listOf("Jamal", "Dhow", "Caravan")
+        val REGIONAL = listOf("Yamam", "Safa", "Marwa")
+        val SUPER = listOf("Tuwaiq", "Uhud")
         val HELI = listOf("Medevac", "Rotor", "Sanad")
     }
 }
@@ -106,7 +110,7 @@ class PlannedTraffic(stage: StageDef, airport: AirportDef) : TrafficSource {
         ): SpawnItem {
             var cls = pickClass(stage.classWeights, rng)
             if (cls == AircraftClass.HELI && airport.helipads.isEmpty()) cls = AircraftClass.JET
-            if (cls == AircraftClass.HEAVY && airport.runways.none { it.long }) cls = AircraftClass.JET
+            if (Balance.spec(cls).needsLongRunway && airport.runways.none { it.long }) cls = AircraftClass.JET
             val canDepart = airport.exits.isNotEmpty() && cls != AircraftClass.HELI
             val role = if (canDepart && rng.chance(departureShare)) Role.DEPARTURE else Role.ARRIVAL
             val emergencyDelay = if (role == Role.ARRIVAL && rng.chance(emergencyChance)) {

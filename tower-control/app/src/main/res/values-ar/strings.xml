@@ -31,7 +31,7 @@
     <string name="feature_madinah">الأساسيات: مدرج واحد، حركة هادئة، ودرس تفاعلي</string>
     <string name="feature_taif">جديد: رياح جانبية ومناطق جبلية يُحظر الطيران فوقها</string>
     <string name="feature_abha">جديد: الضباب يقلّص مدى الرادار</string>
-    <string name="feature_jeddah">جديد: مدرجان، طائرات شحن ثقيلة، ورحلات مغادرة</string>
+    <string name="feature_jeddah">جديد: مدرجان ورحلات مغادرة</string>
     <string name="feature_dammam">جديد: مروحيات، مهبط مروحيات، وحالات طوارئ أكثر</string>
     <string name="feature_riyadh">كل شيء معًا: مدرجات متقاطعة ورياح متغيرة</string>
     <string name="airport_stars">%1$s / %2$s نجمة</string>
@@ -50,7 +50,6 @@
     <string name="hud_score">النقاط</string>
     <string name="hud_goal">الحركات</string>
     <string name="hud_strikes">المخالفات</string>
-    <string name="hud_wind">الرياح</string>
     <string name="hud_combo">سلسلة ×%1$s</string>
     <string name="cd_strikes">مخالفات السلامة: %1$s من %2$s</string>
     <string name="cd_wind">رياح من اتجاه %1$s درجة بسرعة %2$s عقدة</string>
@@ -179,7 +178,7 @@
     <string name="collection_title">مجموعة الطائرات</string>
     <string name="class_jet">طائرة ركاب نفاثة</string>
     <string name="class_light">طائرة خفيفة</string>
-    <string name="class_heavy">طائرة شحن ثقيلة</string>
+    <string name="class_heavy">عريضة البدن وشحن</string>
     <string name="class_heli">مروحية</string>
     <string name="class_emergency">حالة طوارئ</string>
     <string name="class_jet_desc">سرعة متوسطة ومنعطفات متوسطة: الطائرة المعيارية.</string>
@@ -217,4 +216,15 @@
     <string name="pause_end">إنهاء المناوبة</string>
     <string name="stage_hajj">مرحلة موسم الحج الخاصة</string>
     <string name="stage_hajj_locked">أنهِ المراحل الخمس أولًا</string>
+    <string name="settings_music">الموسيقى</string>
+    <string name="cd_fast">سرعة مضاعفة</string>
+    <string name="class_regional">طائرة إقليمية مروحية</string>
+    <string name="class_regional_desc">محركان مروحيان، رشيقة، وتهبط في أي مدرج تقريبًا.</string>
+    <string name="class_super">طائرة عملاقة</string>
+    <string name="class_super_desc">أربعة محركات، أوسع المنعطفات وأطول مسافة توقف. على الطائرات الأصغر الابتعاد عن اضطرابها الهوائي.</string>
+    <string name="size_1">صغيرة جدًا</string>
+    <string name="size_2">صغيرة</string>
+    <string name="size_3">متوسطة</string>
+    <string name="size_4">كبيرة</string>
+    <string name="size_5">كبيرة جدًا</string>
 </resources>

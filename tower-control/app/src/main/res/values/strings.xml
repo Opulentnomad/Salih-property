@@ -31,7 +31,7 @@
     <string name="feature_madinah">Basics: one runway, calm traffic, tutorial</string>
     <string name="feature_taif">New: crosswinds and mountain no-fly zones</string>
     <string name="feature_abha">New: fog shrinks the radar picture</string>
-    <string name="feature_jeddah">New: two runways, cargo heavies, departures</string>
+    <string name="feature_jeddah">New: two runways and departures</string>
     <string name="feature_dammam">New: helicopters, helipad, more emergencies</string>
     <string name="feature_riyadh">Everything: crossing runways, shifting wind</string>
     <string name="airport_stars">%1$s / %2$s stars</string>
@@ -50,7 +50,6 @@
     <string name="hud_score">Score</string>
     <string name="hud_goal">Movements</string>
     <string name="hud_strikes">Strikes</string>
-    <string name="hud_wind">Wind</string>
     <string name="hud_combo">Combo ×%1$s</string>
     <string name="cd_strikes">Safety strikes: %1$s of %2$s</string>
     <string name="cd_wind">Wind from %1$s degrees at %2$s knots</string>
@@ -181,7 +180,7 @@
     <string name="collection_title">Aircraft collection</string>
     <string name="class_jet">Passenger jet</string>
     <string name="class_light">Light aircraft</string>
-    <string name="class_heavy">Cargo heavy</string>
+    <string name="class_heavy">Wide-body and cargo</string>
     <string name="class_heli">Helicopter</string>
     <string name="class_emergency">Emergency</string>
     <string name="class_jet_desc">Medium speed and medium turns: the standard.</string>
@@ -219,4 +218,15 @@
     <string name="pause_end">End shift</string>
     <string name="stage_hajj">Hajj season special</string>
     <string name="stage_hajj_locked">Finish all five stages first</string>
+    <string name="settings_music">Music</string>
+    <string name="cd_fast">Double speed</string>
+    <string name="class_regional">Regional turboprop</string>
+    <string name="class_regional_desc">Two propellers, nimble, lands almost anywhere.</string>
+    <string name="class_super">Jumbo</string>
+    <string name="class_super_desc">Four engines, the widest turns and the longest rollout. Smaller aircraft must keep well clear of its wake.</string>
+    <string name="size_1">Very small</string>
+    <string name="size_2">Small</string>
+    <string name="size_3">Medium</string>
+    <string name="size_4">Large</string>
+    <string name="size_5">Very large</string>
 </resources>

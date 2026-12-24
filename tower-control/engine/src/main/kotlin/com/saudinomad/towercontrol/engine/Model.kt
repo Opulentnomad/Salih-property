@@ -2,7 +2,12 @@ package com.saudinomad.towercontrol.engine
 
 import kotlin.math.roundToInt
 
-enum class AircraftClass { JET, LIGHT, HEAVY, HELI }
+/**
+ * Five airplane sizes, close to real-life proportions, plus the helicopter:
+ * SUPER (very large, four engines), HEAVY (large wide-body), JET (medium airliner),
+ * REGIONAL (small twin turboprop), LIGHT (very small, single propeller).
+ */
+enum class AircraftClass { JET, LIGHT, HEAVY, HELI, REGIONAL, SUPER }
 
 enum class Role { ARRIVAL, DEPARTURE }
 

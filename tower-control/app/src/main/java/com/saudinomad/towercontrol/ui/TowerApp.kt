@@ -5,6 +5,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.saudinomad.towercontrol.audio.MusicPlayer
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -87,6 +94,29 @@ private fun AppNavigation(save: SaveData, store: SaveStore, hooks: TestHooks) {
     val scope = rememberCoroutineScope()
     var runCounter by remember { mutableIntStateOf(0) }
 
+    // Music follows the app: it plays only while the app is on screen and music is switched on.
+    val context = LocalContext.current
+    val music = remember { MusicPlayer(context.applicationContext ?: context) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val musicOn = save.settings.music && !hooks.autopilot
+    DisposableEffect(lifecycle, musicOn) {
+        val obs = LifecycleEventObserver { _, ev ->
+            if (ev == Lifecycle.Event.ON_RESUME && musicOn) music.start()
+            if (ev == Lifecycle.Event.ON_PAUSE) music.stop()
+        }
+        lifecycle.addObserver(obs)
+        onDispose {
+            lifecycle.removeObserver(obs)
+            music.stop()
+        }
+    }
+    LaunchedEffect(screen is Screen.Play) {
+        if (screen !is Screen.Play) {
+            music.tension = 0f
+            music.ducked = false
+        }
+    }
+
     fun play(stage: StageDef) {
         runCounter++
         screen = Screen.Play(SessionSpec(GameMode.CAMPAIGN, stage.airportId, stage.id, runCounter))
@@ -148,6 +178,8 @@ private fun AppNavigation(save: SaveData, store: SaveStore, hooks: TestHooks) {
                     }
                 },
                 onQuit = ::back,
+                onTension = { music.tension = it },
+                onPausedChange = { music.ducked = it },
                 onRestart = {
                     runCounter++
                     screen = Screen.Play(s.spec.copy(run = runCounter))

@@ -66,6 +66,8 @@ fun HangarScreen(save: SaveData, store: SaveStore, onBack: () -> Unit) {
                 AircraftClass.LIGHT -> R.string.class_light to R.string.class_light_desc
                 AircraftClass.HEAVY -> R.string.class_heavy to R.string.class_heavy_desc
                 AircraftClass.HELI -> R.string.class_heli to R.string.class_heli_desc
+                AircraftClass.REGIONAL -> R.string.class_regional to R.string.class_regional_desc
+                AircraftClass.SUPER -> R.string.class_super to R.string.class_super_desc
             }
             ClassCard(cls, Progression.classUnlocked(save, cls), gate, name, desc, emergency = false)
         }
@@ -119,13 +121,15 @@ private fun ClassCard(cls: AircraftClass, unlocked: Boolean, gate: Int, name: In
             AircraftClass.LIGHT -> FieldRenderer.lightShape()
             AircraftClass.HEAVY -> FieldRenderer.heavyShape()
             AircraftClass.HELI -> FieldRenderer.heliShape()
+            AircraftClass.REGIONAL -> FieldRenderer.regionalShape()
+            AircraftClass.SUPER -> FieldRenderer.superShape()
         }
     }
     val spec = Balance.spec(cls)
     Panel(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Canvas(Modifier.size(64.dp).alpha(if (unlocked) 1f else 0.3f)) {
-                val s = size.minDimension * 0.42f * (spec.radius / 30.0).toFloat().coerceIn(0.6f, 1f)
+                val s = size.minDimension * 0.46f * (spec.radius / 39.0).toFloat()
                 translate(size.width / 2, size.height / 2) {
                     scale(s, s, Offset.Zero) { drawPath(shape, if (emergency) Tc.Red else Tc.Aircraft) }
                 }
@@ -135,6 +139,9 @@ private fun ClassCard(cls: AircraftClass, unlocked: Boolean, gate: Int, name: In
             }
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 Text(stringResource(name), style = MaterialTheme.typography.titleMedium, color = if (unlocked) Tc.Text else Tc.Muted)
+                if (!emergency && cls != AircraftClass.HELI) {
+                    Text(stringResource(SIZE_NAMES[spec.size - 1]), color = Tc.Gold, style = MaterialTheme.typography.labelMedium)
+                }
                 if (unlocked) {
                     Text(stringResource(desc), color = Tc.Muted, style = MaterialTheme.typography.bodyMedium)
                     if (!emergency) {
@@ -153,3 +160,5 @@ private fun ClassCard(cls: AircraftClass, unlocked: Boolean, gate: Int, name: In
         }
     }
 }
+
+private val SIZE_NAMES = intArrayOf(R.string.size_1, R.string.size_2, R.string.size_3, R.string.size_4, R.string.size_5)

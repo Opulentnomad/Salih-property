@@ -24,6 +24,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.saudinomad.towercontrol.data.InMemorySaveStore
 import com.saudinomad.towercontrol.engine.SaveData
@@ -90,6 +91,37 @@ class ScreenshotTest {
     fun fieldBusy() = field("madinah_5", 70.0)
 
     @Test
+    fun hudArabicAndEnglish() {
+        val ui = com.saudinomad.towercontrol.game.GameUiState().apply {
+            score = 4825; combo = 9; strikes = 2; movements = 12; fast = true
+            wind = com.saudinomad.towercontrol.engine.Wind(340.0, 12.0)
+            pendingWind = com.saudinomad.towercontrol.engine.Wind(150.0, 14.0)
+        }
+        rule.setContent {
+            androidx.compose.foundation.layout.Column {
+                for (l in listOf("ar", "en")) com.saudinomad.towercontrol.ui.ProvideLanguage(l) {
+                    com.saudinomad.towercontrol.ui.theme.TowerTheme { com.saudinomad.towercontrol.game.Hud(ui, 14) {} }
+                }
+            }
+        }
+        shot("hud")
+    }
+
+    @Test
+    fun hangarArabic() {
+        val stars = (1..5).associate { "madinah_$it" to com.saudinomad.towercontrol.engine.StageRecord(stars = 7, done = true) }
+        rule.setContent {
+            com.saudinomad.towercontrol.ui.ProvideLanguage("ar") {
+                com.saudinomad.towercontrol.ui.theme.TowerTheme {
+                    com.saudinomad.towercontrol.ui.screens.HangarScreen(SaveData(stages = stars), InMemorySaveStore()) {}
+                }
+            }
+        }
+        rule.onNodeWithText("طائرة عملاقة").performScrollTo()
+        shot("hangar_ar")
+    }
+
+    @Test
     fun fieldOtherAirports() {
         for (id in listOf("taif_3", "abha_3", "jeddah_4", "dammam_4", "riyadh_3")) field(id, 75.0)
     }
@@ -100,6 +132,12 @@ class ScreenshotTest {
         val e = GameEngine(SessionConfig(GameMode.CAMPAIGN, Campaign.airport(stage.airportId), stage))
         val bot = AutoPilot(e)
         repeat((seconds * 60).toInt()) {
+            e.step()
+            bot.update()
+        }
+        // Advance to a moment when an arrival is being announced, to show the entry arrow.
+        var guard = 0
+        while (e.incomingClass == null && guard++ < 1200) {
             e.step()
             bot.update()
         }
@@ -118,6 +156,7 @@ class ScreenshotTest {
         val t = FieldTransform().apply { update(w.toFloat(), h.toFloat(), 30f) }
         val img = ImageBitmap(w, h)
         CanvasDrawScope().draw(density, LayoutDirection.Ltr, Canvas(img), Size(w.toFloat(), h.toFloat())) {
+            renderer.popup(250, 520.0, 1080.0, e.time.toFloat() - 0.5f)
             renderer.draw(this, e, t, 0f, e.time.toFloat(), RenderOptions())
         }
         val dir = File(System.getProperty("screenshotDir") ?: "build/screenshots").apply { mkdirs() }

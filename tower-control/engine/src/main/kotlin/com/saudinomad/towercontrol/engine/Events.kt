@@ -9,8 +9,8 @@ enum class GoAroundReason { RUNWAY_OCCUPIED, UNSTABLE, CLOSED }
 /** Things the UI reacts to (sound, haptics, banners). Rare, so allocation is fine. */
 sealed class GameEvent {
     data class Spawned(val callsign: String, val role: Role, val emergency: Boolean) : GameEvent()
-    data class Landed(val callsign: String, val points: Int, val priorityBonus: Int) : GameEvent()
-    data class Departed(val callsign: String, val points: Int) : GameEvent()
+    data class Landed(val callsign: String, val points: Int, val priorityBonus: Int, val x: Double, val y: Double) : GameEvent()
+    data class Departed(val callsign: String, val points: Int, val x: Double, val y: Double) : GameEvent()
     data class Strike(val record: StrikeRecord, val strikes: Int) : GameEvent()
     data class Warning(val kind: WarningKind, val callsign: String) : GameEvent()
     data class GoAround(val callsign: String, val reason: GoAroundReason) : GameEvent()

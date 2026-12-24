@@ -84,9 +84,11 @@ object Progression {
 
     /** Stars needed to unlock each aircraft class in the hangar collection. */
     val CLASS_STAR_GATES = linkedMapOf(
-        AircraftClass.JET to 0,
         AircraftClass.LIGHT to 0,
-        AircraftClass.HEAVY to 20,
+        AircraftClass.REGIONAL to 1,
+        AircraftClass.JET to 0,
+        AircraftClass.HEAVY to 4,
+        AircraftClass.SUPER to 8,
         AircraftClass.HELI to 28,
     )
 

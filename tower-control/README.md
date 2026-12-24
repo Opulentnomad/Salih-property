@@ -4,7 +4,7 @@ An offline Android air-traffic-control game. Draw each aircraft's path with a fi
 it safely, and later guide departures out, at six Saudi airports. Portrait, one hand, night
 radar. **No internet permission, no ads, no purchases, no analytics, no accounts.**
 
-Status: **test build 1.0.0**, made for playtesting. Store publishing is deliberately deferred.
+Status: **test build 1.1.0**, made for playtesting. Store publishing is deliberately deferred.
 
 ## Contents
 
@@ -47,7 +47,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 1. Raise `versionCode` (and `versionName` if you like) in `app/build.gradle.kts`.
 2. Run `./gradlew assembleRelease`.
 3. Copy `app/build/outputs/apk/release/app-release.apk` to something like
-   `dist/TowerControl-1.0.1-test.apk` and send it (WhatsApp, Drive or any file link).
+   `dist/TowerControl-1.1.1-test.apk` and send it (WhatsApp, Drive or any file link).
 4. Testers follow `TESTING.md` (Arabic) to install it.
 
 ### What "debug-signed" means for testers
@@ -112,6 +112,19 @@ FieldRenderer (Canvas)                          Campaign / Modes (data) · Balan
 After changing numbers, run `./gradlew :engine:test`. `everyCampaignStageIsCompletableByTheBot`
 plays all 32 stages with a simple autopilot and prints a table (moves, strikes, score, time).
 All 30 regular stages must be completable by the bot; the two Hajj specials are reported only.
+
+## Changes in 1.1.0 (from the first playtest)
+
+- **Five airplane sizes** (very small, small, medium, large, very large) plus the helicopter, each with
+  its own silhouette, speed, turn radius and rollout. Mixed sizes start in Madinah. A size gap also
+  adds separation (wake turbulence, `Balance.WAKE_PER_SIZE_STEP`).
+- **Original music** rendered in code (`audio/MusicSynth.kt`, maqam Hijaz): a calm layer everywhere and
+  a drum layer that fades in with traffic (`MusicPlayer.tension`). It has its own switch in settings,
+  and stays silent if other music is already playing when the app opens.
+- **Entry arrows:** each arrival is announced at its exact entry point for at least 3 s, with its size.
+- **×2 speed** button; any warning, strike, emergency or go-around returns to normal speed.
+- Floating points at each landing and departure.
+- Fixed: some headings were drawn in black on the dark background.
 
 ## Design decisions (made without asking, as the brief allowed)
 

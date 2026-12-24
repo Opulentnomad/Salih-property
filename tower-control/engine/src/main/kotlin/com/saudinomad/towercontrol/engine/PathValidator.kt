@@ -127,7 +127,7 @@ internal class PathValidator(private val e: GameEngine) {
         // Wind.
         val tail = e.wind.tailwind(h)
         if (tail > Balance.TAILWIND_LIMIT) {
-            if (a.cls == AircraftClass.HEAVY) {
+            if (a.spec.needsLongRunway) {
                 out.worsen(Verdict.INVALID, PathReason.TAILWIND_HEAVY)
             } else {
                 out.worsen(Verdict.MARGINAL, PathReason.TAILWIND_LONG_ROLLOUT)
@@ -205,7 +205,7 @@ internal class PathValidator(private val e: GameEngine) {
             out.worsen(Verdict.INVALID, PathReason.DEPART_TO_EXIT)
         }
         if (e.closed[r]) out.worsen(Verdict.INVALID, PathReason.RUNWAY_CLOSED)
-        if (a.cls == AircraftClass.HEAVY && e.wind.tailwind(h) > Balance.TAILWIND_LIMIT) out.worsen(Verdict.INVALID, PathReason.TAILWIND_HEAVY)
+        if (a.spec.needsLongRunway && e.wind.tailwind(h) > Balance.TAILWIND_LIMIT) out.worsen(Verdict.INVALID, PathReason.TAILWIND_HEAVY)
         if (e.runwayBlockedFor(r) > 0 || landingDueOn(r, a.spec.takeoff + GameEngine.TAXI_IN + 2.0)) {
             out.worsen(Verdict.MARGINAL, PathReason.DEPART_TRAFFIC_ON_FINAL)
         }

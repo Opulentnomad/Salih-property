@@ -25,6 +25,8 @@ data class ClassSpec(
     val needsLongRunway: Boolean,
     /** Multiplier on crosswind drift. */
     val driftFactor: Double,
+    /** Size category: 1 very small, 2 small, 3 medium, 4 large, 5 very large. */
+    val size: Int,
 )
 
 /**
@@ -47,22 +49,32 @@ object Balance {
         AircraftClass.JET to ClassSpec(
             speed = 40.0, turnRadius = 46.0, lookahead = 30.0, fuel = 100.0, radius = 24.0,
             landingPoints = 100, departurePoints = 100, rollout = 3.0, takeoff = 3.2,
-            crosswindLimit = 20.0, needsLongRunway = false, driftFactor = 1.0,
+            crosswindLimit = 20.0, needsLongRunway = false, driftFactor = 1.0, size = 3,
         ),
         AircraftClass.LIGHT to ClassSpec(
-            speed = 29.0, turnRadius = 28.0, lookahead = 22.0, fuel = 74.0, radius = 18.0,
+            speed = 29.0, turnRadius = 28.0, lookahead = 22.0, fuel = 78.0, radius = 15.0,
             landingPoints = 80, departurePoints = 80, rollout = 2.0, takeoff = 2.4,
-            crosswindLimit = 12.0, needsLongRunway = false, driftFactor = 1.5,
+            crosswindLimit = 12.0, needsLongRunway = false, driftFactor = 1.5, size = 1,
         ),
         AircraftClass.HEAVY to ClassSpec(
-            speed = 35.0, turnRadius = 70.0, lookahead = 42.0, fuel = 118.0, radius = 30.0,
+            speed = 35.0, turnRadius = 70.0, lookahead = 42.0, fuel = 118.0, radius = 31.0,
             landingPoints = 150, departurePoints = 140, rollout = 4.4, takeoff = 4.6,
-            crosswindLimit = 25.0, needsLongRunway = true, driftFactor = 0.7,
+            crosswindLimit = 25.0, needsLongRunway = true, driftFactor = 0.7, size = 4,
         ),
         AircraftClass.HELI to ClassSpec(
             speed = 25.0, turnRadius = 5.0, lookahead = 12.0, fuel = 84.0, radius = 20.0,
             landingPoints = 90, departurePoints = 90, rollout = 2.0, takeoff = 1.5,
-            crosswindLimit = 30.0, needsLongRunway = false, driftFactor = 0.8,
+            crosswindLimit = 30.0, needsLongRunway = false, driftFactor = 0.8, size = 2,
+        ),
+        AircraftClass.REGIONAL to ClassSpec(
+            speed = 34.0, turnRadius = 36.0, lookahead = 26.0, fuel = 90.0, radius = 19.5,
+            landingPoints = 90, departurePoints = 90, rollout = 2.4, takeoff = 2.7,
+            crosswindLimit = 16.0, needsLongRunway = false, driftFactor = 1.2, size = 2,
+        ),
+        AircraftClass.SUPER to ClassSpec(
+            speed = 37.0, turnRadius = 82.0, lookahead = 48.0, fuel = 130.0, radius = 39.0,
+            landingPoints = 200, departurePoints = 190, rollout = 5.2, takeoff = 5.4,
+            crosswindLimit = 25.0, needsLongRunway = true, driftFactor = 0.6, size = 5,
         ),
     )
 
@@ -75,6 +87,15 @@ object Balance {
     const val GRACE_SECONDS = 1.5
     /** Separation minimum = radiusA + radiusB + this margin. */
     const val SEP_MARGIN = 14.0
+    /** Wake turbulence: extra separation per size step between a bigger and a smaller aircraft. */
+    const val WAKE_PER_SIZE_STEP = 4.0
+
+    /** Minimum separation for a pair of aircraft classes. */
+    fun separation(a: ClassSpec, b: ClassSpec): Double {
+        val steps = if (a.size > b.size) a.size - b.size else b.size - a.size
+        return a.radius + b.radius + SEP_MARGIN + steps * WAKE_PER_SIZE_STEP
+    }
+
     /** Caution (amber) distance beyond the separation minimum. */
     const val SEP_CAUTION_EXTRA = 34.0
     /** Conflict prediction horizon (seconds) on current velocities. */
@@ -130,6 +151,8 @@ object Balance {
     const val PRIORITY_BONUS_LATE = 75
 
     // --- Events / announcements -------------------------------------------------------
+    /** An arrival is announced at the field edge this long before it appears. */
+    const val INCOMING_NOTICE = 3.0
     const val WIND_SHIFT_NOTICE = 8.0
     const val CLOSURE_NOTICE = 10.0
 

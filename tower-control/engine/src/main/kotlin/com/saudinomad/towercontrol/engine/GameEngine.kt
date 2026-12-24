@@ -212,10 +212,56 @@ class GameEngine(val config: SessionConfig) {
             return
         }
         val item = traffic.peek() ?: return
-        if (time < item.time + holdOffset || time < spawnRetryAt) return
-        if (activeCount >= item.maxActive) return
-        if (spawn(item)) traffic.pop() else spawnRetryAt = time + 0.7
+        val due = item.time + holdOffset
+        if (activeCount >= item.maxActive) {
+            incomingItem = null
+            return
+        }
+        if (item.role == Role.DEPARTURE && airport.exits.isNotEmpty()) {
+            if (time < due || time < spawnRetryAt) return
+            if (spawn(item)) traffic.pop() else spawnRetryAt = time + 0.7
+            return
+        }
+        // Arrivals are announced at their entry point before they appear, so nothing pops up unseen.
+        if (time < due - Balance.INCOMING_NOTICE) return
+        if (incomingItem !== item) {
+            incomingItem = item
+            incomingSince = time
+            incomingFails = 0
+            incomingU = item.edgeU
+            for (attempt in 0 until 6) {
+                val u = (item.edgeU + attempt * 0.173) % 1.0
+                entryPoint(u)
+                if (spawnIsSafe(tmpX, tmpY, tmpHeading, Balance.spec(item.cls))) {
+                    incomingU = u
+                    break
+                }
+            }
+        }
+        entryPoint(incomingU)
+        incomingX = tmpX
+        incomingY = tmpY
+        if (time < due || time - incomingSince < Balance.INCOMING_NOTICE || time < spawnRetryAt) return
+        if (spawn(item)) {
+            traffic.pop()
+            incomingItem = null
+        } else {
+            spawnRetryAt = time + 0.4
+            // Entry stays blocked: announce another entry point instead.
+            if (++incomingFails >= 5) incomingItem = null
+        }
     }
+
+    private var incomingItem: SpawnItem? = null
+    private var incomingSince = 0.0
+    private var incomingFails = 0
+    private var incomingU = 0.0
+    var incomingX = 0.0
+        private set
+    var incomingY = 0.0
+        private set
+    /** Class of the arrival about to enter at (incomingX, incomingY), or null. */
+    val incomingClass: AircraftClass? get() = incomingItem?.cls
 
     private fun freeSlot(): Aircraft? = aircraft.firstOrNull { !it.active }
 
@@ -244,66 +290,68 @@ class GameEngine(val config: SessionConfig) {
     }
 
     private fun spawnArrival(a: Aircraft, item: SpawnItem): Boolean {
-        val W = Balance.FIELD_W
-        val H = Balance.FIELD_H
-        for (attempt in 0 until 6) {
-            val u = (item.edgeU + attempt * 0.173) % 1.0
-            var sx: Double
-            var sy: Double
-            var hx: Double
-            var hy: Double
-            val fogged = visibility < Double.MAX_VALUE
-            if (fogged) {
-                // In fog, traffic pops up at the edge of radar visibility: later and closer.
-                val ang = u * 360.0
-                val r = visibility * 0.92
-                sx = Geo.clamp(airport.centerX + Geo.dirX(ang) * r, 40.0, W - 40.0)
-                sy = Geo.clamp(airport.centerY + Geo.dirY(ang) * r, 40.0, H - 40.0)
+        entryPoint(incomingU)
+        val sx = tmpX
+        val sy = tmpY
+        val heading = tmpHeading
+        if (!spawnIsSafe(sx, sy, heading, Balance.spec(item.cls))) return false
+        initCommon(a, item)
+        a.x = sx; a.y = sy; a.heading = heading
+        a.px = sx; a.py = sy; a.ph = heading
+        a.spawnX = sx; a.spawnY = sy
+        a.state = AcState.AIRBORNE
+        a.inside = visibility < Double.MAX_VALUE
+        events += GameEvent.Spawned(a.callsign, a.role, a.emergency)
+        return true
+    }
+
+    private var tmpHeading = 0.0
+
+    /** Writes the entry position and heading for edge parameter [u] into tmpX/tmpY/tmpHeading. */
+    private fun entryPoint(u: Double) {
+        val w = Balance.FIELD_W
+        val h = Balance.FIELD_H
+        if (visibility < Double.MAX_VALUE) {
+            // In fog, traffic pops up at the edge of radar visibility: later and closer.
+            val ang = u * 360.0
+            val r = visibility * 0.92
+            tmpX = Geo.clamp(airport.centerX + Geo.dirX(ang) * r, 40.0, w - 40.0)
+            tmpY = Geo.clamp(airport.centerY + Geo.dirY(ang) * r, 40.0, h - 40.0)
+        } else {
+            val m = 110.0
+            val top = w - 2 * m
+            val side = h - 2 * m
+            var s = u * (2 * top + 2 * side)
+            if (s < top) {
+                tmpX = m + s; tmpY = -Balance.SPAWN_OUTSIDE
             } else {
-                val m = 110.0
-                val top = W - 2 * m
-                val side = H - 2 * m
-                var s = u * (2 * top + 2 * side)
-                if (s < top) {
-                    sx = m + s; sy = -Balance.SPAWN_OUTSIDE
+                s -= top
+                if (s < side) {
+                    tmpX = w + Balance.SPAWN_OUTSIDE; tmpY = m + s
                 } else {
-                    s -= top
-                    if (s < side) {
-                        sx = W + Balance.SPAWN_OUTSIDE; sy = m + s
+                    s -= side
+                    if (s < top) {
+                        tmpX = w - m - s; tmpY = h + Balance.SPAWN_OUTSIDE
                     } else {
-                        s -= side
-                        if (s < top) {
-                            sx = W - m - s; sy = H + Balance.SPAWN_OUTSIDE
-                        } else {
-                            s -= top
-                            sx = -Balance.SPAWN_OUTSIDE; sy = H - m - s
-                        }
+                        s -= top
+                        tmpX = -Balance.SPAWN_OUTSIDE; tmpY = h - m - s
                     }
                 }
             }
-            // Aim roughly at the airport, with some spread.
-            hx = airport.centerX + (u * 977.0 % 1.0 - 0.5) * 360.0
-            hy = airport.centerY + (u * 613.0 % 1.0 - 0.5) * 460.0
-            val heading = Geo.headingOf(hx - sx, hy - sy)
-            if (!spawnIsSafe(sx, sy, heading, a.spec.speed * stage.speedFactor, Balance.spec(item.cls).radius)) continue
-            initCommon(a, item)
-            a.x = sx; a.y = sy; a.heading = heading
-            a.px = sx; a.py = sy; a.ph = heading
-            a.spawnX = sx; a.spawnY = sy
-            a.state = AcState.AIRBORNE
-            a.inside = fogged
-            events += GameEvent.Spawned(a.callsign, a.role, a.emergency)
-            return true
         }
-        return false
+        // Aim roughly at the airport, with some spread.
+        val hx = airport.centerX + (u * 977.0 % 1.0 - 0.5) * 360.0
+        val hy = airport.centerY + (u * 613.0 % 1.0 - 0.5) * 460.0
+        tmpHeading = Geo.headingOf(hx - tmpX, hy - tmpY)
     }
 
-    private fun spawnIsSafe(x: Double, y: Double, heading: Double, speed: Double, radius: Double): Boolean {
+    private fun spawnIsSafe(x: Double, y: Double, heading: Double, spec: ClassSpec): Boolean {
+        val speed = spec.speed * stage.speedFactor
         val vx = Geo.dirX(heading) * speed
         val vy = Geo.dirY(heading) * speed
         for (o in aircraft) {
             if (!o.active || o.state != AcState.AIRBORNE) continue
-            val sep = radius + o.spec.radius + Balance.SEP_MARGIN
+            val sep = Balance.separation(spec, o.spec)
             val dx = o.x - x
             val dy = o.y - y
             if (dx * dx + dy * dy < 240.0 * 240.0) return false
@@ -678,7 +726,7 @@ class GameEngine(val config: SessionConfig) {
         landings++
         combo++
         bestCombo = max(bestCombo, combo)
-        events += GameEvent.Landed(a.callsign, pts + bonus, bonus)
+        events += GameEvent.Landed(a.callsign, pts + bonus, bonus, a.x, a.y)
         if (tutorialStep == 0) setTutorial(1)
     }
 
@@ -693,7 +741,7 @@ class GameEngine(val config: SessionConfig) {
         bestCombo = max(bestCombo, combo)
         a.state = AcState.FINISHED
         a.fade = 0.0
-        events += GameEvent.Departed(a.callsign, pts)
+        events += GameEvent.Departed(a.callsign, pts, a.x, a.y)
     }
 
     private fun finish(a: Aircraft) {
@@ -884,7 +932,7 @@ class GameEngine(val config: SessionConfig) {
                     pairCaution[idx] = false
                     continue
                 }
-                val sep = a.spec.radius + b.spec.radius + Balance.SEP_MARGIN
+                val sep = Balance.separation(a.spec, b.spec)
                 val cautionDist = sep + cautionExtra
                 val dx = b.x - a.x
                 val dy = b.y - a.y

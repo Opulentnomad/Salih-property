@@ -79,6 +79,7 @@ class FieldRenderer(private val measurer: TextMeasurer, private val density: Den
     private val labels = HashMap<String, TextLayoutResult>()
     private val labelStyle = TextStyle(fontSize = 11.sp, fontFamily = Tc.Mono, fontWeight = FontWeight.SemiBold, color = Tc.Text)
     private val runwayStyle = TextStyle(fontSize = 12.sp, fontFamily = Tc.Mono, fontWeight = FontWeight.Bold, color = Tc.Text)
+    private val popStyle = TextStyle(fontSize = 20.sp, fontFamily = Tc.Mono, fontWeight = FontWeight.Bold, color = Tc.Gold)
     private val bigStyle = TextStyle(fontSize = 14.sp, fontFamily = Tc.Mono, fontWeight = FontWeight.Bold, color = Tc.Text)
 
     private val shapes = HashMap<AircraftClass, Path>().apply {
@@ -86,12 +87,29 @@ class FieldRenderer(private val measurer: TextMeasurer, private val density: Den
         put(AircraftClass.LIGHT, lightShape())
         put(AircraftClass.HEAVY, heavyShape())
         put(AircraftClass.HELI, heliShape())
+        put(AircraftClass.REGIONAL, regionalShape())
+        put(AircraftClass.SUPER, superShape())
     }
 
     private var fogBrush: Brush? = null
     private var fogKey = -1f
     private var fogCenter = Offset.Zero
     private var backdrop: BackdropCache? = null
+
+    // Floating "+points" where an aircraft landed or left (fixed pool, reused).
+    private val popText = arrayOfNulls<String>(6)
+    private val popX = DoubleArray(6)
+    private val popY = DoubleArray(6)
+    private val popAt = FloatArray(6)
+    private var popNext = 0
+
+    fun popup(points: Int, x: Double, y: Double, clock: Float) {
+        popText[popNext] = "+$points"
+        popX[popNext] = x
+        popY[popNext] = y
+        popAt[popNext] = clock
+        popNext = (popNext + 1) % popText.size
+    }
 
     val ghost = PathBuffer()
     var ghostVisible = false
@@ -136,6 +154,8 @@ class FieldRenderer(private val measurer: TextMeasurer, private val density: Den
             for (a in e.aircraft) if (a.active && !a.airborne) drawAircraft(e, a, t, alpha, pulse, blinkOn)
             for (a in e.aircraft) if (a.active && a.airborne) drawAircraft(e, a, t, alpha, pulse, blinkOn)
             drawFog(e, t)
+            drawIncoming(e, t, pulse)
+            drawPopups(t, clock)
         }
     }
 
@@ -556,7 +576,7 @@ class FieldRenderer(private val measurer: TextMeasurer, private val density: Den
                 val b = ac[j]
                 if (!b.active || !b.airborne || !e.pairInCaution(i, j)) continue
                 val violation = a.sepLevel == 2 && b.sepLevel == 2 &&
-                    Geo.dist(a.x, a.y, b.x, b.y) < a.spec.radius + b.spec.radius + Balance.SEP_MARGIN
+                    Geo.dist(a.x, a.y, b.x, b.y) < Balance.separation(a.spec, b.spec)
                 val c = if (violation) Tc.Red else Tc.Amber
                 drawLine(
                     c.copy(alpha = 0.85f * pulse),
@@ -682,6 +702,45 @@ class FieldRenderer(private val measurer: TextMeasurer, private val density: Den
     private val exitLabels = HashMap<String, String>()
     private fun exitLabel(callsign: String, exit: String): String = exitLabels.getOrPut(callsign) { "$callsign →$exit" }
 
+    /** Arrow on the edge where the next arrival enters, with a silhouette showing its size. */
+    private fun DrawScope.drawIncoming(e: GameEngine, t: FieldTransform, pulse: Float) {
+        val cls = e.incomingClass ?: return
+        val x = e.incomingX.coerceIn(34.0, Balance.FIELD_W - 34.0)
+        val y = e.incomingY.coerceIn(34.0, Balance.FIELD_H - 34.0)
+        val c = Offset(t.sx(x), t.sy(y))
+        val h = Geo.headingOf(e.airport.centerX - x, e.airport.centerY - y).toFloat()
+        val r = Balance.spec(cls).radius.toFloat() * t.scale
+        drawCircle(Tc.Teal.copy(alpha = 0.16f * pulse), r + px(9f), c)
+        withTransform({
+            translate(c.x, c.y)
+            rotate(h, Offset.Zero)
+        }) {
+            val s = px(6f)
+            val tip = -(r + px(13f))
+            for (k in 0..1) {
+                val y0 = tip - k * s
+                drawLine(Tc.Teal.copy(alpha = pulse), Offset(-s, y0 + s * 0.8f), Offset(0f, y0), px(2.2f), StrokeCap.Round)
+                drawLine(Tc.Teal.copy(alpha = pulse), Offset(s, y0 + s * 0.8f), Offset(0f, y0), px(2.2f), StrokeCap.Round)
+            }
+            scale(r, r, Offset.Zero) { drawPath(shapes.getValue(cls), Tc.Teal.copy(alpha = 0.55f + 0.35f * pulse)) }
+        }
+    }
+
+    private fun DrawScope.drawPopups(t: FieldTransform, clock: Float) {
+        for (i in popText.indices) {
+            val text = popText[i] ?: continue
+            val f = (clock - popAt[i]) / 1.8f
+            if (f >= 1f || f < 0f) {
+                popText[i] = null
+                continue
+            }
+            val c = Offset(t.sx(popX[i]), t.sy(popY[i]))
+            drawCircle(Tc.Green.copy(alpha = 0.55f * (1f - f)), px(10f + 46f * f), c, style = Stroke(px(2.5f)))
+            val l = label(text, popStyle)
+            drawText(l, color = Tc.Gold.copy(alpha = min(1f, 2f * (1f - f))), topLeft = Offset(c.x - l.size.width / 2f, c.y - px(26f + 34f * f)))
+        }
+    }
+
     private fun DrawScope.drawFog(e: GameEngine, t: FieldTransform) {
         if (e.visibility >= Double.MAX_VALUE) return
         val c = Offset(t.sx(e.airport.centerX), t.sy(e.airport.centerY))
@@ -723,20 +782,57 @@ class FieldRenderer(private val measurer: TextMeasurer, private val density: Den
             addRect(androidx.compose.ui.geometry.Rect(-0.34f, -0.98f, 0.34f, -0.92f))
         }
 
+        /** Large twin-engine wide-body. */
         fun heavyShape() = Path().apply {
+            fuselage(0.16f)
+            wings(0.13f, -0.3f, 0.32f, 0.1f)
+            engine(0.38f, -0.2f, 0.15f, 0.34f)
+            tail(0.46f)
+        }
+
+        /** Very large four-engine jumbo with a broad double-deck body. */
+        fun superShape() = Path().apply {
+            fuselage(0.205f)
+            wings(0.17f, -0.38f, 0.3f, 0.16f)
+            engine(0.36f, -0.3f, 0.12f, 0.3f)
+            engine(0.66f, -0.1f, 0.12f, 0.28f)
+            tail(0.54f)
+        }
+
+        /** Small twin turboprop: straight high wing, two propellers, T-tail. */
+        fun regionalShape() = Path().apply {
+            fuselage(0.12f)
+            addRect(androidx.compose.ui.geometry.Rect(-1f, -0.28f, 1f, -0.08f))
+            for (side in intArrayOf(-1, 1)) {
+                val c = side * 0.4f
+                addOval(androidx.compose.ui.geometry.Rect(c - 0.075f, -0.5f, c + 0.075f, 0.1f))
+                addRect(androidx.compose.ui.geometry.Rect(c - 0.22f, -0.55f, c + 0.22f, -0.495f))
+            }
+            addRect(androidx.compose.ui.geometry.Rect(-0.4f, 0.78f, 0.4f, 0.93f))
+        }
+
+        private fun Path.fuselage(w: Float) {
             moveTo(0f, -1f)
-            cubicTo(0.17f, -0.95f, 0.19f, -0.78f, 0.19f, -0.6f)
-            lineTo(0.19f, 0.6f); lineTo(0.12f, 0.98f); lineTo(-0.12f, 0.98f); lineTo(-0.19f, 0.6f); lineTo(-0.19f, -0.6f)
-            cubicTo(-0.19f, -0.78f, -0.17f, -0.95f, 0f, -1f)
+            cubicTo(w * 0.9f, -0.96f, w, -0.8f, w, -0.62f)
+            lineTo(w, 0.55f); lineTo(w * 0.5f, 0.98f); lineTo(-w * 0.5f, 0.98f); lineTo(-w, 0.55f); lineTo(-w, -0.62f)
+            cubicTo(-w, -0.8f, -w * 0.9f, -0.96f, 0f, -1f)
             close()
-            moveTo(0.15f, -0.3f); lineTo(1f, 0.2f); lineTo(1f, 0.34f); lineTo(0.15f, 0.08f); close()
-            moveTo(-0.15f, -0.3f); lineTo(-1f, 0.2f); lineTo(-1f, 0.34f); lineTo(-0.15f, 0.08f); close()
-            addOval(androidx.compose.ui.geometry.Rect(0.36f, -0.12f, 0.48f, 0.12f))
-            addOval(androidx.compose.ui.geometry.Rect(0.66f, 0.04f, 0.78f, 0.26f))
-            addOval(androidx.compose.ui.geometry.Rect(-0.48f, -0.12f, -0.36f, 0.12f))
-            addOval(androidx.compose.ui.geometry.Rect(-0.78f, 0.04f, -0.66f, 0.26f))
-            moveTo(0.1f, 0.66f); lineTo(0.5f, 0.88f); lineTo(0.5f, 0.99f); lineTo(0.1f, 0.92f); close()
-            moveTo(-0.1f, 0.66f); lineTo(-0.5f, 0.88f); lineTo(-0.5f, 0.99f); lineTo(-0.1f, 0.92f); close()
+        }
+
+        private fun Path.wings(root: Float, front: Float, tip: Float, back: Float) {
+            for (s in intArrayOf(-1, 1)) {
+                moveTo(s * root, front); lineTo(s * 1f, tip); lineTo(s * 1f, tip + 0.1f); lineTo(s * 0.45f, back + 0.08f); lineTo(s * root, back); close()
+            }
+        }
+
+        private fun Path.engine(x: Float, y: Float, w: Float, len: Float) {
+            for (s in intArrayOf(-1, 1)) addOval(androidx.compose.ui.geometry.Rect(s * x - w / 2, y - 0.02f, s * x + w / 2, y + len))
+        }
+
+        private fun Path.tail(span: Float) {
+            for (s in intArrayOf(-1, 1)) {
+                moveTo(s * 0.08f, 0.62f); lineTo(s * span, 0.88f); lineTo(s * span, 0.98f); lineTo(s * 0.08f, 0.9f); close()
+            }
         }
 
         fun heliShape() = Path().apply {

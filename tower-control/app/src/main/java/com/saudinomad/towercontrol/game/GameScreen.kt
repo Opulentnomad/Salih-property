@@ -132,6 +132,8 @@ class GameUiState {
     var bannerSerial by mutableIntStateOf(0)
     var verdictText by mutableStateOf<String?>(null)
     var verdictStatus by mutableStateOf(Verdict.VALID)
+    /** Double speed, chosen by the player for quiet moments. */
+    var fast by mutableStateOf(false)
     var tutorialStep by mutableIntStateOf(-1)
     var ending by mutableStateOf<Int?>(null)
     var alpha by mutableFloatStateOf(0f)
@@ -163,6 +165,8 @@ fun GameScreen(
     onFinished: (StageResult) -> Unit,
     onQuit: () -> Unit,
     onRestart: () -> Unit,
+    onTension: (Float) -> Unit = {},
+    onPausedChange: (Boolean) -> Unit = {},
 ) {
     val airport = remember(spec) { Campaign.airport(spec.airportId) }
     val stage = remember(spec) {
@@ -185,6 +189,7 @@ fun GameScreen(
     val renderer = remember(measurer, density) { FieldRenderer(measurer, density) }
     val frame = remember { mutableLongStateOf(0L) }
     var paused by remember(engine) { mutableStateOf(false) }
+    LaunchedEffect(paused) { onPausedChange(paused) }
     val res: Resources = LocalResources.current
     val haptics = LocalHapticFeedback.current
     val sound = remember { SoundSynth() }
@@ -225,13 +230,13 @@ fun GameScreen(
         var last = -1L
         var acc = 0.0
         val events = ArrayList<GameEvent>()
-        val maxSteps = (8 * hooks.timeScale).toInt().coerceAtLeast(8)
+        val maxSteps = (8 * hooks.timeScale).toInt().coerceAtLeast(16)
         var ghostTimer = 0
         while (isActive) {
             withFrameNanos { now ->
                 if (last < 0) last = now
                 // Clamp long frames (resume, hiccups) so traffic never jumps.
-                val dt = min((now - last) / 1e9, 0.1) * hooks.timeScale
+                val dt = min((now - last) / 1e9, 0.1) * hooks.timeScale * if (ui.fast) 2.0 else 1.0
                 last = now
                 acc += dt
                 var steps = 0
@@ -244,7 +249,17 @@ fun GameScreen(
                 if (acc >= Balance.DT) acc = 0.0
                 ui.alpha = (acc / Balance.DT).toFloat()
                 engine.drainEvents(events)
-                for (ev in events) handleEvent(ev, ui, res, ::sfx, ::buzz)
+                for (ev in events) {
+                    handleEvent(ev, ui, res, ::sfx, ::buzz)
+                    when (ev) {
+                        is GameEvent.Landed -> renderer.popup(ev.points, ev.x, ev.y, engine.time.toFloat())
+                        is GameEvent.Departed -> renderer.popup(ev.points, ev.x, ev.y, engine.time.toFloat())
+                        // Trouble always drops back to normal speed so the player has time to react.
+                        is GameEvent.Warning, is GameEvent.Strike, is GameEvent.Emergency, is GameEvent.GoAround -> ui.fast = false
+                        else -> Unit
+                    }
+                }
+                onTension(((engine.activeCount - 2) / 5f).coerceIn(0f, 1f))
                 events.clear()
                 ui.sync(engine)
                 updateVerdictText(engine, ui, res)
@@ -474,7 +489,7 @@ private fun updateVerdictText(e: GameEngine, ui: GameUiState, res: Resources) {
 // --- HUD --------------------------------------------------------------------------------
 
 @Composable
-private fun Hud(ui: GameUiState, goal: Int?, onPause: () -> Unit) {
+internal fun Hud(ui: GameUiState, goal: Int?, onPause: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -482,29 +497,25 @@ private fun Hud(ui: GameUiState, goal: Int?, onPause: () -> Unit) {
             .windowInsetsPadding(WindowInsets.statusBars)
             .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        val pauseDesc = stringResource(R.string.cd_pause)
-        Box(
-            Modifier
-                .size(48.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(Tc.Panel)
-                .clickable(role = Role.Button, onClick = onPause)
-                .semantics { contentDescription = pauseDesc }
-                .testTag("pause"),
-            contentAlignment = Alignment.Center,
-        ) {
+        HudButton(stringResource(R.string.cd_pause), "pause", active = false, onClick = onPause) {
             Canvas(Modifier.size(18.dp)) {
                 val w = size.width
                 drawRect(Tc.Text, Offset(w * 0.15f, 0f), androidx.compose.ui.geometry.Size(w * 0.24f, size.height))
                 drawRect(Tc.Text, Offset(w * 0.61f, 0f), androidx.compose.ui.geometry.Size(w * 0.24f, size.height))
             }
         }
-        HudItem(stringResource(R.string.hud_score), num(ui.score), Modifier.weight(1.2f)) {
+        HudButton(stringResource(R.string.cd_fast), "fast", active = ui.fast, onClick = { ui.fast = !ui.fast }) {
+            Text("×2", color = if (ui.fast) Tc.Navy else Tc.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        }
+        HudItem(stringResource(R.string.hud_score), num(ui.score), Modifier.weight(1.1f)) {
             if (ui.combo >= 2) {
                 val mult = 1.0 + Balance.COMBO_STEP * min(ui.combo, Balance.COMBO_MAX_STEPS)
-                Text(stringResource(R.string.hud_combo, String.format(Locale.US, "%.2f", mult).trimEnd('0').trimEnd('.')), color = Tc.Gold, fontSize = 11.sp)
+                Text(
+                    stringResource(R.string.hud_combo, String.format(Locale.US, "%.2f", mult).trimEnd('0').trimEnd('.')),
+                    color = Tc.Gold, fontSize = 11.sp, maxLines = 1,
+                )
             }
         }
         HudItem(
@@ -513,8 +524,22 @@ private fun Hud(ui: GameUiState, goal: Int?, onPause: () -> Unit) {
             Modifier.weight(1f),
         )
         StrikePips(ui.strikes, Modifier.weight(1f))
-        WindIndicator(ui.wind, ui.pendingWind, Modifier.weight(1.3f))
+        WindIndicator(ui.wind, ui.pendingWind, Modifier)
     }
+}
+
+@Composable
+private fun HudButton(desc: String, tag: String, active: Boolean, onClick: () -> Unit, content: @Composable () -> Unit) {
+    Box(
+        Modifier
+            .size(48.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (active) Tc.Gold else Tc.Panel)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = desc }
+            .testTag(tag),
+        contentAlignment = Alignment.Center,
+    ) { content() }
 }
 
 @Composable
@@ -574,9 +599,9 @@ private fun WindIndicator(wind: Wind, pending: Wind?, modifier: Modifier) {
         }
         Spacer(Modifier.width(4.dp))
         Column {
-            Text(stringResource(R.string.hud_wind), color = Tc.Muted, fontSize = 11.sp, maxLines = 1)
-            Text(windText(wind), color = Tc.Text, fontSize = 13.sp, fontFamily = Tc.Mono, fontWeight = FontWeight.Bold, maxLines = 1)
-            if (pending != null) Text("→ " + windText(pending), color = Tc.Amber, fontSize = 11.sp, fontFamily = Tc.Mono, maxLines = 1)
+            Text(num(wind.fromDeg.toInt()) + "°", color = Tc.Text, fontSize = 14.sp, fontFamily = Tc.Mono, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(num(wind.knots.toInt()) + "kt", color = Tc.Muted, fontSize = 13.sp, fontFamily = Tc.Mono, maxLines = 1)
+            if (pending != null) Text("→" + num(pending.fromDeg.toInt()) + "°", color = Tc.Amber, fontSize = 12.sp, fontFamily = Tc.Mono, maxLines = 1)
         }
     }
 }
