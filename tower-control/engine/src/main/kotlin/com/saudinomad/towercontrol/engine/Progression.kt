@@ -95,6 +95,37 @@ object Progression {
 
     fun classUnlocked(save: SaveData, cls: AircraftClass) = totalStars(save) >= (CLASS_STAR_GATES[cls] ?: 0)
 
+    const val LEADERBOARD_SIZE = 20
+
+    fun endlessUnlocked(save: SaveData, airportId: String) = airportFinished(save, airportId)
+
+    /** Records an endless run; returns the new save and the 1-based rank (or null if not ranked). */
+    fun recordEndless(save: SaveData, result: StageResult, dateKey: String): Pair<SaveData, Int?> {
+        if (result.score <= 0) return save to null
+        val entry = ScoreEntry(result.score, dateKey, result.airportId, save.upgrades.total)
+        val list = (save.endless + entry).sortedByDescending { it.score }.take(LEADERBOARD_SIZE)
+        val rank = list.indexOfFirst { it === entry }.takeIf { it >= 0 }?.plus(1)
+        return save.copy(endless = list) to rank
+    }
+
+    /** Records a finished daily run: best score per day and the consecutive-day streak. */
+    fun recordDaily(save: SaveData, result: StageResult, dateKey: String, yesterdayKey: String): SaveData {
+        val best = maxOf(save.dailyBest[dateKey] ?: 0, result.score)
+        val streak = when (save.lastDaily) {
+            dateKey -> save.dailyStreak
+            yesterdayKey -> save.dailyStreak + 1
+            else -> 1
+        }
+        // Keep the last 60 days of daily bests.
+        val days = (save.dailyBest + (dateKey to best)).toSortedMap().entries.toList().takeLast(60).associate { it.key to it.value }
+        return save.copy(
+            dailyBest = days,
+            dailyStreak = streak,
+            dailyBestStreak = maxOf(save.dailyBestStreak, streak),
+            lastDaily = dateKey,
+        )
+    }
+
     fun nextStage(stage: StageDef): StageDef? {
         val list = Campaign.stages(stage.airportId)
         val i = list.indexOfFirst { it.id == stage.id }

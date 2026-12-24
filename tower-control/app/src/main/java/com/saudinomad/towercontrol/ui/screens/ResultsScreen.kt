@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.saudinomad.towercontrol.R
+import com.saudinomad.towercontrol.engine.GameMode
 import com.saudinomad.towercontrol.engine.StageDef
 import com.saudinomad.towercontrol.engine.StageResult
 import com.saudinomad.towercontrol.engine.StrikeCause
@@ -43,17 +44,30 @@ fun ResultsScreen(
     result: StageResult,
     newStars: Int,
     stage: StageDef?,
+    rank: Int? = null,
+    dailyBest: Int? = null,
+    onHome: () -> Unit = {},
     onNext: (StageDef) -> Unit,
     onRetry: () -> Unit,
     onStages: () -> Unit,
 ) {
+    val campaign = result.mode == GameMode.CAMPAIGN
     val title = when {
+        result.mode == GameMode.ENDLESS -> R.string.result_endless_over
+        result.mode == GameMode.DAILY -> R.string.result_daily_done
         result.gameOver -> R.string.result_game_over
         result.completed -> R.string.result_complete
         else -> R.string.result_goal_missed
     }
     ScreenFrame(stringResource(title), onBack = onStages, modifier = Modifier.testTag("results")) {
-        Panel(Modifier.fillMaxWidth()) {
+        if (!campaign) {
+            Panel(Modifier.fillMaxWidth()) {
+                Text(num(result.score), style = MaterialTheme.typography.displaySmall, color = Tc.Gold)
+                if (rank != null) Text(stringResource(R.string.result_rank, num(rank)), color = Tc.Teal, style = MaterialTheme.typography.titleMedium)
+                if (dailyBest != null) Text(stringResource(R.string.result_daily_best, num(dailyBest)), color = Tc.Teal, style = MaterialTheme.typography.titleMedium)
+            }
+        }
+        if (campaign) Panel(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                 for (i in 0 until 3) {
                     val earned = result.starBits and (1 shl i) != 0
@@ -71,7 +85,11 @@ fun ResultsScreen(
             }
         }
         Panel(Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.result_movements, num(result.movements), num(result.goal)), style = MaterialTheme.typography.titleMedium)
+            Text(
+                if (result.mode == GameMode.ENDLESS) stringResource(R.string.hud_goal) + ": " + num(result.movements)
+                else stringResource(R.string.result_movements, num(result.movements), num(result.goal)),
+                style = MaterialTheme.typography.titleMedium,
+            )
             Spacer(Modifier.height(8.dp))
             ScoreLine(stringResource(R.string.result_landings, num(result.landings)), result.landingPoints)
             if (result.departures > 0) ScoreLine(stringResource(R.string.result_departures, num(result.departures)), result.departurePoints)
@@ -111,7 +129,11 @@ fun ResultsScreen(
             stringResource(R.string.btn_retry), onRetry, Modifier.fillMaxWidth().testTag("btn_retry"),
             kind = if (result.completed && next != null) ButtonKind.Secondary else ButtonKind.Primary,
         )
-        TcButton(stringResource(R.string.btn_stages), onStages, Modifier.fillMaxWidth(), kind = ButtonKind.Quiet)
+        if (campaign) {
+            TcButton(stringResource(R.string.btn_stages), onStages, Modifier.fillMaxWidth(), kind = ButtonKind.Quiet)
+        } else {
+            TcButton(stringResource(R.string.btn_home), onHome, Modifier.fillMaxWidth(), kind = ButtonKind.Quiet)
+        }
         Spacer(Modifier.height(16.dp))
     }
 }

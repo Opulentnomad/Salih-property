@@ -191,4 +191,32 @@
     <string name="class_emergency_desc">Any aircraft can declare one: fuel drains faster. Land it before the others for a bonus.</string>
     <string name="class_locked">Unlocks at %1$s stars</string>
     <string name="class_stats">Speed %1$s · Turn radius %2$s · Fuel %3$s s</string>
+    <!-- Modes -->
+    <string name="btn_daily">Daily challenge</string>
+    <string name="btn_endless">Endless</string>
+    <string name="btn_leaderboard">Leaderboard</string>
+    <string name="btn_play">Play</string>
+    <string name="btn_home">Home</string>
+    <string name="daily_title">Daily challenge</string>
+    <string name="daily_desc">One shift a day with the same traffic for every player today. Works fully offline.</string>
+    <string name="daily_today">Today: %1$s</string>
+    <string name="daily_best_today">Today\'s best: %1$s</string>
+    <string name="daily_not_played">Not played today</string>
+    <string name="daily_streak">Streak: %1$s days (best %2$s)</string>
+    <string name="endless_title">Endless</string>
+    <string name="endless_desc">Traffic keeps growing until the fourth strike. Finish an airport\'s five stages to unlock its endless mode.</string>
+    <string name="endless_locked">Finish the five stages of %1$s</string>
+    <string name="endless_best">Best %1$s</string>
+    <string name="leaderboard_title">Leaderboard</string>
+    <string name="lb_endless">Endless</string>
+    <string name="lb_daily">Daily</string>
+    <string name="lb_empty">No scores yet.</string>
+    <string name="lb_entry">%1$s · %2$s · upgrades %3$s</string>
+    <string name="result_endless_over">Endless shift over</string>
+    <string name="result_daily_done">Daily challenge finished</string>
+    <string name="result_rank">Leaderboard rank: #%1$s</string>
+    <string name="result_daily_best">Today\'s best: %1$s</string>
+    <string name="pause_end">End shift</string>
+    <string name="stage_hajj">Hajj season special</string>
+    <string name="stage_hajj_locked">Finish all five stages first</string>
 </resources>

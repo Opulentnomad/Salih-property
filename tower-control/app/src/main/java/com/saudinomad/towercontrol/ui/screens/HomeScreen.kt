@@ -45,6 +45,9 @@ fun HomeScreen(
     save: SaveData,
     onCampaign: () -> Unit,
     onHangar: () -> Unit,
+    onDaily: () -> Unit,
+    onEndless: () -> Unit,
+    onLeaderboard: () -> Unit,
     onSettings: () -> Unit,
     onAbout: () -> Unit,
 ) {
@@ -81,7 +84,14 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 TcButton(stringResource(R.string.btn_campaign), onCampaign, Modifier.fillMaxWidth())
-                TcButton(stringResource(R.string.btn_hangar), onHangar, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary)
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    TcButton(stringResource(R.string.btn_daily), onDaily, Modifier.weight(1f), kind = ButtonKind.Secondary)
+                    TcButton(stringResource(R.string.btn_endless), onEndless, Modifier.weight(1f), kind = ButtonKind.Secondary)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    TcButton(stringResource(R.string.btn_hangar), onHangar, Modifier.weight(1f), kind = ButtonKind.Secondary)
+                    TcButton(stringResource(R.string.btn_leaderboard), onLeaderboard, Modifier.weight(1f), kind = ButtonKind.Secondary)
+                }
                 TcButton(stringResource(R.string.btn_settings), onSettings, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary)
                 TcButton(stringResource(R.string.btn_about), onAbout, Modifier.fillMaxWidth(), kind = ButtonKind.Quiet)
             }

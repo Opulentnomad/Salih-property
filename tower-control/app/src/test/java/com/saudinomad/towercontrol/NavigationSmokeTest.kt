@@ -62,6 +62,17 @@ class NavigationSmokeTest {
     }
 
     @Test
+    fun dailyChallengeRecordsBestAndStreak() {
+        val store = launch("en")
+        rule.onNodeWithText("Daily challenge").performClick()
+        rule.onNodeWithTag("play_daily").performClick()
+        rule.waitUntil(timeoutMillis = 120_000) { rule.onAllNodesWithTagExists("results") }
+        rule.onNodeWithText("Daily challenge finished").assertIsDisplayed()
+        assertEquals(1, store.current.dailyStreak)
+        assertEquals(1, store.current.dailyBest.size)
+    }
+
+    @Test
     fun arabicUiShowsArabicStrings() {
         launch("ar")
         rule.onNodeWithText("الحملة").performClick()

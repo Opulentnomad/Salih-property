@@ -80,6 +80,7 @@ import com.saudinomad.towercontrol.engine.GameEngine
 import com.saudinomad.towercontrol.engine.GameEvent
 import com.saudinomad.towercontrol.engine.GameMode
 import com.saudinomad.towercontrol.engine.GoAroundReason
+import com.saudinomad.towercontrol.engine.Modes
 import com.saudinomad.towercontrol.engine.PathKind
 import com.saudinomad.towercontrol.engine.PathReason
 import com.saudinomad.towercontrol.engine.SaveData
@@ -109,6 +110,10 @@ data class SessionSpec(
     val airportId: String,
     val stageId: String?,
     val run: Int,
+    /** Endless: per-run traffic seed. */
+    val seed: Long = 0,
+    /** Daily: the local date key, e.g. "2026-12-24". */
+    val dateKey: String? = null,
 )
 
 enum class BannerTone { INFO, GOOD, WARN, BAD }
@@ -160,7 +165,15 @@ fun GameScreen(
     onRestart: () -> Unit,
 ) {
     val airport = remember(spec) { Campaign.airport(spec.airportId) }
-    val stage = remember(spec) { hooks.stageTransform(Campaign.stage(spec.stageId!!)!!) }
+    val stage = remember(spec) {
+        hooks.stageTransform(
+            when (spec.mode) {
+                GameMode.CAMPAIGN -> Campaign.stage(spec.stageId!!)!!
+                GameMode.ENDLESS -> Modes.endlessStage(spec.airportId, spec.seed)
+                GameMode.DAILY -> Modes.dailyStage(spec.dateKey!!)
+            },
+        )
+    }
     val engine = remember(spec) { GameEngine(SessionConfig(spec.mode, airport, stage, save.upgrades)) }
     val bot = remember(engine) { if (hooks.autopilot) AutoPilot(engine) else null }
     val ui = remember(engine) { GameUiState() }
@@ -246,7 +259,13 @@ fun GameScreen(
                 frame.longValue = now
             }
             if (engine.complete || engine.gameOver) {
-                ui.ending = if (engine.gameOver) R.string.result_game_over else if (engine.result().completed) R.string.result_complete else R.string.result_goal_missed
+                ui.ending = when {
+                    spec.mode == GameMode.ENDLESS -> R.string.result_endless_over
+                    engine.gameOver -> R.string.result_game_over
+                    spec.mode == GameMode.DAILY -> R.string.result_daily_done
+                    engine.result().completed -> R.string.result_complete
+                    else -> R.string.result_goal_missed
+                }
                 delay(1400)
                 onFinished(engine.result())
                 break
@@ -344,7 +363,15 @@ fun GameScreen(
                 Text(stringResource(ending), style = MaterialTheme.typography.headlineSmall, color = Tc.Gold, textAlign = TextAlign.Center)
             }
         }
-        if (paused && ending == null) PauseOverlay(onResume = { paused = false }, onRestart = onRestart, onQuit = onQuit)
+        if (paused && ending == null) {
+            PauseOverlay(
+                onResume = { paused = false },
+                onRestart = onRestart,
+                // Endless/daily: ending the shift records the score.
+                onQuit = if (spec.mode == GameMode.CAMPAIGN) onQuit else ({ onFinished(engine.result()) }),
+                quitLabel = if (spec.mode == GameMode.CAMPAIGN) R.string.pause_quit else R.string.pause_end,
+            )
+        }
     }
 }
 
@@ -637,7 +664,7 @@ private fun TutorialCard(step: Int) {
 }
 
 @Composable
-private fun PauseOverlay(onResume: () -> Unit, onRestart: () -> Unit, onQuit: () -> Unit) {
+private fun PauseOverlay(onResume: () -> Unit, onRestart: () -> Unit, onQuit: () -> Unit, quitLabel: Int) {
     Box(
         Modifier.fillMaxSize().background(Tc.NavyDeep.copy(alpha = 0.78f)).clickable(enabled = false) {},
         contentAlignment = Alignment.Center,
@@ -650,7 +677,7 @@ private fun PauseOverlay(onResume: () -> Unit, onRestart: () -> Unit, onQuit: ()
             Spacer(Modifier.size(10.dp))
             TcButton(stringResource(R.string.pause_restart), onRestart, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary)
             Spacer(Modifier.size(10.dp))
-            TcButton(stringResource(R.string.pause_quit), onQuit, Modifier.fillMaxWidth(), kind = ButtonKind.Quiet)
+            TcButton(stringResource(quitLabel), onQuit, Modifier.fillMaxWidth(), kind = ButtonKind.Quiet)
         }
     }
 }

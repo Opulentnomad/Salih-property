@@ -62,6 +62,11 @@ android {
         disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "ObsoleteLintCustomCheck")
     }
 
+    androidResources {
+        // The game ships Arabic and English only; drop other library locales.
+        localeFilters += listOf("en", "ar")
+    }
+
     bundle {
         // The in-app language switch needs both languages on every device.
         language { enableSplit = false }

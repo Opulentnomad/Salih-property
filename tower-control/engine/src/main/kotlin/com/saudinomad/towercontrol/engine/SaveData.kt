@@ -23,6 +23,23 @@ data class SaveData(
     val points: Int = 0,
     /** v2: lifetime points earned (stars + bonuses), for display. */
     val pointsEarned: Int = 0,
+    /** v3: local endless leaderboard (best first). */
+    val endless: List<ScoreEntry> = emptyList(),
+    /** v3: daily challenge best score per date key. */
+    val dailyBest: Map<String, Int> = emptyMap(),
+    val dailyStreak: Int = 0,
+    val dailyBestStreak: Int = 0,
+    val lastDaily: String = "",
+)
+
+@Serializable
+data class ScoreEntry(
+    val score: Int,
+    val date: String,
+    val airportId: String,
+    /** Total upgrade levels when the score was set, shown beside it for fairness. */
+    val upgradeLevel: Int,
+    val mode: String = "endless",
 )
 
 @Serializable
@@ -44,7 +61,7 @@ data class StageRecord(
 )
 
 object SaveCodec {
-    const val CURRENT_VERSION = 2
+    const val CURRENT_VERSION = 3
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -84,6 +101,17 @@ object SaveCodec {
         )
     }
 
+    /** v2 -> v3: endless leaderboard and daily records start empty; nothing else changes. */
+    private fun v2to3(obj: JsonObject): JsonObject = JsonObject(
+        obj + mapOf(
+            "endless" to kotlinx.serialization.json.JsonArray(emptyList()),
+            "dailyBest" to JsonObject(emptyMap()),
+            "dailyStreak" to JsonPrimitive(0),
+            "dailyBestStreak" to JsonPrimitive(0),
+            "lastDaily" to JsonPrimitive(""),
+        ),
+    )
+
     /** Applies migrations vN -> vN+1 until current. Each step only adds/reshapes; it never drops progress. */
     fun migrate(obj: JsonObject): JsonObject {
         var cur = obj
@@ -91,6 +119,7 @@ object SaveCodec {
         while (v < CURRENT_VERSION) {
             cur = when (v) {
                 1 -> v1to2(cur)
+                2 -> v2to3(cur)
                 else -> cur
             }
             v++

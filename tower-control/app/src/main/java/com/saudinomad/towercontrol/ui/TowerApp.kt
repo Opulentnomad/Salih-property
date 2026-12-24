@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import com.saudinomad.towercontrol.data.SaveStore
 import com.saudinomad.towercontrol.engine.Campaign
 import com.saudinomad.towercontrol.engine.GameMode
+import com.saudinomad.towercontrol.engine.Modes
+import java.time.LocalDate
 import com.saudinomad.towercontrol.engine.Progression
 import com.saudinomad.towercontrol.engine.SaveData
 import com.saudinomad.towercontrol.engine.StageDef
@@ -23,7 +25,10 @@ import com.saudinomad.towercontrol.engine.StageResult
 import com.saudinomad.towercontrol.game.GameScreen
 import com.saudinomad.towercontrol.game.SessionSpec
 import com.saudinomad.towercontrol.ui.screens.AboutScreen
+import com.saudinomad.towercontrol.ui.screens.DailyScreen
+import com.saudinomad.towercontrol.ui.screens.EndlessScreen
 import com.saudinomad.towercontrol.ui.screens.HangarScreen
+import com.saudinomad.towercontrol.ui.screens.LeaderboardScreen
 import com.saudinomad.towercontrol.ui.screens.AirportsScreen
 import com.saudinomad.towercontrol.ui.screens.HomeScreen
 import com.saudinomad.towercontrol.ui.screens.ResultsScreen
@@ -45,7 +50,16 @@ sealed interface Screen {
     data object Airports : Screen
     data class Stages(val airportId: String) : Screen
     data class Play(val spec: SessionSpec) : Screen
-    data class Results(val spec: SessionSpec, val result: StageResult, val newStars: Int) : Screen
+    data class Results(
+        val spec: SessionSpec,
+        val result: StageResult,
+        val newStars: Int,
+        val rank: Int? = null,
+        val dailyBest: Int? = null,
+    ) : Screen
+    data object Daily : Screen
+    data object Endless : Screen
+    data object Leaderboard : Screen
     data object Hangar : Screen
     data object Settings : Screen
     data object About : Screen
@@ -78,11 +92,19 @@ private fun AppNavigation(save: SaveData, store: SaveStore, hooks: TestHooks) {
         screen = Screen.Play(SessionSpec(GameMode.CAMPAIGN, stage.airportId, stage.id, runCounter))
     }
 
+    fun today(): String = LocalDate.now().toString()
+
+    fun modeHome(spec: SessionSpec): Screen = when (spec.mode) {
+        GameMode.CAMPAIGN -> Screen.Stages(spec.airportId)
+        GameMode.ENDLESS -> Screen.Endless
+        GameMode.DAILY -> Screen.Daily
+    }
+
     fun back() {
         screen = when (val s = screen) {
             is Screen.Stages -> Screen.Airports
-            is Screen.Play -> Screen.Stages(s.spec.airportId)
-            is Screen.Results -> Screen.Stages(s.spec.airportId)
+            is Screen.Play -> modeHome(s.spec)
+            is Screen.Results -> modeHome(s.spec)
             Screen.About -> Screen.Settings
             else -> Screen.Home
         }
@@ -96,6 +118,9 @@ private fun AppNavigation(save: SaveData, store: SaveStore, hooks: TestHooks) {
                 save = save,
                 onCampaign = { screen = Screen.Airports },
                 onHangar = { screen = Screen.Hangar },
+                onDaily = { screen = Screen.Daily },
+                onEndless = { screen = Screen.Endless },
+                onLeaderboard = { screen = Screen.Leaderboard },
                 onSettings = { screen = Screen.Settings },
                 onAbout = { screen = Screen.About },
             )
@@ -107,13 +132,19 @@ private fun AppNavigation(save: SaveData, store: SaveStore, hooks: TestHooks) {
                 hooks = hooks,
                 onFinished = { result ->
                     var newStars = 0
+                    var rank: Int? = null
+                    var dailyBest: Int? = null
+                    val day = s.spec.dateKey ?: today()
                     scope.launch {
                         store.update { cur ->
-                            val (next, earned) = Progression.applyResult(cur, result)
-                            newStars = earned
-                            next
+                            when (s.spec.mode) {
+                                GameMode.CAMPAIGN -> Progression.applyResult(cur, result).also { newStars = it.second }.first
+                                GameMode.ENDLESS -> Progression.recordEndless(cur, result, today()).also { rank = it.second }.first
+                                GameMode.DAILY -> Progression.recordDaily(cur, result, day, LocalDate.parse(day).minusDays(1).toString())
+                                    .also { dailyBest = it.dailyBest[day] }
+                            }
                         }
-                        screen = Screen.Results(s.spec, result, newStars)
+                        screen = Screen.Results(s.spec, result, newStars, rank, dailyBest)
                     }
                 },
                 onQuit = ::back,
@@ -125,15 +156,27 @@ private fun AppNavigation(save: SaveData, store: SaveStore, hooks: TestHooks) {
             is Screen.Results -> ResultsScreen(
                 result = s.result,
                 newStars = s.newStars,
+                rank = s.rank,
+                dailyBest = s.dailyBest,
+                onHome = { screen = Screen.Home },
                 stage = s.spec.stageId?.let { Campaign.stage(it) },
                 onNext = { next -> play(next) },
                 onRetry = {
                     runCounter++
-                    screen = Screen.Play(s.spec.copy(run = runCounter))
+                    screen = Screen.Play(s.spec.copy(run = runCounter, seed = if (s.spec.mode == GameMode.ENDLESS) System.nanoTime() else s.spec.seed))
                 },
                 onStages = ::back,
             )
             Screen.Hangar -> HangarScreen(save, store, onBack = ::back)
+            Screen.Daily -> DailyScreen(save, today(), onBack = ::back, onPlay = {
+                runCounter++
+                screen = Screen.Play(SessionSpec(GameMode.DAILY, Modes.dailyStage(today()).airportId, null, runCounter, dateKey = today()))
+            })
+            Screen.Endless -> EndlessScreen(save, onBack = ::back, onPlay = { airportId ->
+                runCounter++
+                screen = Screen.Play(SessionSpec(GameMode.ENDLESS, airportId, null, runCounter, seed = System.nanoTime()))
+            })
+            Screen.Leaderboard -> LeaderboardScreen(save, onBack = ::back)
             Screen.Settings -> SettingsScreen(save, store, onBack = ::back, onAbout = { screen = Screen.About })
             Screen.About -> AboutScreen(onBack = ::back)
         }

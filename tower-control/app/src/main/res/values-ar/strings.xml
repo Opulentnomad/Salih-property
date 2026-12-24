@@ -189,4 +189,32 @@
     <string name="class_emergency_desc">قد تعلنها أي طائرة: يُستهلك الوقود أسرع. أنزلها قبل غيرها لتنال مكافأة.</string>
     <string name="class_locked">تُفتح عند %1$s نجمة</string>
     <string name="class_stats">السرعة %1$s · نصف قطر المنعطف %2$s · الوقود %3$s ث</string>
+    <!-- Modes -->
+    <string name="btn_daily">تحدي اليوم</string>
+    <string name="btn_endless">وضع بلا نهاية</string>
+    <string name="btn_leaderboard">لوحة الصدارة</string>
+    <string name="btn_play">العب</string>
+    <string name="btn_home">الرئيسية</string>
+    <string name="daily_title">تحدي اليوم</string>
+    <string name="daily_desc">مناوبة واحدة كل يوم بالحركة الجوية نفسها لكل اللاعبين اليوم. تعمل دون إنترنت بالكامل.</string>
+    <string name="daily_today">اليوم: %1$s</string>
+    <string name="daily_best_today">أفضل نتيجة اليوم: %1$s</string>
+    <string name="daily_not_played">لم تلعب اليوم بعد</string>
+    <string name="daily_streak">سلسلة الأيام: %1$s (الأفضل %2$s)</string>
+    <string name="endless_title">وضع بلا نهاية</string>
+    <string name="endless_desc">تزداد الحركة الجوية حتى المخالفة الرابعة. أنهِ المراحل الخمس في أي مطار لتفتح وضعه بلا نهاية.</string>
+    <string name="endless_locked">أنهِ المراحل الخمس في %1$s</string>
+    <string name="endless_best">الأفضل %1$s</string>
+    <string name="leaderboard_title">لوحة الصدارة</string>
+    <string name="lb_endless">بلا نهاية</string>
+    <string name="lb_daily">اليومي</string>
+    <string name="lb_empty">لا توجد نتائج بعد.</string>
+    <string name="lb_entry">%1$s · %2$s · الترقيات %3$s</string>
+    <string name="result_endless_over">انتهت المناوبة المفتوحة</string>
+    <string name="result_daily_done">انتهى تحدي اليوم</string>
+    <string name="result_rank">ترتيبك في لوحة الصدارة: #%1$s</string>
+    <string name="result_daily_best">أفضل نتيجة اليوم: %1$s</string>
+    <string name="pause_end">إنهاء المناوبة</string>
+    <string name="stage_hajj">مرحلة موسم الحج الخاصة</string>
+    <string name="stage_hajj_locked">أنهِ المراحل الخمس أولًا</string>
 </resources>

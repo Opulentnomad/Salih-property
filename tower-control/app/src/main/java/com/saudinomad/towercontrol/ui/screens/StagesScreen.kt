@@ -59,7 +59,7 @@ private fun StageCard(save: SaveData, stage: StageDef, onStage: (StageDef) -> Un
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                stringResource(R.string.stage_number, num(stage.number)),
+                if (stage.hajj) stringResource(R.string.stage_hajj) else stringResource(R.string.stage_number, num(stage.number)),
                 style = MaterialTheme.typography.titleMedium,
                 color = if (unlocked) Tc.Text else Tc.Muted,
             )
@@ -67,7 +67,7 @@ private fun StageCard(save: SaveData, stage: StageDef, onStage: (StageDef) -> Un
             if (stage.tutorial) Text(stringResource(R.string.stage_tutorial), style = MaterialTheme.typography.labelMedium, color = Tc.Teal)
             if (stage.night) Text(stringResource(R.string.stage_night), style = MaterialTheme.typography.labelMedium, color = Tc.Teal)
             when {
-                !unlocked -> Text(stringResource(R.string.stage_locked), style = MaterialTheme.typography.labelMedium, color = Tc.Amber)
+                !unlocked -> Text(stringResource(if (stage.hajj) R.string.stage_hajj_locked else R.string.stage_locked), style = MaterialTheme.typography.labelMedium, color = Tc.Amber)
                 rec != null && rec.plays > 0 -> Text(
                     stringResource(R.string.stage_best, num(rec.best)),
                     style = MaterialTheme.typography.labelMedium,
