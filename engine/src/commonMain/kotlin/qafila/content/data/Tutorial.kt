@@ -4,7 +4,7 @@ import qafila.content.TutorialGoal.*
 import qafila.content.TutorialStep
 import qafila.core.L
 
-/** The 20-step interactive first season. Steps advance when the player performs the goal (or presses Next). */
+/** The interactive first season, with a guaranteed event and encounter (see TutorialFlow). Steps advance when the player performs the goal (or presses Next). */
 val TUTORIAL: List<TutorialStep> = listOf(
     TutorialStep("welcome", L("أهلًا يا صاحب القافلة! هدف الموسم «العقد الكبير» (في الزاوية): بضائع تُسلَّم ورسم يُدفع في السوق الكبير قبل نهاية الموسم. التجارة هي الطريق إليه.",
         "Welcome, caravan master! The season's goal is the Grand Contract (in the corner): goods to deliver and a fee to pay at the Great Market before the season ends. Trading is how you get there."), "grand", CONTINUE),
@@ -20,19 +20,32 @@ val TUTORIAL: List<TutorialStep> = listOf(
     TutorialStep("caravan", L("افتح «القافلة» لتتعرف على رجالك وإبلك. لكل واحد مهارات تفتح خيارات في الأحداث.",
         "Open the Caravan to meet your crew and camels. Each has skills that unlock choices in events."), "caravan", OPEN_CARAVAN),
     TutorialStep("close_caravan", L("أغلق شاشة القافلة.", "Close the caravan screen."), "close", CLOSE_SCREEN),
+    TutorialStep("hall", L("افتح «الخان والرجال». هنا توظّف الرجال وتشتري الإبل.", "Open the inn and crew hall. This is where you hire people and buy camels."), "hall", OPEN_HALL),
+    TutorialStep("hire", L("وظّف الحارس في أول القائمة: يصدّ عنك الضربات في المعارك، ويفتح خيارات في الأحداث. أجره يُدفع كل أسبوع.",
+        "Hire the guard at the top of the list: guards take blows for you in encounters and unlock choices in events. Wages are due weekly."), "hall", HIRE_OR_SKIP),
+    TutorialStep("camel", L("انزل إلى سوق الإبل واشترِ جملًا: يزيد حمولتك وسعة مائك، لكنه يشرب كل يوم.",
+        "Scroll to the camel market and buy one: it adds load and water capacity, but it drinks every day."), "hall", BUY_CAMEL),
+    TutorialStep("close_hall", L("أغلق الخان.", "Close the hall."), "close", CLOSE_SCREEN),
     TutorialStep("contracts", L("افتح «العقود». العقود تجلب مالًا وسمعة لدى الطوائف.", "Open Contracts. Contracts bring coin and standing with the factions."), "contracts", OPEN_CONTRACTS),
     TutorialStep("accept", L("اقبل عقدًا تستطيع إنجازه في طريقك (أو اضغط «التالي»).", "Accept a contract you can fulfil along your way (or press Next)."), "contracts", ACCEPT_CONTRACT),
     TutorialStep("close_contracts", L("أغلق العقود.", "Close the contracts."), "close", CLOSE_SCREEN),
     TutorialStep("route", L("اختر دربًا من «الدروب من هنا». يظهر لكل درب: الأيام، والأرض، والخطر، والماء اللازم.",
         "Pick a road under “Roads from here”. Each shows days, terrain, danger and the water you'll need."), "routes", SELECT_ROUTE),
     TutorialStep("travel", L("ارحل! تمضي الأيام على الطريق، وقد تقطعها أحداث ومواجهات.", "Travel! Days pass on the road, and events or encounters may interrupt."), "travel", TRAVEL),
-    TutorialStep("event", L("في الأحداث، اختر بحكمة: الخيارات ذات الاختبار تُظهر فرصة النجاح، وبعضها يحتاج رجلًا أو عُدّة معينة.",
-        "In events, choose wisely: checked choices show their odds, and some need a particular crew member or item."), "event", RESOLVE_EVENT),
-    TutorialStep("arrive", L("واصل حتى تصل إلى محطة جديدة. عند الوصول تعرف أسعارها وأسعار جيرانها.", "Keep going until you reach a new stop. Arriving reveals its prices and its neighbours'."), "map", ARRIVE),
+    TutorialStep("event", L("هذا حدث، وفيه أنواع الخيارات الثلاثة: خيار مضمون، وخيار اختبار تظهر فرصة نجاحه، وخيار يحتاج رجلًا معينًا (الحارس). اختر واحدًا.",
+        "This is an event with all three kinds of choice: a safe one, a skill check that shows its odds, and one that needs a certain person (the guard). Pick one."), "event", RESOLVE_EVENT),
+    TutorialStep("arrive", L("اضغط «متابعة» حتى تصل إلى محطة جديدة. عند الوصول تعرف أسعارها وأسعار جيرانها.", "Press Continue until you reach a new stop. Arriving reveals its prices and its neighbours'."), "map", ARRIVE),
     TutorialStep("sell", L("بِع بضاعتك حيث هي غالية (▲). البيع الكبير يُخفض السعر، فقسّم إن احتجت.", "Sell where your goods are dear (▲). Big sales drive the price down, so split them if you need to."), "market", SELL_ANY),
     TutorialStep("rest", L("الراحة تعيد المعنويات وصحة الإبل، لكنها تأكل أيام الموسم. جرّب استراحة يوم.", "Resting restores morale and camel health, but costs days of the season. Try resting one day."), "rest", REST),
     TutorialStep("journal", L("افتح «الدفتر»: السجل، والشائعات، والأسعار المعروفة، ومكانتك عند الطوائف، وأخبار منافسك.",
         "Open the Journal: the log, rumours, known prices, your standing with factions, and news of your rival."), "journal", OPEN_JOURNAL),
-    TutorialStep("done", L("أنت جاهز! في المواجهات تستطيع دائمًا التفاوض أو الرشوة أو الفرار أو التنازل عن حمولة. ربح التجارة يبني رسم الميثاق. دروب سالمة!",
-        "You're ready! In encounters you can always negotiate, bribe, flee or give up cargo. Trading profit builds the charter fee. Safe roads!"), "grand", CONTINUE),
+    TutorialStep("travel2", L("تأكد من الماء، ثم اختر دربًا وارحل من جديد. في هذا الدرب خطر، فاستعد.",
+        "Check your water, then pick a road and set out again. There is danger on this one, so be ready."), "routes", TRAVEL),
+    TutorialStep("intent", L("غزاة! اقرأ «نيّتهم» أولًا: سيهجمون هذه الجولة. ترس الحماية يخفف الضربة، والمخادعة تُضيّعها.",
+        "Raiders! Read their intent first: they will attack this round. Shield Wall softens the blow; Feint wastes it."), "encounter", CONTINUE),
+    TutorialStep("encounter", L("القتال ليس الحل الوحيد: جرّب التفاوض أو الرشوة أو الفرار، أو اضرب حتى تنفد قوتهم أو عزيمتهم. أنهِ المواجهة بطريقتك.",
+        "Fighting isn't the only answer: negotiate, bribe or flee, or strike until their strength or resolve runs out. End it your way."), "encounter", WIN_ENCOUNTER_OR_EXIT),
+    TutorialStep("arrive2", L("أحسنت! اضغط «متابعة» حتى تصل إلى المحطة التالية.", "Well done! Press Continue until you reach the next stop."), "map", ARRIVE_AGAIN),
+    TutorialStep("done", L("تاجرت ووظّفت وفاوضت ووصلت: أنت جاهز! أكمل الموسم بنفسك واجمع بضائع العقد الكبير. «دليل القافلة» وزر «؟» معك دائمًا. دروب سالمة!",
+        "You've traded, hired, faced danger and arrived: you're ready! Carry on by yourself and gather the Grand Contract's goods. The Caravan Guide and the ? buttons are always there. Safe roads!"), "grand", CONTINUE),
 )

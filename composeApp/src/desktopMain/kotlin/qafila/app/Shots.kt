@@ -96,6 +96,15 @@ fun main(args: Array<String>) {
     app.screen = Screen.Summary; shot("10_summary")
     app.screen = Screen.Records; shot("11_records")
     app.startTutorial(); app.gamePanel = GamePanel.NONE; shot("12_tutorial")
+    app.session!!.let { ts ->
+        ts.state.tutorialStep = 9; app.gamePanel = GamePanel.HALL; shot("12a_tutorial_hall"); app.gamePanel = GamePanel.NONE
+        val hire = qafila.sim.Engine.market(ts.state)!!.crewForHire.first()
+        ts.act(qafila.sim.Action.Hire(hire))
+        fun go() = ts.act(qafila.sim.Action.Travel(ts.state.map.routesFrom(ts.state.caravan.node).minBy { it.length }.id))
+        go(); ts.journey = null; shot("12b_tutorial_event")
+        ts.act(qafila.sim.Action.Choose(0)); ts.act(qafila.sim.Action.Continue)
+        go(); ts.journey = null; shot("12c_tutorial_encounter")
+    }
     // the Caravan Guide and a first-time tip
     app.screen = Screen.Title
     for (topic in listOf("basics", "map", "combat")) { app.guideTopic = topic; shot("13_guide_$topic") }

@@ -9,7 +9,7 @@ plugins {
     alias(libs.plugins.kotlinSerialization)
 }
 
-val appVersion = "0.10.3"
+val appVersion = "0.10.4"
 
 kotlin {
     androidTarget {
@@ -53,7 +53,7 @@ android {
         applicationId = "app.qafila.game"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
+        versionCode = 6
         versionName = appVersion
     }
     compileOptions {

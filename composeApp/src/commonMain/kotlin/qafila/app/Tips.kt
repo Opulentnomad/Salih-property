@@ -14,8 +14,8 @@ import qafila.state.Phase
 
 /**
  * First-time tips: a short card the first time the player meets a system, with a link to its guide page.
- * Seen tips are remembered in the profile; they can be switched off in Settings. Not shown in the tutorial,
- * which has its own guided layer.
+ * Seen tips are remembered in the profile; they can be switched off in Settings. Not shown during the
+ * guided lesson, which has its own layer; they start once the lesson ends or is skipped.
  */
 object Tips {
     class Tip(val id: String, val topic: String, val title: L, val text: L, val shows: (GameState, GamePanel) -> Boolean)
@@ -67,7 +67,7 @@ object Tips {
 @Composable
 fun TipsLayer(app: AppState, session: GameSession) {
     val s = session.observe()
-    if (s.config.tutorial || !app.settings.showTips || app.guideTopic != null) return
+    if ((s.config.tutorial && s.tutorialStep < qafila.content.Content.db.tutorial.size) || !app.settings.showTips || app.guideTopic != null) return
     val panel = app.gamePanel
     val seen = app.profile.tipsSeen
     @Suppress("UNUSED_VARIABLE") val rev = app.profileRev

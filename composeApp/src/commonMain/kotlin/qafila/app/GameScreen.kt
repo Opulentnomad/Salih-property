@@ -76,7 +76,8 @@ fun GameScreen(app: AppState, session: GameSession) {
         }
     }
 
-    when (s.phase) {
+    val lesson = s.config.tutorial && s.tutorialStep < Content.db.tutorial.size
+    CompositionLocalProvider(LocalScrollTail provides if (lesson && s.phase == Phase.AT_NODE) 120.dp else 0.dp) { when (s.phase) {
         Phase.EVENT -> EventOverlay(app, session)
         Phase.ENCOUNTER -> EncounterOverlay(app, session)
         Phase.TRAVELING -> TravelOverlay(session)
@@ -90,7 +91,7 @@ fun GameScreen(app: AppState, session: GameSession) {
             GamePanel.MENU -> PauseMenu(app, session) { app.gamePanel = GamePanel.NONE }
             GamePanel.NONE -> {}
         }
-    }
+    } }
     TipsLayer(app, session)
     TutorialLayer(app, session, app.gamePanel, selectedRoute)
     session.journey?.let { js -> JourneyVignette(s, js) { session.journey = null } }

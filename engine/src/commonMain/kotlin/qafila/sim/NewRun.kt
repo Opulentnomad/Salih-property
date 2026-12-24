@@ -34,9 +34,12 @@ object NewRun {
 
         // starting node: matching kind, far from the Great Market
         val distGm = map0.distances(map0.greatMarket)
-        val candidates = map0.nodes.filter { it.id != map0.greatMarket && markets.containsKey(it.id) &&
+        val ordinary = map0.nodes.filter { it.id != map0.greatMarket && markets.containsKey(it.id) &&
             (if (caravanDef.startArchetypes.isNotEmpty()) it.archetype in caravanDef.startArchetypes else it.kind in caravanDef.startKinds) }
             .ifEmpty { map0.nodes.filter { it.id != map0.greatMarket && markets.containsKey(it.id) } }
+        val lesson = if (!config.tutorial) emptyList() else map0.nodes.filter { nd ->
+            nd.id != map0.greatMarket && markets.containsKey(nd.id) && db.archetype(nd.archetype).services.containsAll(TutorialFlow.startServices) }
+        val candidates = lesson.ifEmpty { ordinary }
         val sorted = candidates.sortedByDescending { distGm[it.id] }
         val farHalf = sorted.take(max(1, (sorted.size * 0.5).roundToInt()))
         val start = rng.pick(farHalf).id
@@ -110,6 +113,7 @@ object NewRun {
         state.stats.visited.add(start)
         for (u in unlocks) state.flags.add("unlock:$u")
         Contracts.refreshBoard(state, start)
+        if (config.tutorial) TutorialFlow.prepareStart(state)
         state.log(L("يبدأ الموسم من {node}. العقد الكبير ينتظرك في {gm}.", "The season begins at {node}. The grand contract awaits at {gm}.")
             .fill("node" to Names.node(state, start), "gm" to Names.node(state, map.greatMarket)), LogKind.INFO)
         return state

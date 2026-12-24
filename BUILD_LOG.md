@@ -287,3 +287,15 @@ event/encounter illustrations scale with screen height.
 - **First-time tips** (15): event, encounter, market, caravan, contracts, journal, low water, overload, sea lanes,
   pearl bed, Great Market, debt, contraband, low morale, rival. Remembered per profile; switch in Settings.
 - Verified by rendering all screens at phone size (Arabic) and desktop size (English); all tests green.
+
+## Stronger guided season — v0.10.4 (versionCode 6)
+- 28 steps (was 20): adds the crew hall, hiring a guard, buying a camel, and a second leg with a real encounter.
+- `TutorialFlow` scripts the first two legs: leg 1 always brings a teaching event (safe choice, skill check, choice
+  that needs the hired guard), leg 2 an easy encounter (30% weaker raiders, first intent Attack); nothing random
+  interrupts until both are done. The starting town always has an affordable guard and camel.
+- The lesson keeps up with players who act out of order and passes over steps a stop can't offer.
+- The lesson card can be folded and stays clear of side-panel buttons, event choices and the enemy's intent.
+- First-time tips now start once the lesson ends or is skipped (they were off for the whole guided season).
+- Tests: 48 paths (every first road x every choice x every second road) reach the end of the lesson; 40 seeds have a
+  suitable start. Checked by rendering at phone size.
+- `release/` still holds the 0.10.3 pack; the 0.10.4 APK was built but not added to LFS.

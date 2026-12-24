@@ -125,11 +125,13 @@ object Engine {
             s.stats.distance += speed
             advanceDay(s, route.biome, traveling = true, sea = route.sea)
             if (s.phase == Phase.ENDED) return
+            if (TutorialFlow.scripted(s) && TutorialFlow.interrupt(s)) return
             if (j.progress >= route.length) {
                 arrive(s)
                 return
             }
             // interruptions
+            if (TutorialFlow.scripted(s)) continue
             if (!j.encounterRolled && rollEncounter(s, route)) return
             if (j.events < 2 && rollTravelEvent(s, route)) return
         }
@@ -217,6 +219,8 @@ object Engine {
             s.log(L("قافلة {r} مُناخة هنا أيضًا.", "{r}'s caravan is camped here too.").fill("r" to Names.rival(s)), LogKind.INFO)
         }
         if (s.phase == Phase.ENDED) return
+        // the guided season's first two arrivals stay quiet so the lesson can continue
+        if (s.config.tutorial && s.stats.legs <= 2) return
         // contraband inspection
         if (Smuggling.contraband(s).isNotEmpty()) {
             if (Smuggling.inspect(s)) return

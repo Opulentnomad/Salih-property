@@ -16,11 +16,11 @@ codebase. Fully offline — no accounts, ads, purchases or tracking.
 - One season = one run (45–90 minutes): a generated map of 40–60 stops in 8 biomes, seasons and weather.
 - 40 goods with per-market supply/demand that reacts to your trades, rumours, spoilage, contraband.
 - Caravan: 6 camel breeds, 50 crew with roles/skills/morale/wages and personal stories, 80 items.
-- 414 events (incl. a 5-part storyline per faction and late-season arcs), 30 enemy types in readable turn-based encounters with peaceful exits, 12 factions,
+- 415 events (incl. a 5-part storyline per faction and late-season arcs), 30 enemy types in readable turn-based encounters with peaceful exits, 12 factions,
   60 contract templates, a rival caravan AI, and a Grand Contract to win the season.
 - The Pearl Coast region: islands and pearl beds joined by sea lanes, dhow fares, tides, pearl diving.
 - Meta: 8 starting caravans, 5 regions, New Game+ legacy ranks (8 perks), a 10-rung challenge ladder, 10 season conditions, 40 achievements, daily season, share codes,
-  history and statistics, 20-step interactive tutorial.
+  history and statistics, 28-step guided season.
 - Procedural vector art, synthesised audio and maqam music, gamepad-first navigation (ROG Ally X via XInput),
   remappable keys, text scaling, reduced motion, colour-blind-safe price markers.
 - Onboarding: first-launch introduction, the Caravan Guide (17 topics, "?" on every screen) and first-time tips.

@@ -240,9 +240,16 @@ fun Overlay(title: String, onClose: (() -> Unit)?, wide: Boolean = true, help: S
     }
 }
 
+/** Extra room at the end of scrolling lists, so a card floating at the bottom never hides the last rows. */
+val LocalScrollTail = staticCompositionLocalOf { 0.dp }
+
 @Composable
 fun ScrollCol(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.verticalScroll(rememberScrollState()), content = content)
+    val tail = LocalScrollTail.current
+    Column(modifier.verticalScroll(rememberScrollState())) {
+        content()
+        if (tail > 0.dp) Spacer(Modifier.height(tail))
+    }
 }
 
 @Composable

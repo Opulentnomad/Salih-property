@@ -31,13 +31,13 @@ object Combat {
 
     fun scale(s: GameState): Double = (0.8 + 0.6 * s.day / max(1.0, s.seasonDays.toDouble())) * sqrt(s.config.difficulty.dangerMul)
 
-    fun start(s: GameState, enemyId: String) {
+    fun start(s: GameState, enemyId: String, strength: Double = 1.0) {
         val def = db.enemy(enemyId)
         val k = scale(s)
         val enc = Encounter(
             enemy = enemyId,
-            hp = def.hp * k, maxHp = def.hp * k,
-            resolve = def.resolve * k, maxResolve = def.resolve * k,
+            hp = def.hp * k * strength, maxHp = def.hp * k * strength,
+            resolve = def.resolve * k * strength, maxResolve = def.resolve * k * strength,
             intent = IntentType.PROWL, intentPower = 1.0,
         )
         rollIntent(s, enc, def)

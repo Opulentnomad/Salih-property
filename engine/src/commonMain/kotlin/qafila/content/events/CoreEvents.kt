@@ -22,6 +22,26 @@ val CORE_EVENTS = listOf(
             outcome("سلّمت الممنوعات دون جدال. رقّ قلب الحرس فلم يغرّموك.", "You surrendered the contraband without a fuss. The guards softened and waived the fine.") { confiscate(0); repLocal(4) }
         }
     },
+    // only started by TutorialFlow: shows a plain choice, a skill check and a choice that needs a role
+    event("tutorial_broken_strap", Trigger.CHAIN) {
+        title("حزام مقطوع", "A Broken Strap")
+        text("انقطع حزام أحد الأحمال ومالت الحمولة على جنب الناقة. توقفت القافلة، والشمس ما زالت عالية، وعلى التلة القريبة رجلان يراقبان بصمت.",
+            "A pack strap snaps and the load slides down the camel's side. The caravan halts. The sun is still high, and on a nearby rise two men watch in silence.")
+        art = "road"
+        choice("نصلحه على مهل", "Mend it without hurry") {
+            outcome("ضاع بعض الوقت وبعض الماء، لكن الحزام صار أمتن مما كان.", "It cost a little time and a little water, but the strap is stronger than before.") { water(-2) }
+        }
+        choice("نجرّب عقدة الجمّالين", "Try the cameleers' knot") {
+            check(Skill.ANIMALS, 1)
+            success("شُدّت العقدة من أول مرة، وصفّق الرجال.", "The knot held at the first pull, and the crew applauded.") { morale(5) }
+            failure("انحلّت العقدة مرتين قبل أن تثبت. ضحك الجميع، ثم مشيتم.", "The knot slipped twice before it held. Everyone laughed, and you moved on.") { morale(-1); water(-2) }
+        }
+        choice("يقف الحارس بيننا وبين التلة", "Post the guard between us and the rise") {
+            requires(role(Role.GUARD))
+            outcome("وقف الحارس ويده على سيفه، فانصرف الرجلان. قال: «هؤلاء عيون غزاة. انتبهوا في الدرب القادم».",
+                "The guard stood there, hand on hilt, and the two men slipped away. “Raiders' eyes, those. Keep watch on the next road.”") { morale(3); rep("road_wardens", 2) }
+        }
+    },
     event("lone_traveller", Trigger.TRAVEL) {
         title("عابر سبيل", "A Lone Traveller")
         text("على حافة الدرب رجل يلوّح بعمامته. قربته فارغة وشفتاه متشققتان.", "At the road's edge a man waves his headcloth. His waterskin is empty and his lips are cracked.")

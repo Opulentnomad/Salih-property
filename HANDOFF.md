@@ -4,8 +4,8 @@
 - **Phases 1–8 and stretch S1–S4 complete**; S5 done at engine level (iOS klibs build, JVM/native determinism
   verified); the iOS app shell needs a Mac (steps in `docs/IOS.md`). Branch `claude/gracious-sagan-y759rp`;
   test artifacts (v0.10.0) in `release/`.
-- Content: 414 events, 50 crew (+stories), 80 items, 30 enemies, 60 contract templates, 40 goods, 12 factions
-  (each with a 5-part storyline), 8 caravans, 10 modifiers, 40 achievements, 20-step tutorial, 5 regions
+- Content: 415 events, 50 crew (+stories), 80 items, 30 enemies, 60 contract templates, 40 goods, 12 factions
+  (each with a 5-part storyline), 8 caravans, 10 modifiers, 40 achievements, 28-step guided season, 5 regions
   (incl. the Pearl Coast with sea lanes, tides and pearl diving), 8 legacy perks, a 10-rung challenge ladder,
   JSON content packs (`docs/MODDING.md`).
 - All content workstreams are merged; their worktrees under `.claude/worktrees/` can be deleted.

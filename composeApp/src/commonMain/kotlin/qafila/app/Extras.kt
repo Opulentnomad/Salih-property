@@ -20,7 +20,7 @@ fun TutorialLayer(app: AppState, session: GameSession, panel: GamePanel, selecte
     val s = session.observe()
     if (!s.config.tutorial) return
     val steps = Content.db.tutorial
-    val idx = s.tutorialStep
+    val idx = qafila.sim.TutorialFlow.current(steps, s.tutorialStep, s)
     if (idx >= steps.size) return
     val step = steps[idx]
     fun advance() { s.tutorialStep = idx + 1; session.rev++ }
@@ -45,18 +45,30 @@ fun TutorialLayer(app: AppState, session: GameSession, panel: GamePanel, selecte
         qafila.content.TutorialGoal.OPEN_JOURNAL -> panel == GamePanel.JOURNAL
         qafila.content.TutorialGoal.WIN_ENCOUNTER_OR_EXIT -> s.encounter?.finished == true
         qafila.content.TutorialGoal.HIRE_OR_SKIP -> last is qafila.sim.Action.Hire
+        qafila.content.TutorialGoal.OPEN_HALL -> panel == GamePanel.HALL
+        qafila.content.TutorialGoal.BUY_CAMEL -> last is qafila.sim.Action.BuyCamel
+        qafila.content.TutorialGoal.ARRIVE_AGAIN -> s.phase == qafila.state.Phase.AT_NODE && s.stats.legs >= 2
     }
     LaunchedEffect(done, idx) { if (done) advance() }
-    Box(Modifier.fillMaxSize().padding(bottom = 54.dp), contentAlignment = Alignment.BottomCenter) {
-        Panel(Modifier.widthIn(max = 640.dp), padding = 12.dp) {
+    // over events and encounters the card sits on the illustration, clear of the choices and the enemy's intent
+    val overStory = s.phase == qafila.state.Phase.EVENT || s.phase == qafila.state.Phase.ENCOUNTER
+    var folded by remember(idx) { mutableStateOf(false) }
+    Box(Modifier.fillMaxSize().padding(if (overStory) PaddingValues(start = 28.dp, top = 70.dp) else PaddingValues(start = 10.dp, bottom = 36.dp)),
+        // on the map it stays on the map side, clear of the side panel's buttons
+        contentAlignment = if (overStory) Alignment.TopStart else if (panel == GamePanel.NONE) Alignment.BottomStart else Alignment.BottomCenter) {
+        val label = "${t(S.tutorial)} · ${n(idx + 1)}/${n(steps.size)}"
+        if (folded) QButton("$label  ▲", { folded = false }, small = true)
+        else Panel(Modifier.widthIn(max = if (overStory || panel == GamePanel.NONE) 370.dp else 600.dp), padding = 10.dp) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Txt("${t(S.tutorial)} · ${n(idx + 1)}/${n(steps.size)}", Type.label(12f, Pal.brass), Modifier.weight(1f))
-                QButton(t(S.tutorialSkip), { s.tutorialStep = steps.size; session.rev++ }, small = true)
+                Txt(label, Type.label(12f, Pal.brass), Modifier.weight(1f))
+                QButton("▼", { folded = true }, small = true)
+                Spacer(Modifier.width(4.dp))
+                QButton(t(S.tutorialSkip), { s.tutorialStep = Int.MAX_VALUE; session.rev++ }, small = true)
+                Spacer(Modifier.width(4.dp))
+                QButton(t(S.next), { advance() }, small = true, primary = step.goal == qafila.content.TutorialGoal.CONTINUE)
             }
             Spacer(Modifier.height(4.dp))
-            Txt(t(step.text), Type.body(15f))
-            Spacer(Modifier.height(6.dp))
-            QButton(t(S.next), { advance() }, Modifier.align(Alignment.End), small = true, primary = step.goal == qafila.content.TutorialGoal.CONTINUE)
+            Txt(t(step.text), Type.body(14.5f))
         }
     }
 }
