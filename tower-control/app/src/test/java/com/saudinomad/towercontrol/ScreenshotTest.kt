@@ -122,6 +122,18 @@ class ScreenshotTest {
     }
 
     @Test
+    fun settingsArabic() {
+        rule.setContent {
+            com.saudinomad.towercontrol.ui.ProvideLanguage("ar") {
+                com.saudinomad.towercontrol.ui.theme.TowerTheme {
+                    com.saudinomad.towercontrol.ui.screens.SettingsScreen(SaveData(settings = Settings("ar")), InMemorySaveStore(), {}) {}
+                }
+            }
+        }
+        shot("settings_ar")
+    }
+
+    @Test
     fun fieldOtherAirports() {
         for (id in listOf("taif_3", "abha_3", "jeddah_4", "dammam_4", "riyadh_3")) field(id, 75.0)
     }

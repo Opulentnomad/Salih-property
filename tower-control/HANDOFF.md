@@ -1,6 +1,8 @@
 # HANDOFF — Tower Control: Saudi Skies
 
-## Status: test build 1.1.0 (first playtest feedback applied)
+## Status: test build 1.2.0 (second playtest feedback applied)
+
+1.2.0 makes every emergency savable, eases all stages and adds a relaxed difficulty.
 
 1.1.0 adds five airplane sizes, synthesized music, entry arrows, a ×2 speed button and score
 popups; see "Changes in 1.1.0" in README.md. The original three phases are below.

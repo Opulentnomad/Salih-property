@@ -227,4 +227,8 @@
     <string name="size_3">متوسطة</string>
     <string name="size_4">كبيرة</string>
     <string name="size_5">كبيرة جدًا</string>
+    <string name="settings_difficulty">الصعوبة</string>
+    <string name="settings_difficulty_desc">هادئ: حركة أبطأ وأخف ووقود أكثر. للحملة فقط، والنجوم تُحتسب كاملة.</string>
+    <string name="difficulty_relaxed">هادئ</string>
+    <string name="difficulty_normal">عادي</string>
 </resources>

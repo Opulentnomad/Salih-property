@@ -4,7 +4,7 @@ package com.saudinomad.towercontrol.engine
  * A simple controller bot. Used by tests to check that stages are playable, by the
  * tutorial to suggest a "ghost" path, and by UI smoke tests. It is not meant to be good.
  */
-class AutoPilot(private val engine: GameEngine) {
+class AutoPilot(private val engine: GameEngine, private val cadenceTicks: Int = 20) {
     private val scratch = PathBuffer()
     private val verdict = PathVerdict()
     private var lastTick = -1000L
@@ -18,7 +18,7 @@ class AutoPilot(private val engine: GameEngine) {
 
     /** Call once per engine tick; plans three times a second. */
     fun update() {
-        if (engine.tick - lastTick < 20) return
+        if (engine.tick - lastTick < cadenceTicks) return
         lastTick = engine.tick
         avoidConflicts()
         // Most urgent first: emergencies and low fuel get the runway.
@@ -82,7 +82,7 @@ class AutoPilot(private val engine: GameEngine) {
     fun planLanding(a: Aircraft, assign: Boolean, out: PathBuffer = scratch): Boolean {
         val airport = engine.airport
         if (a.cls == AircraftClass.HELI) {
-            for (p in airport.helipads.indices) {
+            for (p in airport.helipads.indices.sortedBy { Geo.dist2(a.x, a.y, airport.helipads[it].x, airport.helipads[it].y) }) {
                 out.clear()
                 out.addRaw(a.x, a.y)
                 val pad = airport.helipads[p]

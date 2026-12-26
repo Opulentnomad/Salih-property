@@ -83,7 +83,7 @@ class PlannedTraffic(stage: StageDef, airport: AirportDef) : TrafficSource {
             }
             repeat(phase.count) {
                 out += makeItem(t, stage, airport, rng, names, phase.maxActive)
-                t += phase.interval * rng.range(0.8, 1.2)
+                t += phase.interval * Balance.SPAWN_INTERVAL_SCALE * rng.range(0.8, 1.2)
             }
         }
         items = out

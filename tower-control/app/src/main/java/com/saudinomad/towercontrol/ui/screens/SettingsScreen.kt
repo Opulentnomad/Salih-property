@@ -62,6 +62,20 @@ fun SettingsScreen(save: SaveData, store: SaveStore, onBack: () -> Unit, onAbout
             }
         }
         Panel(Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.settings_difficulty), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.settings_difficulty_desc), style = MaterialTheme.typography.bodyMedium, color = Tc.Muted)
+            Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                TcButton(
+                    stringResource(R.string.difficulty_relaxed), { set { it.copy(relaxed = true) } }, Modifier.weight(1f),
+                    kind = if (s.relaxed) ButtonKind.Primary else ButtonKind.Secondary,
+                )
+                TcButton(
+                    stringResource(R.string.difficulty_normal), { set { it.copy(relaxed = false) } }, Modifier.weight(1f),
+                    kind = if (!s.relaxed) ButtonKind.Primary else ButtonKind.Secondary,
+                )
+            }
+        }
+        Panel(Modifier.fillMaxWidth()) {
             ToggleRow(stringResource(R.string.settings_sound), null, s.sound) { v -> set { it.copy(sound = v) } }
             ToggleRow(stringResource(R.string.settings_music), null, s.music) { v -> set { it.copy(music = v) } }
             ToggleRow(stringResource(R.string.settings_haptics), null, s.haptics) { v -> set { it.copy(haptics = v) } }

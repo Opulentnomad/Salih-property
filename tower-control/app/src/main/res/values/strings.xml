@@ -229,4 +229,8 @@
     <string name="size_3">Medium</string>
     <string name="size_4">Large</string>
     <string name="size_5">Very large</string>
+    <string name="settings_difficulty">Difficulty</string>
+    <string name="settings_difficulty_desc">Relaxed: slower, lighter traffic and more fuel. Campaign only; stars count the same.</string>
+    <string name="difficulty_relaxed">Relaxed</string>
+    <string name="difficulty_normal">Normal</string>
 </resources>

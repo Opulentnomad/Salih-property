@@ -5,6 +5,16 @@ package com.saudinomad.towercontrol.engine
  * so the daily run is identical for every player on the same date, fully offline.
  */
 object Modes {
+    /** Gentler version of a campaign stage: same traffic and goals, more time to think. */
+    fun relaxed(s: StageDef) = StageDef(
+        id = s.id, airportId = s.airportId, number = s.number, seed = s.seed,
+        phases = s.phases.map { Phase(it.count, it.interval * Balance.RELAXED_INTERVAL, if (it.maxActive > 3) it.maxActive - 1 else it.maxActive) },
+        departureShare = s.departureShare, classWeights = s.classWeights, emergencyChance = s.emergencyChance,
+        wind = s.wind, windShifts = s.windShifts, fog = s.fog, night = s.night, closures = s.closures,
+        goal = s.goal, scoreTarget = s.scoreTarget, speedFactor = s.speedFactor * Balance.RELAXED_SPEED,
+        fuelFactor = s.fuelFactor * Balance.RELAXED_FUEL, tutorial = s.tutorial, hajj = s.hajj,
+    )
+
     /** Endless stage for an airport. [seed] varies per run; escalation lives in [EndlessTraffic]. */
     fun endlessStage(airportId: String, seed: Long): StageDef {
         val last = Campaign.stages(airportId).last()

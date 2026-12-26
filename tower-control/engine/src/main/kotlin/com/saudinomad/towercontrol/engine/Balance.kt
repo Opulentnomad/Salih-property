@@ -147,6 +147,22 @@ object Balance {
     const val COMBO_MAX_STEPS = 8
     const val EMERGENCY_FUEL_DRAIN = 1.6
     const val EMERGENCY_FUEL_CAP = 0.55
+    /**
+     * An emergency always leaves enough time to land: the flying time of a sensible route to a
+     * usable runway times this factor, plus fixed seconds for noticing it and drawing the path.
+     */
+    const val EMERGENCY_ROUTE_FACTOR = 1.35
+    const val EMERGENCY_REACTION = 24.0
+
+    // --- Overall difficulty (tuned from playtest feedback) ----------------------------
+    /** Applies to every aircraft's fuel. */
+    const val FUEL_SCALE = 1.2
+    /** Applies to the time between spawns in planned traffic. */
+    const val SPAWN_INTERVAL_SCALE = 1.15
+    /** "Relaxed" difficulty, campaign only: slower, thinner traffic with more fuel. */
+    const val RELAXED_SPEED = 0.85
+    const val RELAXED_FUEL = 1.3
+    const val RELAXED_INTERVAL = 1.25
     const val PRIORITY_BONUS_FIRST = 200
     const val PRIORITY_BONUS_LATE = 75
 

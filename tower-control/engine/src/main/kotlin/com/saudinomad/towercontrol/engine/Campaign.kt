@@ -157,7 +157,7 @@ object Campaign {
         st("jeddah", 2, listOf(Phase(4, 9.0, 4), Phase(6, 7.0, 5), Phase(0, 9.0, 0), Phase(2, 7.0, 4)), mapOf(J to 5, R to 2, H to 3, S to 1), Wind(160.0, 10.0),
             departures = 0.35, fuel = 1.1),
         st("jeddah", 3, listOf(Phase(4, 8.5, 4), Phase(7, 6.5, 6), Phase(0, 9.0, 0), Phase(3, 6.5, 5)), mapOf(J to 5, R to 2, L to 1, H to 3, S to 1), Wind(340.0, 11.0),
-            departures = 0.38, emergencies = 0.06, night = true),
+            departures = 0.38, seedShift = 7717, emergencies = 0.06, night = true),
         st("jeddah", 4, listOf(Phase(4, 8.0, 4), Phase(7, 6.0, 6), Phase(0, 9.0, 0), Phase(4, 6.0, 6)), mapOf(J to 5, R to 2, L to 1, H to 3, S to 2), Wind(320.0, 12.0),
             departures = 0.4, emergencies = 0.08),
         st("jeddah", 5, listOf(Phase(4, 7.5, 5), Phase(8, 5.5, 7), Phase(0, 8.0, 0), Phase(4, 5.5, 6)), mapOf(J to 5, R to 2, L to 1, H to 3, S to 2), Wind(150.0, 12.0),
@@ -217,7 +217,7 @@ object Campaign {
             departures = 0.35, emergencies = 0.14, closures = listOf(Closure(0, 80.0, 120.0)),
             shifts = listOf(WindShift(55.0, Wind(30.0, 13.0)), WindShift(125.0, Wind(330.0, 11.0)))),
         st("riyadh", 5, listOf(Phase(5, 7.0, 5), Phase(9, 5.2, 8), Phase(0, 8.0, 0), Phase(5, 5.0, 7)), mapOf(J to 4, R to 2, L to 1, H to 2, S to 2, C to 2), Wind(210.0, 13.0),
-            departures = 0.38, emergencies = 0.15, night = true, closures = listOf(Closure(1, 70.0, 115.0)),
+            departures = 0.38, seedShift = 7717, emergencies = 0.15, night = true, closures = listOf(Closure(1, 70.0, 115.0)),
             shifts = listOf(WindShift(60.0, Wind(150.0, 14.0)), WindShift(130.0, Wind(330.0, 12.0)))),
     )
 

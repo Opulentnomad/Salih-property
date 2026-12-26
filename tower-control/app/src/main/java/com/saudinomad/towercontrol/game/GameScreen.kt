@@ -172,7 +172,7 @@ fun GameScreen(
     val stage = remember(spec) {
         hooks.stageTransform(
             when (spec.mode) {
-                GameMode.CAMPAIGN -> Campaign.stage(spec.stageId!!)!!
+                GameMode.CAMPAIGN -> Campaign.stage(spec.stageId!!)!!.let { if (save.settings.relaxed) Modes.relaxed(it) else it }
                 GameMode.ENDLESS -> Modes.endlessStage(spec.airportId, spec.seed)
                 GameMode.DAILY -> Modes.dailyStage(spec.dateKey!!)
             },

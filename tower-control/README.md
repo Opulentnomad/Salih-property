@@ -4,7 +4,7 @@ An offline Android air-traffic-control game. Draw each aircraft's path with a fi
 it safely, and later guide departures out, at six Saudi airports. Portrait, one hand, night
 radar. **No internet permission, no ads, no purchases, no analytics, no accounts.**
 
-Status: **test build 1.1.0**, made for playtesting. Store publishing is deliberately deferred.
+Status: **test build 1.2.0**, made for playtesting. Store publishing is deliberately deferred.
 
 ## Contents
 
@@ -47,7 +47,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 1. Raise `versionCode` (and `versionName` if you like) in `app/build.gradle.kts`.
 2. Run `./gradlew assembleRelease`.
 3. Copy `app/build/outputs/apk/release/app-release.apk` to something like
-   `dist/TowerControl-1.1.1-test.apk` and send it (WhatsApp, Drive or any file link).
+   `dist/TowerControl-1.2.1-test.apk` and send it (WhatsApp, Drive or any file link).
 4. Testers follow `TESTING.md` (Arabic) to install it.
 
 ### What "debug-signed" means for testers
@@ -112,6 +112,18 @@ FieldRenderer (Canvas)                          Campaign / Modes (data) · Balan
 After changing numbers, run `./gradlew :engine:test`. `everyCampaignStageIsCompletableByTheBot`
 plays all 32 stages with a simple autopilot and prints a table (moves, strikes, score, time).
 All 30 regular stages must be completable by the bot; the two Hajj specials are reported only.
+
+## Changes in 1.2.0 (second playtest)
+
+- **Emergencies are always savable.** Before, fuel was cut to about half regardless of distance, and
+  most emergencies could not reach a runway at all. Now the remaining fuel is at least the flying
+  time to a usable runway × 1.35, plus 24 s to react (`Balance.EMERGENCY_*`).
+  `EmergencyFairnessTest` checks every class, on every stage, from eight places on the field.
+- **Easier stages:** 20 % more fuel and 15 % more time between aircraft everywhere (`FUEL_SCALE`,
+  `SPAWN_INTERVAL_SCALE`); new traffic order for Jeddah 3 and Riyadh 5, which were unfairly hard.
+- **Relaxed difficulty** in settings (campaign only): slower, lighter traffic and more fuel.
+- `BalanceSweepTest` plays each stage's real traffic 12 times at different bot paces, in both
+  difficulties.
 
 ## Changes in 1.1.0 (from the first playtest)
 

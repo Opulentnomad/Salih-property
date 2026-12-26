@@ -278,7 +278,7 @@ class GameEngine(val config: SessionConfig) {
         a.cls = item.cls
         a.role = item.role
         a.spec = Balance.spec(item.cls)
-        a.fuelMax = a.spec.fuel * stage.fuelFactor
+        a.fuelMax = a.spec.fuel * stage.fuelFactor * Balance.FUEL_SCALE
         a.fuel = a.fuelMax
         a.spawnTime = time
         a.speed = a.spec.speed * stage.speedFactor
@@ -295,8 +295,8 @@ class GameEngine(val config: SessionConfig) {
         val sy = tmpY
         val heading = tmpHeading
         if (!spawnIsSafe(sx, sy, heading, Balance.spec(item.cls))) return false
+        a.x = sx; a.y = sy; a.heading = heading // before initCommon: an emergency on entry needs it
         initCommon(a, item)
-        a.x = sx; a.y = sy; a.heading = heading
         a.px = sx; a.py = sy; a.ph = heading
         a.spawnX = sx; a.spawnY = sy
         a.state = AcState.AIRBORNE
@@ -455,11 +455,42 @@ class GameEngine(val config: SessionConfig) {
         return best
     }
 
+    /** Rough flying distance from [a] to touchdown at the best end it may use now (longest if unsure). */
+    private fun routeEstimate(a: Aircraft): Double {
+        if (a.cls == AircraftClass.HELI) {
+            var best = Double.MAX_VALUE
+            for (p in airport.helipads) best = min(best, Geo.dist(a.x, a.y, p.x, p.y))
+            return if (best == Double.MAX_VALUE) Balance.FIELD_H else best
+        }
+        var best = Double.MAX_VALUE
+        for (r in 0 until runwayCount) {
+            val rw = airport.runways[r]
+            if (closed[r] || (a.spec.needsLongRunway && !rw.long)) continue
+            for (e in 0..1) {
+                val h = rw.heading(e)
+                if (wind.tailwind(h) > Balance.TAILWIND_LIMIT) continue
+                val final = 140.0 + a.spec.turnRadius * 1.6 + 120.0
+                val fx = rw.thresholdX(e) - Geo.dirX(h) * final
+                val fy = rw.thresholdY(e) - Geo.dirY(h) * final
+                // Coming from the far side means going around the runway first.
+                val ahead = (a.x - fx) * Geo.dirX(h) + (a.y - fy) * Geo.dirY(h)
+                // Mountains can force a longer way in.
+                val mountains = if (airport.noFly.isEmpty()) 0.0 else 400.0
+                val detour = mountains + if (ahead > 0) 260.0 + a.spec.turnRadius * 2 else 0.0
+                best = min(best, Geo.dist(a.x, a.y, fx, fy) + final + detour)
+            }
+        }
+        return if (best == Double.MAX_VALUE) Balance.FIELD_H * 1.3 else best
+    }
+
     private fun declareEmergency(a: Aircraft) {
         if (a.emergency) return
         a.emergency = true
         a.emergencyMovementMark = movements
-        a.fuel = min(a.fuel, a.fuelMax * Balance.EMERGENCY_FUEL_CAP)
+        // Urgent, but never hopeless: guarantee time for the route from where it is right now.
+        val needed = routeEstimate(a) / a.speed * Balance.EMERGENCY_ROUTE_FACTOR + Balance.EMERGENCY_REACTION
+        a.fuel = max(min(a.fuel, a.fuelMax * Balance.EMERGENCY_FUEL_CAP), needed * Balance.EMERGENCY_FUEL_DRAIN)
+        a.fuelMax = max(a.fuelMax, a.fuel)
         events += GameEvent.Emergency(a.callsign)
     }
 
@@ -585,7 +616,7 @@ class GameEngine(val config: SessionConfig) {
         a.x += Geo.dirX(a.heading) * a.speed * dt
         a.y += Geo.dirY(a.heading) * a.speed * dt
         if (withDrift && wind.knots > 0) {
-            val drift = wind.knots * Balance.DRIFT_PER_KNOT * a.spec.driftFactor * dt
+            val drift = wind.knots * Balance.DRIFT_PER_KNOT * a.spec.driftFactor * stage.speedFactor * dt
             val toward = wind.fromDeg + 180.0
             a.x += Geo.dirX(toward) * drift
             a.y += Geo.dirY(toward) * drift
@@ -834,7 +865,7 @@ class GameEngine(val config: SessionConfig) {
             // Lift-off: continue along the drawn route.
             a.state = AcState.AIRBORNE
             a.speed = a.spec.speed * stage.speedFactor
-            a.fuelMax = a.spec.fuel * stage.fuelFactor
+            a.fuelMax = a.spec.fuel * stage.fuelFactor * Balance.FUEL_SCALE
             a.fuel = a.fuelMax
             a.fuelGrace = 0.0
             a.pathK = 0
@@ -1179,8 +1210,8 @@ class GameEngine(val config: SessionConfig) {
             check(spawnDeparture(a, item))
             return a
         }
-        initCommon(a, item)
         a.x = x; a.y = y; a.heading = heading
+        initCommon(a, item)
         a.px = x; a.py = y; a.ph = heading
         a.inside = true
         return a

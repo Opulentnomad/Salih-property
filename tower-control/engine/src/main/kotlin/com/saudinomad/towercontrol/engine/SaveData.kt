@@ -50,6 +50,8 @@ data class Settings(
     /** Added in 1.1.0; older files simply get the default. */
     val music: Boolean = true,
     val haptics: Boolean = true,
+    /** Relaxed campaign difficulty (1.2.0). */
+    val relaxed: Boolean = false,
     val reduceFlashing: Boolean = false,
 )
 
