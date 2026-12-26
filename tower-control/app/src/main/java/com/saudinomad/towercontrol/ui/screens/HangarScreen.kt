@@ -32,6 +32,7 @@ import com.saudinomad.towercontrol.engine.Progression.UpgradeLine
 import com.saudinomad.towercontrol.engine.SaveData
 import com.saudinomad.towercontrol.game.FieldRenderer
 import com.saudinomad.towercontrol.ui.components.ButtonKind
+import com.saudinomad.towercontrol.ui.components.CardGrid
 import com.saudinomad.towercontrol.ui.components.LockIcon
 import com.saudinomad.towercontrol.ui.components.Panel
 import com.saudinomad.towercontrol.ui.components.ScreenFrame
@@ -44,7 +45,7 @@ import kotlin.math.roundToInt
 @Composable
 fun HangarScreen(save: SaveData, store: SaveStore, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
-    ScreenFrame(stringResource(R.string.hangar_title), onBack) {
+    ScreenFrame(stringResource(R.string.hangar_title), onBack, wide = true) {
         Panel(Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.hangar_points, num(save.points)), style = MaterialTheme.typography.titleLarge, color = Tc.Gold)
             Text(stringResource(R.string.hangar_points_hint), color = Tc.Muted, style = MaterialTheme.typography.bodyMedium)
@@ -60,7 +61,7 @@ fun HangarScreen(save: SaveData, store: SaveStore, onBack: () -> Unit) {
         }
         Spacer(Modifier.height(4.dp))
         Text(stringResource(R.string.collection_title), style = MaterialTheme.typography.titleLarge)
-        for ((cls, gate) in Progression.CLASS_STAR_GATES) {
+        CardGrid(Progression.CLASS_STAR_GATES.toList()) { (cls, gate) ->
             val (name, desc) = when (cls) {
                 AircraftClass.JET -> R.string.class_jet to R.string.class_jet_desc
                 AircraftClass.LIGHT -> R.string.class_light to R.string.class_light_desc

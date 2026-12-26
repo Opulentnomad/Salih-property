@@ -8,108 +8,152 @@ import kotlin.math.pow
 import kotlin.math.sin
 
 /**
- * Original score, composed and rendered entirely in code (no audio files). A 48-second loop
- * in maqam Hijaz on D: a warm pad and sparse oud-like plucks ([base]), plus a separate
- * frame-drum and pulse layer ([tension]) that the game fades in as traffic builds.
- * Both layers have the same length and wrap around, so they loop without a gap.
+ * Renders a [MusicTheme] to PCM entirely in code (no audio files). Each theme becomes two layers
+ * of equal length that loop without a gap: [base] (pad, bass and lead) plays all the time and
+ * [tension] (frame drum and pulse) is faded in by the game as traffic builds.
  */
 object MusicSynth {
     const val RATE = 22050
-    private const val BEAT = 0.75
     private const val BARS = 16
-    private const val BEATS_PER_BAR = 4
-    val FRAMES = (BARS * BEATS_PER_BAR * BEAT * RATE).toInt()
 
-    /** Chord per bar as MIDI notes, using only Hijaz tones (D Eb F# G A Bb C). */
-    private val CHORDS = arrayOf(
-        intArrayOf(38, 45, 50, 54), intArrayOf(38, 45, 50, 57), intArrayOf(39, 46, 51, 55), intArrayOf(38, 45, 50, 54),
-        intArrayOf(43, 50, 55, 58), intArrayOf(43, 50, 55, 62), intArrayOf(39, 46, 51, 58), intArrayOf(38, 45, 50, 57),
-    )
-
-    /** Melody as (beat, MIDI note, loudness): two phrases that answer each other, with rests. */
-    private val MELODY = arrayOf(
-        doubleArrayOf(0.0, 62.0, 0.9), doubleArrayOf(1.5, 63.0, 0.6), doubleArrayOf(2.0, 66.0, 0.8), doubleArrayOf(3.0, 67.0, 0.7),
-        doubleArrayOf(4.0, 69.0, 0.9), doubleArrayOf(6.0, 67.0, 0.6), doubleArrayOf(6.5, 66.0, 0.6), doubleArrayOf(8.0, 63.0, 0.8),
-        doubleArrayOf(9.5, 66.0, 0.5), doubleArrayOf(10.0, 63.0, 0.6), doubleArrayOf(12.0, 62.0, 0.9),
-        doubleArrayOf(18.0, 67.0, 0.8), doubleArrayOf(19.0, 69.0, 0.6), doubleArrayOf(20.0, 70.0, 0.9), doubleArrayOf(21.5, 69.0, 0.6),
-        doubleArrayOf(22.0, 67.0, 0.7), doubleArrayOf(24.0, 66.0, 0.8), doubleArrayOf(25.5, 63.0, 0.6), doubleArrayOf(28.0, 62.0, 0.9),
-        doubleArrayOf(34.0, 69.0, 0.7), doubleArrayOf(35.0, 70.0, 0.6), doubleArrayOf(36.0, 72.0, 0.8), doubleArrayOf(37.5, 70.0, 0.6),
-        doubleArrayOf(38.0, 69.0, 0.7), doubleArrayOf(40.0, 67.0, 0.8), doubleArrayOf(42.0, 66.0, 0.6), doubleArrayOf(44.0, 69.0, 0.8),
-        doubleArrayOf(50.0, 67.0, 0.7), doubleArrayOf(51.0, 66.0, 0.6), doubleArrayOf(52.0, 67.0, 0.8), doubleArrayOf(54.0, 66.0, 0.6),
-        doubleArrayOf(55.0, 63.0, 0.6), doubleArrayOf(56.0, 66.0, 0.7), doubleArrayOf(58.0, 63.0, 0.7), doubleArrayOf(60.0, 62.0, 0.9),
-    )
+    fun frames(t: MusicTheme): Int = (BARS * t.beatsPerBar * 60.0 / t.bpm * RATE).toInt()
 
     private fun hz(midi: Double) = 440.0 * 2.0.pow((midi - 69.0) / 12.0)
 
-    fun base(): ShortArray {
-        val mix = FloatArray(FRAMES)
-        val barFrames = FRAMES / BARS
-        for (bar in 0 until BARS) {
-            for ((v, note) in CHORDS[bar % CHORDS.size].withIndex()) pad(mix, bar * barFrames, barFrames, hz(note.toDouble()), if (v == 0) 0.13f else 0.07f)
+    private fun note(t: MusicTheme, degree: Int): Double =
+        t.tonic + t.scale[Math.floorMod(degree, 7)] + 12.0 * Math.floorDiv(degree, 7)
+
+    fun base(t: MusicTheme): ShortArray {
+        val mix = FloatArray(frames(t))
+        val beat = 60.0 / t.bpm * RATE
+        val bar = mix.size / BARS
+        for (b in 0 until BARS) {
+            val d = t.bass[b % t.bass.size]
+            // Open fifths leave room for the quarter tones of the melody.
+            pad(mix, b * bar, bar, hz(note(t, d) - 24), 0.13f)
+            pad(mix, b * bar, bar, hz(note(t, d) - 12), 0.07f)
+            pad(mix, b * bar, bar, hz(note(t, d + 4) - 12), 0.06f)
         }
-        for ((i, n) in MELODY.withIndex()) pluck(mix, (n[0] * BEAT * RATE).toInt(), hz(n[1]), (0.30 * n[2]).toFloat(), 7919 + i)
+        val phraseBeats = 4 * t.beatsPerBar
+        t.phrases.forEachIndexed { p, phrase ->
+            val notes = phrase.split(' ').map { it.split(':') }.map { it[0].toDouble() to it[1].toInt() }
+            notes.forEachIndexed { i, (at, degree) ->
+                val start = ((p * phraseBeats + at) * beat).toInt()
+                val next = if (i + 1 < notes.size) notes[i + 1].first else phraseBeats.toDouble()
+                val len = ((next - at).coerceAtMost(3.0) * beat).toInt()
+                val f = hz(note(t, degree))
+                // Phrase starts and long notes are leaned on; passing notes stay light.
+                val accent = if (i == 0 || next - at >= 1.5) 1f else 0.7f
+                val echo = (beat * 0.75).toInt()
+                when (t.lead) {
+                    Lead.OUD -> pluck(mix, start, f, 0.29f * accent, 2.6, 0.5f, i * 31 + p, echo, t.echo)
+                    Lead.QANUN -> pluck(mix, start, f, 0.24f * accent, 1.8, 0.15f, i * 31 + p, echo, t.echo)
+                    Lead.LYRE -> pluck(mix, start, f, 0.26f * accent, 1.1, 0.3f, i * 31 + p, echo, t.echo)
+                    Lead.FLUTE -> flute(mix, start, len + RATE / 8, f, 0.15f * accent, echo, t.echo)
+                    Lead.SYNTH -> synth(mix, start, len, f, 0.11f * accent, echo, t.echo)
+                }
+            }
+        }
         return finish(mix, 0.62f)
     }
 
-    fun tension(): ShortArray {
-        val mix = FloatArray(FRAMES)
-        val eighth = (BEAT / 2 * RATE).toInt()
-        // Maqsum rhythm: dum tak . tak dum . tak .
-        val pattern = "DT.TD.T."
-        for (i in 0 until BARS * BEATS_PER_BAR * 2) {
-            when (pattern[i % pattern.length]) {
-                'D' -> dum(mix, i * eighth, 0.55f)
-                'T' -> tak(mix, i * eighth, 0.16f, i)
+    fun tension(t: MusicTheme): ShortArray {
+        val mix = FloatArray(frames(t))
+        val steps = t.beatsPerBar * 2
+        val step = mix.size.toDouble() / (BARS * steps)
+        for (i in 0 until BARS * steps) {
+            val at = (i * step).toInt()
+            when (t.rhythm[i % steps]) {
+                'D' -> dum(mix, at, 0.55f)
+                'T' -> tak(mix, at, 0.16f, i)
             }
-            pulse(mix, i * eighth, eighth, hz(if ((i / 8) % 8 == 2 || (i / 8) % 8 == 6) 39.0 else 38.0), 0.12f)
+            pulse(mix, at, step.toInt(), hz(note(t, t.bass[(i / steps) % t.bass.size]) - 24), 0.12f)
         }
         return finish(mix, 0.55f)
     }
 
-    /** Slow swelling, slightly detuned chord tone; overlaps into the next bar and wraps at the loop point. */
+    /** Slow swelling, slightly detuned tone; overlaps into the next bar and wraps at the loop point. */
     private fun pad(mix: FloatArray, start: Int, bar: Int, f: Double, amp: Float) {
-        val fade = RATE
+        val fade = min(RATE, bar / 2)
         val total = bar + fade
-        // Whole cycles are not needed: the envelope is zero at both ends.
         val w1 = 2 * PI * f * 0.9985 / RATE
         val w2 = 2 * PI * f * 1.0015 / RATE
         for (i in 0 until total) {
             val env = min(1f, min(i, total - i) / fade.toFloat())
-            val s = sin(w1 * i) + sin(w2 * i) + 0.35 * sin(2 * w1 * i) + 0.12 * sin(3 * w2 * i)
-            mix[(start + i) % FRAMES] += (s * 0.5).toFloat() * amp * env * env * (3 - 2 * env)
+            val s = sin(w1 * i) + sin(w2 * i) + 0.35 * sin(2 * w1 * i)
+            mix[(start + i) % mix.size] += (s * 0.5).toFloat() * amp * env * env * (3 - 2 * env)
         }
     }
 
-    /** Karplus-Strong plucked string: warm, short and oud-like. */
-    private fun pluck(mix: FloatArray, start: Int, f: Double, amp: Float, seed: Int) {
-        val n = (RATE / f).toInt()
+    /** Karplus-Strong string. [soft] rounds the attack: high for oud, low for a bright qanun. */
+    private fun pluck(mix: FloatArray, start: Int, f: Double, amp: Float, seconds: Double, soft: Float, seed: Int, echo: Int, echoAmp: Float) {
+        // A fractional read keeps quarter tones in tune despite the whole-sample loop.
+        val n = (RATE / f - 0.5).toInt()
+        val speed = (n + 0.5) * f / RATE
         val buf = FloatArray(n)
-        var r = seed
+        var r = seed * 7919 + 12345
         var prev = 0f
         for (i in 0 until n) {
             r = r * 1103515245 + 12345
-            prev = 0.5f * prev + 0.5f * (((r ushr 16) and 0x7fff) / 16384f - 1f) // soft plectrum
+            prev = soft * prev + (1 - soft) * (((r ushr 16) and 0x7fff) / 16384f - 1f)
             buf[i] = prev
         }
-        val len = (2.6 * RATE).toInt()
+        val len = (seconds * RATE).toInt()
+        val raw = FloatArray((len * speed).toInt() + 4)
         var k = 0
-        for (i in 0 until len) {
+        for (i in raw.indices) {
             val next = if (k + 1 == n) 0 else k + 1
-            val out = buf[k]
+            raw[i] = buf[k]
             buf[k] = (buf[k] + buf[next]) * 0.4975f
             k = next
-            val env = min(1f, (len - i) / 4000f)
-            mix[(start + i) % FRAMES] += out * amp * env
-            mix[(start + i + ECHO) % FRAMES] += out * amp * env * 0.28f
+        }
+        for (i in 0 until len) {
+            val pos = i * speed
+            val a = pos.toInt()
+            val v = (raw[a] + (raw[a + 1] - raw[a]) * (pos - a).toFloat()) * amp * min(1f, (len - i) / 4000f)
+            add(mix, start + i, v, echo, echoAmp)
         }
     }
 
-    private val ECHO = (BEAT * 0.75 * RATE).toInt()
+    /** Reed-flute voice: soft attack, late vibrato and a little breath. */
+    private fun flute(mix: FloatArray, start: Int, len: Int, f: Double, amp: Float, echo: Int, echoAmp: Float) {
+        var phase = 0.0
+        var r = start + 99
+        var breath = 0f
+        val attack = RATE * 0.09f
+        val release = RATE * 0.14f
+        for (i in 0 until len) {
+            val t = i.toDouble() / RATE
+            val vibrato = 0.006 * sin(2 * PI * 5.1 * t) * min(1.0, t * 1.6)
+            phase += 2 * PI * f * (1 + vibrato) / RATE
+            r = r * 1103515245 + 12345
+            breath = 0.75f * breath + 0.25f * (((r ushr 16) and 0x7fff) / 16384f - 1f)
+            val env = min(1f, min(i / attack, (len - i) / release))
+            val s = sin(phase) + 0.32 * sin(2 * phase) + 0.16 * sin(3 * phase)
+            add(mix, start + i, ((s + breath * 0.16).toFloat()) * amp * env, echo, echoAmp)
+        }
+    }
+
+    private fun synth(mix: FloatArray, start: Int, len: Int, f: Double, amp: Float, echo: Int, echoAmp: Float) {
+        for (i in 0 until len) {
+            val x = 2 * PI * f * i / RATE
+            val tone = exp(-i / (RATE * 0.35))
+            val env = min(1f, min(i / 120f, (len - i) / 900f)) * (0.45 + 0.55 * exp(-i / (RATE * 0.5)))
+            var s = sin(x) + 0.6 * sin(x * 1.004)
+            for (h in 2..6) s += sin(x * h) / h * tone
+            add(mix, start + i, (s * env).toFloat() * amp, echo, echoAmp)
+        }
+    }
+
+    private fun add(mix: FloatArray, at: Int, v: Float, echo: Int, echoAmp: Float) {
+        mix[at % mix.size] += v
+        mix[(at + echo) % mix.size] += v * echoAmp
+    }
 
     private fun dum(mix: FloatArray, start: Int, amp: Float) {
         for (i in 0 until RATE / 3) {
             val t = i.toDouble() / RATE
-            mix[(start + i) % FRAMES] += (sin(2 * PI * (72 * t + 2.2 * (1 - exp(-t * 28)))) * exp(-t * 13) * min(1.0, i / 60.0)).toFloat() * amp
+            mix[(start + i) % mix.size] += (sin(2 * PI * (72 * t + 2.2 * (1 - exp(-t * 28)))) * exp(-t * 13) * min(1.0, i / 60.0)).toFloat() * amp
         }
     }
 
@@ -121,14 +165,14 @@ object MusicSynth {
             val white = ((r ushr 16) and 0x7fff) / 16384f - 1f
             val high = white - last
             last = white
-            mix[(start + i) % FRAMES] += high * amp * exp(-i / 420.0).toFloat()
+            mix[(start + i) % mix.size] += high * amp * exp(-i / 420.0).toFloat()
         }
     }
 
     private fun pulse(mix: FloatArray, start: Int, len: Int, f: Double, amp: Float) {
         for (i in 0 until len) {
             val env = min(1.0, i / 200.0) * exp(-i / (len * 0.35)) * min(1.0, (len - i) / 200.0)
-            mix[(start + i) % FRAMES] += ((sin(2 * PI * f * i / RATE) + 0.4 * sin(4 * PI * f * i / RATE)) * env).toFloat() * amp
+            mix[(start + i) % mix.size] += ((sin(2 * PI * f * i / RATE) + 0.4 * sin(4 * PI * f * i / RATE)) * env).toFloat() * amp
         }
     }
 

@@ -121,6 +121,38 @@ class ScreenshotTest {
         shot("hangar_ar")
     }
 
+    /** Unfolded inner screen, folded cover screen and landscape tablet. */
+    @Test
+    fun fieldOnFoldables() {
+        field("jeddah_4", 75.0, w = 1768, h = 1930, tag = "_unfolded")
+        field("taif_3", 75.0, w = 904, h = 2100, tag = "_cover")
+        field("riyadh_3", 75.0, w = 2200, h = 1500, tag = "_landscape")
+    }
+
+    @Test
+    @Config(qualifiers = "w673dp-h841dp-xhdpi")
+    fun menusUnfolded() {
+        val save = SaveData(stages = (1..5).associate { "madinah_$it" to com.saudinomad.towercontrol.engine.StageRecord(stars = 3, done = true) })
+        rule.setContent {
+            com.saudinomad.towercontrol.ui.ProvideLanguage("ar") {
+                com.saudinomad.towercontrol.ui.theme.TowerTheme { com.saudinomad.towercontrol.ui.screens.AirportsScreen(save, {}) {} }
+            }
+        }
+        shot("airports_unfolded")
+    }
+
+    @Test
+    @Config(qualifiers = "w344dp-h882dp-xhdpi")
+    fun hudOnCoverScreen() {
+        val ui = com.saudinomad.towercontrol.game.GameUiState().apply { score = 14825; combo = 9; strikes = 2; movements = 12; wind = com.saudinomad.towercontrol.engine.Wind(340.0, 12.0) }
+        rule.setContent {
+            com.saudinomad.towercontrol.ui.ProvideLanguage("ar") {
+                com.saudinomad.towercontrol.ui.theme.TowerTheme { com.saudinomad.towercontrol.game.Hud(ui, 14) {} }
+            }
+        }
+        shot("hud_cover")
+    }
+
     @Test
     fun settingsArabic() {
         rule.setContent {
@@ -139,9 +171,11 @@ class ScreenshotTest {
     }
 
     /** Steps the engine with the bot, then draws one frame with the real renderer. */
-    private fun field(stageId: String, seconds: Double, drawFrom: Int = -1) {
+    private fun field(stageId: String, seconds: Double, w: Int = 1080, h: Int = 2130, tag: String = "") {
         val stage = Campaign.stage(stageId)!!
         val e = GameEngine(SessionConfig(GameMode.CAMPAIGN, Campaign.airport(stage.airportId), stage))
+        val t = FieldTransform().apply { update(w.toFloat(), h.toFloat()) }
+        t.applyTo(e)
         val bot = AutoPilot(e)
         repeat((seconds * 60).toInt()) {
             e.step()
@@ -155,8 +189,6 @@ class ScreenshotTest {
         }
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         val density = Density(2.625f)
-        val w = 1080
-        val h = 2000
         val renderer = FieldRenderer(TextMeasurer(createFontFamilyResolver(ctx), density, LayoutDirection.Ltr), density)
         // Show a path being drawn: route the first airborne aircraft toward the runway.
         val a = e.aircraft.firstOrNull { it.active && it.airborne }
@@ -165,13 +197,12 @@ class ScreenshotTest {
             val rw = e.airport.runways[0]
             for (k in 1..30) e.extendDraw(a.x + (rw.ax - a.x) * k / 30.0, a.y + (rw.ay + 60 - a.y) * k / 30.0)
         }
-        val t = FieldTransform().apply { update(w.toFloat(), h.toFloat(), 30f) }
         val img = ImageBitmap(w, h)
         CanvasDrawScope().draw(density, LayoutDirection.Ltr, Canvas(img), Size(w.toFloat(), h.toFloat())) {
             renderer.popup(250, 520.0, 1080.0, e.time.toFloat() - 0.5f)
             renderer.draw(this, e, t, 0f, e.time.toFloat(), RenderOptions())
         }
         val dir = File(System.getProperty("screenshotDir") ?: "build/screenshots").apply { mkdirs() }
-        File(dir, "field_$stageId.png").outputStream().use { img.asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
+        File(dir, "field_$stageId$tag.png").outputStream().use { img.asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }

@@ -278,7 +278,7 @@ class GameEngine(val config: SessionConfig) {
         a.cls = item.cls
         a.role = item.role
         a.spec = Balance.spec(item.cls)
-        a.fuelMax = a.spec.fuel * stage.fuelFactor * Balance.FUEL_SCALE
+        a.fuelMax = a.spec.fuel * stage.fuelFactor * Balance.FUEL_SCALE * sizeFactor
         a.fuel = a.fuelMax
         a.spawnTime = time
         a.speed = a.spec.speed * stage.speedFactor
@@ -307,34 +307,101 @@ class GameEngine(val config: SessionConfig) {
 
     private var tmpHeading = 0.0
 
+    // --- Field bounds -------------------------------------------------------------------
+    /** Playable area. The airport layout is fixed; the sky around it grows to fill the screen. */
+    var minX = 0.0
+        private set
+    var minY = 0.0
+        private set
+    var maxX = Balance.FIELD_W
+        private set
+    var maxY = Balance.FIELD_H
+        private set
+    /** Longer flights on a bigger field get proportionally more fuel, so every screen is as fair. */
+    private var sizeFactor = 1.0
+    /** Exit points, moved out to the current field edge. */
+    var exits: List<ExitFix> = airport.exits
+        private set
+
+    /**
+     * Sets the playable area (never smaller than the base field). Safe during play, e.g. when a
+     * foldable is opened: traffic, routes and fuel are adapted. Returns true if anything changed.
+     */
+    fun setBounds(left: Double, top: Double, right: Double, bottom: Double): Boolean {
+        val l = min(0.0, left)
+        val t = min(0.0, top)
+        val r = max(Balance.FIELD_W, right)
+        val b = max(Balance.FIELD_H, bottom)
+        if (Geo.dist2(l, t, minX, minY) < 0.01 && Geo.dist2(r, b, maxX, maxY) < 0.01) return false
+        minX = l; minY = t; maxX = r; maxY = b
+        val factor = ((r - l) + (b - t)) / (Balance.FIELD_W + Balance.FIELD_H)
+        val change = factor / sizeFactor
+        sizeFactor = factor
+        exits = airport.exits.map { ex ->
+            ExitFix(
+                ex.label,
+                if (ex.x < 100) l + ex.x else if (ex.x > Balance.FIELD_W - 100) r - (Balance.FIELD_W - ex.x) else ex.x,
+                if (ex.y < 100) t + ex.y else if (ex.y > Balance.FIELD_H - 100) b - (Balance.FIELD_H - ex.y) else ex.y,
+            )
+        }
+        cancelDraw()
+        incomingItem = null
+        for (a in aircraft) {
+            if (!a.active) continue
+            if (a.state == AcState.AIRBORNE) {
+                a.fuel *= change
+                a.fuelMax *= change
+                if (a.inside) {
+                    a.x = Geo.clamp(a.x, l + 30, r - 30)
+                    a.y = Geo.clamp(a.y, t + 30, b - 30)
+                    a.px = a.x
+                    a.py = a.y
+                }
+            }
+            if (a.path.count > 0) refitPath(a)
+        }
+        return true
+    }
+
+    /** Pulls a route back inside the field and leads departures on to their moved exit. */
+    private fun refitPath(a: Aircraft) {
+        drawPath.clear()
+        for (i in 0 until a.path.count) {
+            drawPath.addRaw(Geo.clamp(a.path.xs[i], minX + 8, maxX - 8), Geo.clamp(a.path.ys[i], minY + 8, maxY - 8))
+        }
+        if (a.pathKind == PathKind.DEPART && a.exitIndex >= 0) drawPath.addDrawn(exits[a.exitIndex].x, exits[a.exitIndex].y)
+        a.path.copyFrom(drawPath)
+        drawPath.clear()
+    }
+
     /** Writes the entry position and heading for edge parameter [u] into tmpX/tmpY/tmpHeading. */
     private fun entryPoint(u: Double) {
-        val w = Balance.FIELD_W
-        val h = Balance.FIELD_H
+        val w = maxX - minX
+        val h = maxY - minY
         if (visibility < Double.MAX_VALUE) {
             // In fog, traffic pops up at the edge of radar visibility: later and closer.
             val ang = u * 360.0
             val r = visibility * 0.92
-            tmpX = Geo.clamp(airport.centerX + Geo.dirX(ang) * r, 40.0, w - 40.0)
-            tmpY = Geo.clamp(airport.centerY + Geo.dirY(ang) * r, 40.0, h - 40.0)
+            tmpX = Geo.clamp(airport.centerX + Geo.dirX(ang) * r, minX + 40.0, maxX - 40.0)
+            tmpY = Geo.clamp(airport.centerY + Geo.dirY(ang) * r, minY + 40.0, maxY - 40.0)
         } else {
             val m = 110.0
             val top = w - 2 * m
             val side = h - 2 * m
             var s = u * (2 * top + 2 * side)
             if (s < top) {
-                tmpX = m + s; tmpY = -Balance.SPAWN_OUTSIDE
+                tmpX = minX + m + s; tmpY = minY - Balance.SPAWN_OUTSIDE
             } else {
                 s -= top
                 if (s < side) {
-                    tmpX = w + Balance.SPAWN_OUTSIDE; tmpY = m + s
+                    tmpX = maxX + Balance.SPAWN_OUTSIDE; tmpY = minY + m + s
                 } else {
                     s -= side
                     if (s < top) {
-                        tmpX = w - m - s; tmpY = h + Balance.SPAWN_OUTSIDE
+                        tmpX = maxX - m - s; tmpY = maxY + Balance.SPAWN_OUTSIDE
                     } else {
                         s -= top
-                        tmpX = -Balance.SPAWN_OUTSIDE; tmpY = h - m - s
+                        tmpX = minX - Balance.SPAWN_OUTSIDE; tmpY = maxY - m - s
                     }
                 }
             }
@@ -575,7 +642,7 @@ class GameEngine(val config: SessionConfig) {
             desired = pursuitHeading(a)
         } else if (a.inside) {
             val m = Balance.EDGE_MARGIN
-            if (a.x < m || a.x > Balance.FIELD_W - m || a.y < m || a.y > Balance.FIELD_H - m) {
+            if (a.x < minX + m || a.x > maxX - m || a.y < minY + m || a.y > maxY - m) {
                 val toCenter = Geo.headingOf(airport.centerX - a.x, airport.centerY - a.y)
                 if (Geo.absAngleDiff(a.heading, toCenter) > 50) {
                     desired = toCenter
@@ -592,7 +659,7 @@ class GameEngine(val config: SessionConfig) {
 
         if (!a.inside) {
             val r = a.spec.radius
-            if (a.x >= r && a.x <= Balance.FIELD_W - r && a.y >= r && a.y <= Balance.FIELD_H - r) a.inside = true
+            if (a.x >= minX + r && a.x <= maxX - r && a.y >= minY + r && a.y <= maxY - r) a.inside = true
         }
 
         // Path end / landing.
@@ -607,7 +674,7 @@ class GameEngine(val config: SessionConfig) {
             }
         }
         if (a.state == AcState.AIRBORNE && a.role == Role.DEPARTURE && a.exitIndex >= 0) {
-            val ex = airport.exits[a.exitIndex]
+            val ex = exits[a.exitIndex]
             if (Geo.dist2(a.x, a.y, ex.x, ex.y) < Balance.EXIT_CAPTURE * Balance.EXIT_CAPTURE) completeDeparture(a)
         }
     }
@@ -865,7 +932,7 @@ class GameEngine(val config: SessionConfig) {
             // Lift-off: continue along the drawn route.
             a.state = AcState.AIRBORNE
             a.speed = a.spec.speed * stage.speedFactor
-            a.fuelMax = a.spec.fuel * stage.fuelFactor * Balance.FUEL_SCALE
+            a.fuelMax = a.spec.fuel * stage.fuelFactor * Balance.FUEL_SCALE * sizeFactor
             a.fuel = a.fuelMax
             a.fuelGrace = 0.0
             a.pathK = 0
@@ -1119,8 +1186,8 @@ class GameEngine(val config: SessionConfig) {
 
     fun extendDraw(x: Double, y: Double) {
         if (drawingSlot < 0) return
-        val cx = Geo.clamp(x, 8.0, Balance.FIELD_W - 8.0)
-        val cy = Geo.clamp(y, 8.0, Balance.FIELD_H - 8.0)
+        val cx = Geo.clamp(x, minX + 8.0, maxX - 8.0)
+        val cy = Geo.clamp(y, minY + 8.0, maxY - 8.0)
         val before = drawPath.count
         drawPath.addDrawn(cx, cy)
         if (drawPath.count != before) validator.evaluate(aircraft[drawingSlot], drawPath, verdict)

@@ -43,18 +43,40 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
-/** World <-> screen mapping (uniform scale, field centred in the canvas). */
+/**
+ * World <-> screen mapping. The base field is fitted into the canvas at a uniform scale and the
+ * sky is then extended (minX..maxX, minY..maxY) so the radar fills the whole canvas: taller on
+ * phones, wider on unfolded foldables and tablets.
+ */
 class FieldTransform {
     var scale = 1f
     var ox = 0f
     var oy = 0f
+    var ready = false
+        private set
+    var minX = 0.0
+        private set
+    var minY = 0.0
+        private set
+    var maxX = Balance.FIELD_W
+        private set
+    var maxY = Balance.FIELD_H
+        private set
 
-    fun update(width: Float, height: Float, sidePad: Float) {
-        val availW = width - 2 * sidePad
-        scale = min(availW / Balance.FIELD_W.toFloat(), height / Balance.FIELD_H.toFloat())
+    fun update(width: Float, height: Float) {
+        if (width <= 0f || height <= 0f) return
+        scale = min(width / Balance.FIELD_W.toFloat(), height / Balance.FIELD_H.toFloat())
         ox = (width - Balance.FIELD_W.toFloat() * scale) / 2f
         oy = (height - Balance.FIELD_H.toFloat() * scale) / 2f
+        minX = wx(0f)
+        minY = wy(0f)
+        maxX = wx(width)
+        maxY = wy(height)
+        ready = true
     }
+
+    /** Applies this screen's bounds to the engine; true if the playable area changed. */
+    fun applyTo(e: GameEngine): Boolean = ready && e.setBounds(minX, minY, maxX, maxY)
 
     fun sx(x: Double) = ox + x.toFloat() * scale
     fun sy(y: Double) = oy + y.toFloat() * scale
@@ -132,15 +154,9 @@ class FieldRenderer(private val measurer: TextMeasurer, private val density: Den
         val night = e.stage.night
 
         drawRect(if (night) Tc.NavyDeep else Tc.Navy)
-        val fieldTopLeft = Offset(t.ox, t.oy)
-        val fieldSize = Size(Balance.FIELD_W.toFloat() * t.scale, Balance.FIELD_H.toFloat() * t.scale)
         drawBackdrop(e, t)
         drawRadar(e, t, clock)
-        drawRoundRect(
-            Tc.Line.copy(alpha = 0.6f), fieldTopLeft, fieldSize, CornerRadius(px(10f)),
-            style = Stroke(px(1f)),
-        )
-        clipRect(t.ox - px(30f), t.oy - px(30f), t.ox + fieldSize.width + px(30f), t.oy + fieldSize.height + px(30f)) {
+        clipRect {
             drawNoFly(e, t)
             for (r in e.airport.runways.indices) drawRunway(e, r, t, night)
             drawHelipads(e, t)
@@ -172,27 +188,32 @@ class FieldRenderer(private val measurer: TextMeasurer, private val density: Den
         }
         val w = Balance.FIELD_W.toFloat()
         val h = Balance.FIELD_H.toFloat()
+        // Scenery coordinates span the base field; stretch them over the extended sky.
+        val kx = size.width / w
+        val ky = size.height / h
+        val ox = 0f
+        val oy = 0f
         when (kind) {
             Backdrop.MADINAH -> {
                 // Warm city lights to the east and a few palm groves.
                 for (i in 0 until 40) {
                     val x = 640f + cache.pts[i] * 340f
                     val y = 120f + cache.pts[i + 40] * 520f
-                    drawCircle(Tc.Gold.copy(alpha = 0.10f + 0.12f * cache.pts[i + 80]), px(1.6f), Offset(t.ox + x * t.scale, t.oy + y * t.scale))
+                    drawCircle(Tc.Gold.copy(alpha = 0.10f + 0.12f * cache.pts[i + 80]), px(1.6f), Offset(ox + x * kx, oy + y * ky))
                 }
                 for (g in 0 until 3) {
                     val gx = (if (g == 1) 150f else 120f + g * 20f) + cache.pts[g] * 60f
                     val gy = (if (g == 0) 1500f else if (g == 1) 1580f else 1420f) + cache.pts[g + 3] * 40f
-                    for (k in 0 until 4) drawPalm(t.ox + (gx + k * 34f) * t.scale, t.oy + (gy + (k % 2) * 26f) * t.scale, 22f * t.scale)
+                    for (k in 0 until 4) drawPalm(ox + (gx + k * 34f) * kx, oy + (gy + (k % 2) * 26f) * ky, 22f * t.scale)
                 }
                 // Faint dune lines.
                 for (k in 0 until 3) {
                     work.reset()
                     val by = h * (0.12f + k * 0.04f)
-                    work.moveTo(t.ox, t.oy + by * t.scale)
+                    work.moveTo(ox, oy + by * ky)
                     var x = 0f
                     while (x <= w) {
-                        work.lineTo(t.ox + x * t.scale, t.oy + (by + 18f * sin(x / 90f + k)) * t.scale)
+                        work.lineTo(ox + x * kx, oy + (by + 18f * sin(x / 90f + k)) * ky)
                         x += 40f
                     }
                     drawPath(work, Tc.Gold.copy(alpha = 0.05f), style = Stroke(px(1.2f)))
@@ -203,17 +224,17 @@ class FieldRenderer(private val measurer: TextMeasurer, private val density: Den
                 for (side in 0..1) {
                     work.reset()
                     val x0 = if (side == 0) 0f else w
-                    work.moveTo(t.ox + x0 * t.scale, t.oy)
+                    work.moveTo(ox + x0 * kx, oy)
                     var y = 0f
                     var k = side * 7
                     while (y <= h) {
                         val depth = 60f + cache.pts[k % 120] * 120f
                         val x = if (side == 0) depth else w - depth
-                        work.lineTo(t.ox + x * t.scale, t.oy + y * t.scale)
+                        work.lineTo(ox + x * kx, oy + y * ky)
                         y += 70f
                         k++
                     }
-                    work.lineTo(t.ox + x0 * t.scale, t.oy + h * t.scale)
+                    work.lineTo(ox + x0 * kx, oy + h * ky)
                     work.close()
                     drawPath(work, Color(0xFF3A2E26).copy(alpha = 0.45f))
                     drawPath(work, Color(0xFF8A6A4E).copy(alpha = 0.25f), style = Stroke(px(1f)))
@@ -224,10 +245,10 @@ class FieldRenderer(private val measurer: TextMeasurer, private val density: Den
                 for (k in 0 until 9) {
                     work.reset()
                     val by = 120f + k * 190f
-                    work.moveTo(t.ox, t.oy + by * t.scale)
+                    work.moveTo(ox, oy + by * ky)
                     var x = 0f
                     while (x <= w) {
-                        work.lineTo(t.ox + x * t.scale, t.oy + (by + 22f * sin(x / 120f + k * 1.7f)) * t.scale)
+                        work.lineTo(ox + x * kx, oy + (by + 22f * sin(x / 120f + k * 1.7f)) * ky)
                         x += 40f
                     }
                     drawPath(work, Tc.Green.copy(alpha = 0.06f), style = Stroke(px(1.3f)))
@@ -235,7 +256,7 @@ class FieldRenderer(private val measurer: TextMeasurer, private val density: Den
                 for (i in 0 until 50) {
                     val x = cache.pts[i] * w
                     val y = cache.pts[i + 50] * h
-                    drawCircle(Color(0xFF1F5B44).copy(alpha = 0.35f), px(2.2f), Offset(t.ox + x * t.scale, t.oy + y * t.scale))
+                    drawCircle(Color(0xFF1F5B44).copy(alpha = 0.35f), px(2.2f), Offset(ox + x * kx, oy + y * ky))
                 }
             }
             Backdrop.JEDDAH -> {
@@ -243,7 +264,7 @@ class FieldRenderer(private val measurer: TextMeasurer, private val density: Den
                 for (i in 0 until 40) {
                     val x = 760f + cache.pts[i] * 220f
                     val y = 200f + cache.pts[i + 40] * 1300f
-                    drawCircle(Tc.Gold.copy(alpha = 0.10f + 0.12f * cache.pts[i + 80]), px(1.5f), Offset(t.ox + x * t.scale, t.oy + y * t.scale))
+                    drawCircle(Tc.Gold.copy(alpha = 0.10f + 0.12f * cache.pts[i + 80]), px(1.5f), Offset(ox + x * kx, oy + y * ky))
                 }
             }
             Backdrop.DAMMAM -> {
@@ -252,7 +273,7 @@ class FieldRenderer(private val measurer: TextMeasurer, private val density: Den
                 for (i in 0 until 30) {
                     val x = 40f + cache.pts[i] * 300f
                     val y = 1400f + cache.pts[i + 30] * 320f
-                    drawCircle(Tc.Amber.copy(alpha = 0.12f + 0.15f * cache.pts[i + 60]), px(1.6f), Offset(t.ox + x * t.scale, t.oy + y * t.scale))
+                    drawCircle(Tc.Amber.copy(alpha = 0.12f + 0.15f * cache.pts[i + 60]), px(1.6f), Offset(ox + x * kx, oy + y * ky))
                 }
             }
             Backdrop.RIYADH -> {
@@ -261,23 +282,23 @@ class FieldRenderer(private val measurer: TextMeasurer, private val density: Den
                 val gy0 = 1150f
                 var gx = gx0
                 while (gx < w) {
-                    drawLine(Tc.Gold.copy(alpha = 0.05f), Offset(t.ox + gx * t.scale, t.oy + gy0 * t.scale), Offset(t.ox + gx * t.scale, t.oy + h * t.scale), px(1f))
+                    drawLine(Tc.Gold.copy(alpha = 0.05f), Offset(ox + gx * kx, oy + gy0 * ky), Offset(ox + gx * kx, oy + h * ky), px(1f))
                     gx += 60f
                 }
                 var gy = gy0
                 while (gy < h) {
-                    drawLine(Tc.Gold.copy(alpha = 0.05f), Offset(t.ox + gx0 * t.scale, t.oy + gy * t.scale), Offset(t.ox + w * t.scale, t.oy + gy * t.scale), px(1f))
+                    drawLine(Tc.Gold.copy(alpha = 0.05f), Offset(ox + gx0 * kx, oy + gy * ky), Offset(ox + w * kx, oy + gy * ky), px(1f))
                     gy += 60f
                 }
                 for (i in 0 until 60) {
                     val x = gx0 + cache.pts[i] * (w - gx0)
                     val y = gy0 + cache.pts[i + 60] * (h - gy0)
-                    drawCircle(Tc.Gold.copy(alpha = 0.10f + 0.15f * cache.pts[(i + 13) % 120]), px(1.5f), Offset(t.ox + x * t.scale, t.oy + y * t.scale))
+                    drawCircle(Tc.Gold.copy(alpha = 0.10f + 0.15f * cache.pts[(i + 13) % 120]), px(1.5f), Offset(ox + x * kx, oy + y * ky))
                 }
                 for (i in 0 until 20) {
                     val x = 60f + cache.pts[i + 20] * 260f
                     val y = 60f + cache.pts[i + 70] * 260f
-                    drawCircle(Tc.Gold.copy(alpha = 0.12f), px(1.4f), Offset(t.ox + x * t.scale, t.oy + y * t.scale))
+                    drawCircle(Tc.Gold.copy(alpha = 0.12f), px(1.4f), Offset(ox + x * kx, oy + y * ky))
                 }
             }
         }
@@ -287,17 +308,22 @@ class FieldRenderer(private val measurer: TextMeasurer, private val density: Den
     private fun DrawScope.drawSea(t: FieldTransform, cache: BackdropCache, left: Boolean) {
         val w = Balance.FIELD_W.toFloat()
         val h = Balance.FIELD_H.toFloat()
+        // Scenery coordinates span the base field; stretch them over the extended sky.
+        val kx = size.width / w
+        val ky = size.height / h
+        val ox = 0f
+        val oy = 0f
         work.reset()
         val edge = if (left) 0f else w
-        work.moveTo(t.ox + edge * t.scale, t.oy)
+        work.moveTo(ox + edge * kx, oy)
         var y = 0f
         while (y <= h) {
             val c = 105f + 25f * sin(y / 160f) + 12f * sin(y / 47f)
             val x = if (left) c else w - c
-            work.lineTo(t.ox + x * t.scale, t.oy + y * t.scale)
+            work.lineTo(ox + x * kx, oy + y * ky)
             y += 40f
         }
-        work.lineTo(t.ox + edge * t.scale, t.oy + h * t.scale)
+        work.lineTo(ox + edge * kx, oy + h * ky)
         work.close()
         drawPath(work, Color(0xFF0E3A5C).copy(alpha = 0.55f))
         drawPath(work, Tc.Teal.copy(alpha = 0.22f), style = Stroke(px(1.2f)))
@@ -305,7 +331,7 @@ class FieldRenderer(private val measurer: TextMeasurer, private val density: Den
             val wy = cache.pts[i] * h
             val wx = 15f + cache.pts[i + 26] * 60f
             val x = if (left) wx else w - wx - 20f
-            drawLine(Tc.Teal.copy(alpha = 0.16f), Offset(t.ox + x * t.scale, t.oy + wy * t.scale), Offset(t.ox + (x + 20f) * t.scale, t.oy + wy * t.scale), px(1.2f), StrokeCap.Round)
+            drawLine(Tc.Teal.copy(alpha = 0.16f), Offset(ox + x * kx, oy + wy * ky), Offset(ox + (x + 20f) * kx, oy + wy * ky), px(1.2f), StrokeCap.Round)
         }
     }
 
@@ -323,14 +349,14 @@ class FieldRenderer(private val measurer: TextMeasurer, private val density: Den
     private fun DrawScope.drawRadar(e: GameEngine, t: FieldTransform, clock: Float) {
         val c = Offset(t.sx(e.airport.centerX), t.sy(e.airport.centerY))
         var r = 200f
-        while (r < 1400f) {
+        while (r < 2000f) {
             drawCircle(Tc.Teal.copy(alpha = 0.09f), r * t.scale, c, style = Stroke(px(1f)))
             r += 200f
         }
-        drawLine(Tc.Teal.copy(alpha = 0.06f), Offset(t.ox, c.y), Offset(t.ox + Balance.FIELD_W.toFloat() * t.scale, c.y), px(1f))
-        drawLine(Tc.Teal.copy(alpha = 0.06f), Offset(c.x, t.oy), Offset(c.x, t.oy + Balance.FIELD_H.toFloat() * t.scale), px(1f))
+        drawLine(Tc.Teal.copy(alpha = 0.06f), Offset(0f, c.y), Offset(size.width, c.y), px(1f))
+        drawLine(Tc.Teal.copy(alpha = 0.06f), Offset(c.x, 0f), Offset(c.x, size.height), px(1f))
         val angle = (clock * 60f) % 360f
-        drawSweep(c, 1500f * t.scale, angle, 0.14f)
+        drawSweep(c, 2200f * t.scale, angle, 0.14f)
     }
 
     private fun DrawScope.drawNoFly(e: GameEngine, t: FieldTransform) {
@@ -479,7 +505,7 @@ class FieldRenderer(private val measurer: TextMeasurer, private val density: Den
     }
 
     private fun DrawScope.drawExits(e: GameEngine, t: FieldTransform) {
-        for (ex in e.airport.exits) {
+        for (ex in e.exits) {
             val c = Offset(t.sx(ex.x), t.sy(ex.y))
             val out = Geo.headingOf(ex.x - e.airport.centerX, ex.y - e.airport.centerY).toFloat()
             withTransform({
@@ -683,8 +709,10 @@ class FieldRenderer(private val measurer: TextMeasurer, private val density: Den
             a.callsign
         }
         val l = label(text)
-        val lx = x + vis + px(6f)
-        val ly = y - vis - px(2f) - l.size.height / 2f
+        // Keep callsigns readable at the screen edges: flip to the left side when there is no room.
+        val right = x + vis + px(6f)
+        val lx = if (right + l.size.width + px(4f) > size.width) x - vis - px(6f) - l.size.width else right
+        val ly = max(px(2f), y - vis - px(2f) - l.size.height / 2f)
         drawRoundRect(
             Tc.NavyDeep.copy(alpha = 0.72f * fade), Offset(lx - px(3f), ly - px(1f)),
             Size(l.size.width + px(6f), l.size.height + px(2f)), CornerRadius(px(4f)),
@@ -705,8 +733,8 @@ class FieldRenderer(private val measurer: TextMeasurer, private val density: Den
     /** Arrow on the edge where the next arrival enters, with a silhouette showing its size. */
     private fun DrawScope.drawIncoming(e: GameEngine, t: FieldTransform, pulse: Float) {
         val cls = e.incomingClass ?: return
-        val x = e.incomingX.coerceIn(34.0, Balance.FIELD_W - 34.0)
-        val y = e.incomingY.coerceIn(34.0, Balance.FIELD_H - 34.0)
+        val x = e.incomingX.coerceIn(e.minX + 34.0, e.maxX - 34.0)
+        val y = e.incomingY.coerceIn(e.minY + 34.0, e.maxY - 34.0)
         val c = Offset(t.sx(x), t.sy(y))
         val h = Geo.headingOf(e.airport.centerX - x, e.airport.centerY - y).toFloat()
         val r = Balance.spec(cls).radius.toFloat() * t.scale

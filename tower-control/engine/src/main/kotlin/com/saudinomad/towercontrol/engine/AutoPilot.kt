@@ -57,8 +57,8 @@ class AutoPilot(private val engine: GameEngine, private val cadenceTicks: Int = 
             scratch.clear()
             scratch.addRaw(y.x, y.y)
             scratch.addDrawn(
-                Geo.clamp(y.x + Geo.dirX(h) * 240, 60.0, Balance.FIELD_W - 60),
-                Geo.clamp(y.y + Geo.dirY(h) * 240, 60.0, Balance.FIELD_H - 60),
+                Geo.clamp(y.x + Geo.dirX(h) * 240, engine.minX + 60.0, engine.maxX - 60),
+                Geo.clamp(y.y + Geo.dirY(h) * 240, engine.minY + 60.0, engine.maxY - 60),
             )
             engine.assignPath(y.slot, scratch)
             avoidUntil[y.slot] = engine.time + 3.5
@@ -151,11 +151,11 @@ class AutoPilot(private val engine: GameEngine, private val cadenceTicks: Int = 
             var side = if ((a.x - tx) * Geo.dirX(h + 90) + (a.y - ty) * Geo.dirY(h + 90) >= 0) 1.0 else -1.0
             if (variant == 2 || variant == 4) side = -side
             val off = if (variant >= 3) 320.0 else 160.0
-            val sx = Geo.clamp(f2x + Geo.dirX(h + 90) * side * off, 40.0, Balance.FIELD_W - 40)
-            val sy = Geo.clamp(f2y + Geo.dirY(h + 90) * side * off, 40.0, Balance.FIELD_H - 40)
+            val sx = Geo.clamp(f2x + Geo.dirX(h + 90) * side * off, engine.minX + 40.0, engine.maxX - 40)
+            val sy = Geo.clamp(f2y + Geo.dirY(h + 90) * side * off, engine.minY + 40.0, engine.maxY - 40)
             out.addDrawn(sx, sy)
         }
-        out.addDrawn(Geo.clamp(f2x, 20.0, Balance.FIELD_W - 20), Geo.clamp(f2y, 20.0, Balance.FIELD_H - 20))
+        out.addDrawn(Geo.clamp(f2x, engine.minX + 20.0, engine.maxX - 20), Geo.clamp(f2y, engine.minY + 20.0, engine.maxY - 20))
         out.addDrawn(fx, fy)
         out.addDrawn(tx + Geo.dirX(h) * 12, ty + Geo.dirY(h) * 12)
     }
@@ -197,14 +197,14 @@ class AutoPilot(private val engine: GameEngine, private val cadenceTicks: Int = 
         scratch.addRaw(a.x, a.y)
         scratch.addDrawn(tx + Geo.dirX(h) * 60, ty + Geo.dirY(h) * 60)
         scratch.addDrawn(tx + Geo.dirX(h) * (rw.length + 140), ty + Geo.dirY(h) * (rw.length + 140))
-        val ex = engine.airport.exits[a.exitIndex]
+        val ex = engine.exits[a.exitIndex]
         scratch.addDrawn(ex.x, ex.y)
         engine.evaluate(a.slot, scratch, verdict)
         if (verdict.status == Verdict.VALID) engine.assignPath(a.slot, scratch)
     }
 
     private fun routeToExit(a: Aircraft) {
-        val ex = engine.airport.exits[a.exitIndex]
+        val ex = engine.exits[a.exitIndex]
         scratch.clear()
         scratch.addRaw(a.x, a.y)
         scratch.addDrawn(ex.x, ex.y)

@@ -27,6 +27,7 @@ import com.saudinomad.towercontrol.engine.Progression
 import com.saudinomad.towercontrol.engine.SaveData
 import com.saudinomad.towercontrol.ui.airportFeature
 import com.saudinomad.towercontrol.ui.airportName
+import com.saudinomad.towercontrol.ui.components.CardGrid
 import com.saudinomad.towercontrol.ui.components.LockIcon
 import com.saudinomad.towercontrol.ui.components.ScreenFrame
 import com.saudinomad.towercontrol.ui.components.StarIcon
@@ -35,9 +36,9 @@ import com.saudinomad.towercontrol.ui.theme.Tc
 
 @Composable
 fun AirportsScreen(save: SaveData, onBack: () -> Unit, onAirport: (String) -> Unit) {
-    ScreenFrame(stringResource(R.string.airports_title), onBack) {
+    ScreenFrame(stringResource(R.string.airports_title), onBack, wide = true) {
         val order = Campaign.airports
-        order.forEachIndexed { index, airport ->
+        CardGrid(order.withIndex().toList()) { (index, airport) ->
             val unlocked = Progression.airportUnlocked(save, airport.id)
             val stars = Progression.airportStars(save, airport.id)
             val maxStars = Campaign.stages(airport.id).size * 3

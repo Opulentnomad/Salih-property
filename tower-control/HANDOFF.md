@@ -1,6 +1,8 @@
 # HANDOFF — Tower Control: Saudi Skies
 
-## Status: test build 1.2.0 (second playtest feedback applied)
+## Status: test build 1.3.0 (third round of feedback applied)
+
+1.3.0 fills any screen with the radar, supports foldables and gives each airport its own tune.
 
 1.2.0 makes every emergency savable, eases all stages and adds a relaxed difficulty.
 

@@ -24,7 +24,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -118,6 +120,8 @@ fun ScreenFrame(
     title: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    /** The content uses [CardGrid], so let it spread out on unfolded screens. */
+    wide: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Box(modifier.fillMaxSize().background(Tc.Navy)) {
@@ -131,10 +135,15 @@ fun ScreenFrame(
                 Text(title, style = MaterialTheme.typography.headlineSmall, color = Tc.Text, modifier = Modifier.padding(horizontal = 8.dp))
             }
             Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                content = content,
-            )
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Column(
+                    Modifier.widthIn(max = if (wide) 1000.dp else 640.dp).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    content = content,
+                )
+            }
         }
     }
 }
@@ -244,4 +253,20 @@ fun DrawScope.drawSweep(c: Offset, radius: Float, angleDeg: Float, peakAlpha: Fl
     }
     val rad = Math.toRadians((angleDeg - 90f).toDouble())
     drawLine(Tc.Teal.copy(alpha = peakAlpha * 1.6f), c, Offset(c.x + (radius * cos(rad)).toFloat(), c.y + (radius * sin(rad)).toFloat()), 2f)
+}
+
+/** Cards in one column on phones and two columns on unfolded foldables and tablets. */
+@Composable
+fun <T> CardGrid(items: List<T>, card: @Composable (T) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columns = if (maxWidth >= 560.dp) 2 else 1
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            for (row in items.chunked(columns)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    for (item in row) Box(Modifier.weight(1f)) { card(item) }
+                    if (row.size < columns) Box(Modifier.weight(1f))
+                }
+            }
+        }
+    }
 }

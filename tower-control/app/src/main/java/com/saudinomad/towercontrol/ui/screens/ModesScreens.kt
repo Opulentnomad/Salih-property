@@ -34,6 +34,7 @@ import com.saudinomad.towercontrol.engine.Progression
 import com.saudinomad.towercontrol.engine.SaveData
 import com.saudinomad.towercontrol.ui.airportName
 import com.saudinomad.towercontrol.ui.components.ButtonKind
+import com.saudinomad.towercontrol.ui.components.CardGrid
 import com.saudinomad.towercontrol.ui.components.LockIcon
 import com.saudinomad.towercontrol.ui.components.Panel
 import com.saudinomad.towercontrol.ui.components.ScreenFrame
@@ -66,9 +67,9 @@ fun DailyScreen(save: SaveData, today: String, onBack: () -> Unit, onPlay: () ->
 
 @Composable
 fun EndlessScreen(save: SaveData, onBack: () -> Unit, onPlay: (String) -> Unit) {
-    ScreenFrame(stringResource(R.string.endless_title), onBack) {
+    ScreenFrame(stringResource(R.string.endless_title), onBack, wide = true) {
         Text(stringResource(R.string.endless_desc), color = Tc.Muted)
-        for (airport in Campaign.airports) {
+        CardGrid(Campaign.airports) { airport ->
             val unlocked = Progression.endlessUnlocked(save, airport.id)
             val best = save.endless.filter { it.airportId == airport.id }.maxOfOrNull { it.score }
             val shape = RoundedCornerShape(18.dp)

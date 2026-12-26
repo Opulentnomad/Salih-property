@@ -26,6 +26,7 @@ import com.saudinomad.towercontrol.engine.SaveData
 import com.saudinomad.towercontrol.engine.StageDef
 import com.saudinomad.towercontrol.ui.airportFeature
 import com.saudinomad.towercontrol.ui.airportName
+import com.saudinomad.towercontrol.ui.components.CardGrid
 import com.saudinomad.towercontrol.ui.components.LockIcon
 import com.saudinomad.towercontrol.ui.components.ScreenFrame
 import com.saudinomad.towercontrol.ui.components.StarsRow
@@ -34,10 +35,10 @@ import com.saudinomad.towercontrol.ui.theme.Tc
 
 @Composable
 fun StagesScreen(save: SaveData, airportId: String, onBack: () -> Unit, onStage: (StageDef) -> Unit) {
-    ScreenFrame(stringResource(airportName(airportId)), onBack) {
+    ScreenFrame(stringResource(airportName(airportId)), onBack, wide = true) {
         Text(stringResource(airportFeature(airportId)), style = MaterialTheme.typography.bodyLarge, color = Tc.Muted)
         val stages = Campaign.stages(airportId) + listOfNotNull(Campaign.hajjStage(airportId))
-        for (stage in stages) StageCard(save, stage, onStage)
+        CardGrid(stages) { stage -> StageCard(save, stage, onStage) }
     }
 }
 

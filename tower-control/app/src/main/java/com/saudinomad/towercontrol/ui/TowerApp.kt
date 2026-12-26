@@ -12,6 +12,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.saudinomad.towercontrol.audio.MusicPlayer
+import com.saudinomad.towercontrol.audio.MusicTheme
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -110,6 +111,14 @@ private fun AppNavigation(save: SaveData, store: SaveStore, hooks: TestHooks) {
             music.stop()
         }
     }
+    // Each airport has its own tune, from its stage list through the shift to the results.
+    val musicAirport = when (val s = screen) {
+        is Screen.Stages -> s.airportId
+        is Screen.Play -> s.spec.airportId
+        is Screen.Results -> s.spec.airportId
+        else -> null
+    }
+    LaunchedEffect(musicAirport) { music.setTheme(MusicTheme.of(musicAirport)) }
     LaunchedEffect(screen is Screen.Play) {
         if (screen !is Screen.Play) {
             music.tension = 0f

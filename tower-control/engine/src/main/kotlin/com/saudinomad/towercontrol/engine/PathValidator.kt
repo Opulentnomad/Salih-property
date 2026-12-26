@@ -57,7 +57,7 @@ internal class PathValidator(private val e: GameEngine) {
         }
         // Plain vector (or an airborne departure routed to its exit).
         if (a.role == Role.DEPARTURE && a.exitIndex >= 0) {
-            val ex = e.airport.exits[a.exitIndex]
+            val ex = e.exits[a.exitIndex]
             if (Geo.dist2(lx, ly, ex.x, ex.y) <= Balance.EXIT_CAPTURE * Balance.EXIT_CAPTURE) {
                 out.kind = PathKind.DEPART
                 out.set(Verdict.VALID, PathReason.OK)
@@ -200,7 +200,7 @@ internal class PathValidator(private val e: GameEngine) {
             val initial = p.chordHeading(0.0, min(110.0, len))
             if (Geo.absAngleDiff(initial, h) > Balance.DEPARTURE_ALIGN_TOLERANCE) out.worsen(Verdict.INVALID, PathReason.DEPART_ALONG_RUNWAY)
         }
-        val ex = e.airport.exits[a.exitIndex]
+        val ex = e.exits[a.exitIndex]
         if (Geo.dist2(p.lastX, p.lastY, ex.x, ex.y) > Balance.EXIT_CAPTURE * Balance.EXIT_CAPTURE) {
             out.worsen(Verdict.INVALID, PathReason.DEPART_TO_EXIT)
         }

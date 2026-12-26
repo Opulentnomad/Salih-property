@@ -2,6 +2,15 @@ package com.saudinomad.towercontrol.game
 
 import android.content.res.Resources
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.systemGestureExclusion
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -13,6 +22,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -220,6 +230,7 @@ fun GameScreen(
         snapshotFlow { windowInfo.isWindowFocused }.collect { focused -> if (!focused && !hooks.autopilot) paused = true }
     }
     BackHandler(enabled = !paused) { paused = true }
+    ImmersiveMode()
 
     // Fixed-timestep loop: 60 Hz simulation independent of the display refresh rate.
     LaunchedEffect(engine, paused) {
@@ -234,6 +245,8 @@ fun GameScreen(
         var ghostTimer = 0
         while (isActive) {
             withFrameNanos { now ->
+                // Screen size changed mid-game (foldable opened or closed): adapt, and pause to let the player look.
+                if (transform.applyTo(engine) && engine.tick > 0 && !hooks.autopilot) paused = true
                 if (last < 0) last = now
                 // Clamp long frames (resume, hiccups) so traffic never jumps.
                 val dt = min((now - last) / 1e9, 0.1) * hooks.timeScale * if (ui.fast) 2.0 else 1.0
@@ -295,7 +308,9 @@ fun GameScreen(
                 Canvas(
                     Modifier
                         .fillMaxSize()
-                        .onSizeChanged { transform.update(it.width.toFloat(), it.height.toFloat(), with(density) { 12.dp.toPx() }) }
+                        // Drags near the side edges draw paths instead of triggering the Back gesture.
+                        .systemGestureExclusion()
+                        .onSizeChanged { transform.update(it.width.toFloat(), it.height.toFloat()) }
                         .pointerInput(engine) {
                             val pickRadiusPx = 48.dp.toPx()
                             val offsetPx = 30.dp.toPx()
@@ -486,18 +501,32 @@ private fun updateVerdictText(e: GameEngine, ui: GameUiState, res: Resources) {
     }
 }
 
+/** Hides the system bars while a shift is being played, so the radar gets the whole screen. */
+@Composable
+private fun ImmersiveMode() {
+    val window = LocalActivity.current?.window ?: return
+    DisposableEffect(window) {
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller.hide(WindowInsetsCompat.Type.systemBars())
+        onDispose { controller.show(WindowInsetsCompat.Type.systemBars()) }
+    }
+}
+
 // --- HUD --------------------------------------------------------------------------------
 
 @Composable
-internal fun Hud(ui: GameUiState, goal: Int?, onPause: () -> Unit) {
+internal fun Hud(ui: GameUiState, goal: Int?, onPause: () -> Unit) = BoxWithConstraints(Modifier.fillMaxWidth().background(Tc.Navy), contentAlignment = Alignment.Center) {
+    // Narrow screens (foldable cover screens, small phones) get smaller figures instead of cut-off ones.
+    val compact = maxWidth < 390.dp
     Row(
         Modifier
+            .widthIn(max = 720.dp)
             .fillMaxWidth()
-            .background(Tc.Navy)
-            .windowInsetsPadding(WindowInsets.statusBars)
+            .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
             .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
     ) {
         HudButton(stringResource(R.string.cd_pause), "pause", active = false, onClick = onPause) {
             Canvas(Modifier.size(18.dp)) {
@@ -509,7 +538,7 @@ internal fun Hud(ui: GameUiState, goal: Int?, onPause: () -> Unit) {
         HudButton(stringResource(R.string.cd_fast), "fast", active = ui.fast, onClick = { ui.fast = !ui.fast }) {
             Text("×2", color = if (ui.fast) Tc.Navy else Tc.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
-        HudItem(stringResource(R.string.hud_score), num(ui.score), Modifier.weight(1.1f)) {
+        HudItem(stringResource(R.string.hud_score), num(ui.score), Modifier.weight(1.15f), compact) {
             if (ui.combo >= 2) {
                 val mult = 1.0 + Balance.COMBO_STEP * min(ui.combo, Balance.COMBO_MAX_STEPS)
                 Text(
@@ -522,9 +551,10 @@ internal fun Hud(ui: GameUiState, goal: Int?, onPause: () -> Unit) {
             stringResource(R.string.hud_goal),
             if (goal != null) num(ui.movements) + "/" + num(goal) else num(ui.movements),
             Modifier.weight(1f),
+            compact,
         )
-        StrikePips(ui.strikes, Modifier.weight(1f))
-        WindIndicator(ui.wind, ui.pendingWind, Modifier)
+        StrikePips(ui.strikes, Modifier.weight(1f), compact)
+        WindIndicator(ui.wind, ui.pendingWind, Modifier, compact)
     }
 }
 
@@ -543,23 +573,23 @@ private fun HudButton(desc: String, tag: String, active: Boolean, onClick: () ->
 }
 
 @Composable
-private fun HudItem(label: String, value: String, modifier: Modifier, extra: @Composable () -> Unit = {}) {
+private fun HudItem(label: String, value: String, modifier: Modifier, compact: Boolean, extra: @Composable () -> Unit = {}) {
     Column(modifier) {
-        Text(label, color = Tc.Muted, fontSize = 11.sp, maxLines = 1)
-        Text(value, color = Tc.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = Tc.Mono, maxLines = 1)
+        Text(label, color = Tc.Muted, fontSize = if (compact) 10.sp else 11.sp, maxLines = 1)
+        Text(value, color = Tc.Text, fontSize = if (compact) 15.sp else 18.sp, fontWeight = FontWeight.Bold, fontFamily = Tc.Mono, maxLines = 1)
         extra()
     }
 }
 
 @Composable
-private fun StrikePips(strikes: Int, modifier: Modifier) {
+private fun StrikePips(strikes: Int, modifier: Modifier, compact: Boolean) {
     val desc = stringResource(R.string.cd_strikes, num(strikes), num(Balance.MAX_STRIKES_TOLERATED))
     Column(modifier.semantics(mergeDescendants = true) { contentDescription = desc }) {
-        Text(stringResource(R.string.hud_strikes), color = Tc.Muted, fontSize = 11.sp, maxLines = 1)
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 4.dp)) {
+        Text(stringResource(R.string.hud_strikes), color = Tc.Muted, fontSize = if (compact) 10.sp else 11.sp, maxLines = 1)
+        Row(horizontalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 4.dp), modifier = Modifier.padding(top = 4.dp)) {
             for (i in 0 until Balance.MAX_STRIKES_TOLERATED) {
                 val hit = i < strikes
-                Canvas(Modifier.size(14.dp)) {
+                Canvas(Modifier.size(if (compact) 12.dp else 14.dp)) {
                     if (hit) {
                         drawCircle(Tc.Red)
                         val s = size.width * 0.22f
@@ -575,10 +605,10 @@ private fun StrikePips(strikes: Int, modifier: Modifier) {
 }
 
 @Composable
-private fun WindIndicator(wind: Wind, pending: Wind?, modifier: Modifier) {
+private fun WindIndicator(wind: Wind, pending: Wind?, modifier: Modifier, compact: Boolean) {
     val desc = stringResource(R.string.cd_wind, num(wind.fromDeg.toInt()), num(wind.knots.toInt()))
     Row(modifier.semantics(mergeDescendants = true) { contentDescription = desc }, verticalAlignment = Alignment.CenterVertically) {
-        Canvas(Modifier.size(30.dp)) {
+        Canvas(Modifier.size(if (compact) 24.dp else 30.dp)) {
             drawCircle(Tc.Line, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
             // Arrow points where the wind blows TO.
             rotate((wind.fromDeg + 180).toFloat()) {

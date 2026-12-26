@@ -4,7 +4,7 @@ An offline Android air-traffic-control game. Draw each aircraft's path with a fi
 it safely, and later guide departures out, at six Saudi airports. Portrait, one hand, night
 radar. **No internet permission, no ads, no purchases, no analytics, no accounts.**
 
-Status: **test build 1.2.0**, made for playtesting. Store publishing is deliberately deferred.
+Status: **test build 1.3.0**, made for playtesting. Store publishing is deliberately deferred.
 
 ## Contents
 
@@ -47,7 +47,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 1. Raise `versionCode` (and `versionName` if you like) in `app/build.gradle.kts`.
 2. Run `./gradlew assembleRelease`.
 3. Copy `app/build/outputs/apk/release/app-release.apk` to something like
-   `dist/TowerControl-1.2.1-test.apk` and send it (WhatsApp, Drive or any file link).
+   `dist/TowerControl-1.3.1-test.apk` and send it (WhatsApp, Drive or any file link).
 4. Testers follow `TESTING.md` (Arabic) to install it.
 
 ### What "debug-signed" means for testers
@@ -84,8 +84,8 @@ FieldRenderer (Canvas)                          Campaign / Modes (data) · Balan
   → `commitDraw`. `PathValidator` grades the path live: green (valid), amber (marginal,
   accepted), red (invalid, discarded on release; the aircraft keeps its previous route).
 - **Rendering** (`game/FieldRenderer.kt`) reuses its paths, text layouts and brushes, so the
-  draw loop allocates nothing in steady state. The world is 1000 × 1760 units, scaled
-  uniformly into the screen.
+  draw loop allocates nothing in steady state. The base field is 1000 × 1760 units, scaled
+  uniformly, with the sky extended to fill the screen.
 - **Saves** (`engine/SaveData.kt`, `app/data/SaveStore.kt`): DataStore file holding versioned
   JSON. `SaveCodec.migrate` upgrades older versions step by step (v1 → v2 credits upgrade
   points for stars already earned; v2 → v3 adds the leaderboard and daily records).
@@ -112,6 +112,20 @@ FieldRenderer (Canvas)                          Campaign / Modes (data) · Balan
 After changing numbers, run `./gradlew :engine:test`. `everyCampaignStageIsCompletableByTheBot`
 plays all 32 stages with a simple autopilot and prints a table (moves, strikes, score, time).
 All 30 regular stages must be completable by the bot; the two Hajj specials are reported only.
+
+## Changes in 1.3.0
+
+- **The radar fills the whole screen.** The airport layout is fixed, and the sky around it extends to
+  the exact shape of the canvas (`FieldTransform`, `GameEngine.setBounds`): taller on phones, wider on
+  unfolded foldables and tablets. Arrivals enter and departures leave at the real screen edge, and
+  fuel scales with the size of the sky. System bars are hidden during a shift.
+- **Foldables:** opening or closing the device mid-shift adapts traffic, routes and exits and pauses
+  the game. Menus use two columns on wide screens; the HUD has a compact form for cover screens.
+  `ScreenShapesTest` plays every regular stage on four screen shapes.
+- **A tune for every airport** (`audio/MusicTheme.kt`): its own scale, tempo, rhythm and lead
+  instrument, heard from the stage list to the results screen.
+- The daily challenge has the same aircraft, timing and wind for everyone, but the entry points follow
+  each screen's edges.
 
 ## Changes in 1.2.0 (second playtest)
 
@@ -164,7 +178,7 @@ All 30 regular stages must be completable by the bot; the two Hajj specials are 
 - **Hajj-season specials** (Madinah, Jeddah) open after the airport's five stages and are never
   date-locked.
 - **Portrait lock:** Android 16 ignores the orientation lock on large screens (≥ 600 dp). There the
-  field letterboxes and stays playable.
+  sky extends sideways, so the game stays playable in landscape too.
 - **Project location:** the brief asked for an empty folder, but this repository already held an
   unrelated web app, so the game lives in `tower-control/`.
 
@@ -184,8 +198,8 @@ All 30 regular stages must be completable by the bot; the two Hajj specials are 
   hardware virtualization. Touch feel, performance, audio and haptics need the first playtest.
 - There is no automated test for pause and resume: the game loop animates every frame, so the
   Compose test harness never goes idle while it runs.
-- With gesture navigation, a drag that starts right at the screen's side edge can trigger the
-  system Back gesture. The field keeps a 12 dp side margin to reduce this.
+- The field asks Android to ignore the Back gesture at its side edges; this still needs checking on
+  real devices with gesture navigation.
 - The autopilot is a balance yardstick, not a strong player: stages are easier for humans than
   the bot's results suggest.
 

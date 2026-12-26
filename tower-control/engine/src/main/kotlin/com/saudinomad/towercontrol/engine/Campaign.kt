@@ -216,7 +216,7 @@ object Campaign {
         st("riyadh", 4, listOf(Phase(5, 7.5, 5), Phase(8, 6.0, 7), Phase(0, 8.0, 0), Phase(4, 5.5, 6)), mapOf(J to 4, R to 2, L to 1, H to 2, S to 2, C to 2), Wind(330.0, 13.0),
             departures = 0.35, emergencies = 0.14, closures = listOf(Closure(0, 80.0, 120.0)),
             shifts = listOf(WindShift(55.0, Wind(30.0, 13.0)), WindShift(125.0, Wind(330.0, 11.0)))),
-        st("riyadh", 5, listOf(Phase(5, 7.0, 5), Phase(9, 5.2, 8), Phase(0, 8.0, 0), Phase(5, 5.0, 7)), mapOf(J to 4, R to 2, L to 1, H to 2, S to 2, C to 2), Wind(210.0, 13.0),
+        st("riyadh", 5, listOf(Phase(5, 7.0, 5), Phase(9, 5.6, 7), Phase(0, 8.0, 0), Phase(5, 5.4, 6)), mapOf(J to 4, R to 2, L to 1, H to 2, S to 2, C to 2), Wind(210.0, 13.0),
             departures = 0.38, seedShift = 7717, emergencies = 0.15, night = true, closures = listOf(Closure(1, 70.0, 115.0)),
             shifts = listOf(WindShift(60.0, Wind(150.0, 14.0)), WindShift(130.0, Wind(330.0, 12.0)))),
     )
